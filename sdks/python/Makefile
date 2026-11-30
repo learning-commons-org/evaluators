@@ -131,12 +131,14 @@ check-generated:
 	$(PYTHON) scripts/generate_contracts.py --check
 
 # The telemetry event, from the schema both SDKs generate from. Regenerating rewrites the
-# TypeScript module too, which is the point: the two move together.
+# TypeScript module too, which is the point: the two move together. Run from here like
+# every other target, so a relative PYTHON (e.g. .venv/bin/python) resolves to this SDK's
+# venv; the script finds the schema and its targets from its own path, not the cwd.
 generate-telemetry:
-	cd ../.. && $(PYTHON) scripts/generate_telemetry_schema.py
+	$(PYTHON) ../../scripts/generate_telemetry_schema.py
 
 check-telemetry:
-	cd ../.. && $(PYTHON) scripts/generate_telemetry_schema.py --check
+	$(PYTHON) ../../scripts/generate_telemetry_schema.py --check
 
 # ── Knowledge Graph OpenAPI client ────────────────────────────────────────────
 # Two steps on purpose. Fetching the published spec is the network step and is not part
