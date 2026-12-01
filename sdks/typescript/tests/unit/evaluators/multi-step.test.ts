@@ -534,7 +534,7 @@ describe('defineMultiStepEvaluator — contract failures', () => {
     ).rejects.toThrow(/reads "steps.classify.output", which is not available yet/);
   });
 
-  it('telemeters an error with only the stages that completed', async () => {
+  it('telemeters an error with the completed stages and the one that failed', async () => {
     RESPONSES['gpt-classify'] = new Error('provider exploded');
 
     const evaluator = new (define())({ openaiApiKey: 'k' });
@@ -542,12 +542,22 @@ describe('defineMultiStepEvaluator — contract failures', () => {
 
     const event = sent.mock.calls[0][0] as {
       status: string;
+      failed_stage?: string;
+      total_attempts?: number;
       token_usage?: { input_tokens: number };
-      metadata?: { stage_details?: Array<{ stage: string }> };
+      metadata?: {
+        stage_details?: Array<{ stage: string; attempts?: number; token_usage?: unknown }>;
+      };
     };
     expect(event.status).toBe('error');
-    // The first step succeeded, so its stage and its tokens are still reported.
-    expect(event.metadata?.stage_details?.map((s) => s.stage)).toEqual(['analyse']);
+    expect(event.metadata?.stage_details?.map((s) => s.stage)).toEqual(['analyse', 'classify']);
+    expect(event.failed_stage).toBe('classify');
+    // One call each: the first step succeeded first try, the second's error does not
+    // classify as retryable, so it was not retried.
+    expect(event.metadata?.stage_details?.map((s) => s.attempts)).toEqual([1, 1]);
+    expect(event.total_attempts).toBe(2);
+    // The failed stage completed no response, so only the first step's tokens count.
+    expect(event.metadata?.stage_details?.[1].token_usage).toBeUndefined();
     expect(event.token_usage?.input_tokens).toBe(7);
   });
 

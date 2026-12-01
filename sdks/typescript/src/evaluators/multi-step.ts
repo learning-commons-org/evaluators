@@ -1,4 +1,5 @@
 import type { ZodType } from 'zod';
+import { callWithRetry, type AttemptTracker } from '../providers/index.js';
 import type { LLMProvider } from '../providers/base.js';
 import type { EvaluationResult } from '../schemas/index.js';
 import type { StageDetail } from '../telemetry/index.js';
@@ -358,6 +359,12 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
       const stageDetails: StageDetail[] = [];
       // Outside the try so a failure can be attributed to the step that was running.
       let running: typeof RENDERERS = [];
+      // The step currently being prepared or called, so a failure can name it
+      // (`failed_stage`) and the right vendor; set per iteration, cleared when the step's
+      // calls are over. A failure before the loop — invalid input — leaves it unset.
+      let runningStage:
+        | { stepId: string; provider: LLMProvider; startedAt: number; tracker: AttemptTracker }
+        | undefined;
 
       try {
         // Inside the try so a validation failure is telemetered as an error event,
@@ -402,6 +409,14 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
 
         for (const renderer of running) {
           const { step, prompts } = renderer;
+          // From here the step is the running one: a failure while its placeholders or
+          // preprocessing are resolved is attributed to it, exactly as one in its calls.
+          runningStage = {
+            stepId: step.id,
+            provider: this.providers.get(step.id)!,
+            startedAt: Date.now(),
+            tracker: { attempts: 0 },
+          };
           // The step that ends the run produces the result, whatever schema it carries.
           const schema = renderer === last ? outputSchema : renderer.schema;
           if (!schema) {
@@ -430,17 +445,30 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
             operation: step.id,
           });
 
-          const provider = this.providers.get(step.id)!;
-          const response = await provider.generateStructured({
-            messages: [
-              { role: 'system', content: prompts.getSystemPrompt(promptInputs) },
-              { role: 'user', content: prompts.getUserPrompt(promptInputs) },
-            ],
-            schema,
-            temperature: step.generation?.temperature,
-            ...withReasoningEffort(this.effectiveReasoningEffort(renderer.reasoningEffort)),
-            ...withMaxTokens(this.effectiveMaxOutputTokens(renderer.maxOutputTokens)),
-          });
+          const provider = runningStage.provider;
+          const tracker = runningStage.tracker;
+          const response = await callWithRetry(
+            () =>
+              provider.generateStructured({
+                messages: [
+                  { role: 'system', content: prompts.getSystemPrompt(promptInputs) },
+                  { role: 'user', content: prompts.getUserPrompt(promptInputs) },
+                ],
+                schema,
+                temperature: step.generation?.temperature,
+                ...withReasoningEffort(this.effectiveReasoningEffort(renderer.reasoningEffort)),
+                ...withMaxTokens(this.effectiveMaxOutputTokens(renderer.maxOutputTokens)),
+              }),
+            {
+              maxRetries: this.config.maxRetries,
+              ...this.providerContext(provider),
+              logger: this.logger,
+              tracker,
+              // An injected provider owns its own dependency retries; see retry.ts.
+              backoff: this.config.llmProvider === undefined,
+            },
+          );
+          runningStage = undefined;
 
           stepOutputs.set(step.id, response.data);
           stageDetails.push({
@@ -451,6 +479,10 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
               input_tokens: response.usage.inputTokens,
               output_tokens: response.usage.outputTokens,
             },
+            attempts: tracker.attempts,
+            ...(tracker.outputFailureKind !== undefined
+              ? { output_failure_kind: tracker.outputFailureKind }
+              : {}),
           });
         }
 
@@ -485,6 +517,7 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
           textLength: text.length,
           gradeLevel,
           provider: this.telemetryLabel(resultProvider),
+          totalAttempts: stageDetails.reduce((s, d) => s + (d.attempts ?? 0), 0),
           tokenUsage,
           metadata: { stage_details: stageDetails },
         }).catch(() => undefined);
@@ -503,15 +536,13 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
       } catch (error) {
         const latencyMs = Date.now() - startTime;
 
-        // The step that was running is the one after the last completed stage, counted
-        // among the steps this evaluation runs. Attributing to the final step instead
-        // would name the wrong vendor whenever the steps do not share one. A failure
-        // before the steps were chosen — invalid input — has no step to name, so it falls
-        // back to the first declared.
-        const failedStep = (
-          running[Math.min(stageDetails.length, running.length - 1)] ?? RENDERERS[0]
-        ).step;
-        const failedProvider = this.providers.get(failedStep.id)!;
+        // The step that was running when the failure happened, or — for a failure before
+        // any step was chosen, such as invalid input — the first declared, so the event
+        // still names a vendor. Attributing to the final step instead would name the
+        // wrong vendor whenever the steps do not share one.
+        const failedProvider =
+          runningStage?.provider ?? this.providers.get((running[0] ?? RENDERERS[0]).step.id)!;
+        const completedStages = stageDetails.length;
 
         this.logger.error(`${LABEL} evaluation failed`, {
           evaluator: METADATA.id,
@@ -519,16 +550,33 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
           gradeLevel,
           error: error instanceof Error ? error : undefined,
           processingTimeMs: latencyMs,
-          completedStages: stageDetails.length,
+          completedStages,
         });
 
-        const tokenUsage =
-          stageDetails.length > 0
-            ? {
-                input_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.input_tokens ?? 0), 0),
-                output_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.output_tokens ?? 0), 0),
-              }
-            : undefined;
+        // The failed step still reports what its attempts did, when it made any; its
+        // latency is wall clock across the attempts, there being no completed response
+        // to read one from.
+        if (runningStage !== undefined && runningStage.tracker.attempts > 0) {
+          stageDetails.push({
+            stage: runningStage.stepId,
+            provider: this.telemetryLabel(runningStage.provider),
+            latency_ms: Date.now() - runningStage.startedAt,
+            attempts: runningStage.tracker.attempts,
+            ...(runningStage.tracker.outputFailureKind !== undefined
+              ? { output_failure_kind: runningStage.tracker.outputFailureKind }
+              : {}),
+          });
+        }
+        const totalAttempts = stageDetails.reduce((s, d) => s + (d.attempts ?? 0), 0);
+
+        // Summed over completed steps only: the failed step's entry carries no usage, and
+        // its presence must not turn "no step completed" into a zero.
+        const tokenUsage = stageDetails.some((d) => d.token_usage !== undefined)
+          ? {
+              input_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.input_tokens ?? 0), 0),
+              output_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.output_tokens ?? 0), 0),
+            }
+          : undefined;
 
         this.sendTelemetry({
           status: 'error',
@@ -538,6 +586,8 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
           provider: this.telemetryLabel(failedProvider),
           tokenUsage,
           errorCode: error instanceof Error ? error.name : 'UnknownError',
+          failedStage: runningStage?.stepId,
+          totalAttempts: totalAttempts > 0 ? totalAttempts : undefined,
           metadata: stageDetails.length > 0 ? { stage_details: stageDetails } : undefined,
         }).catch(() => undefined);
 

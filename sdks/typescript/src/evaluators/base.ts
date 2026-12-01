@@ -639,6 +639,10 @@ export abstract class BaseEvaluator {
       return this.config.llmProvider;
     }
     const override = this.config.modelOverride;
+    // `maxRetries: 0` on purpose: retries live in the evaluator's own loop
+    // (`callWithRetry`, SPEC §6.3), where each attempt is counted and classified for
+    // telemetry. Letting the AI SDK retry underneath as well would both multiply the
+    // configured budget and make those calls invisible again.
     if (override) {
       const apiKeyFor: Record<Provider, string | undefined> = {
         [Provider.OpenAI]: this.config.openaiApiKey,
@@ -649,14 +653,14 @@ export abstract class BaseEvaluator {
         type: override.provider,
         model: override.model,
         apiKey: apiKeyFor[override.provider],
-        maxRetries: this.config.maxRetries,
+        maxRetries: 0,
       });
     }
     return createProvider({
       type: defaultType,
       model: defaultModel,
       apiKey: defaultApiKey,
-      maxRetries: this.config.maxRetries,
+      maxRetries: 0,
     });
   }
 
@@ -671,6 +675,8 @@ export abstract class BaseEvaluator {
     gradeLevel?: string;
     provider: string;
     errorCode?: string;
+    failedStage?: string;
+    totalAttempts?: number;
     tokenUsage?: TokenUsage;
     metadata?: TelemetryMetadata;
   }): Promise<void> {
@@ -690,9 +696,11 @@ export abstract class BaseEvaluator {
       grade: params.gradeLevel ?? '',
       status: params.status,
       error_code: params.errorCode,
+      failed_stage: params.failedStage,
       latency_ms: params.latencyMs,
       text_length_chars: params.textLength,
       provider: params.provider,
+      total_attempts: params.totalAttempts,
       token_usage: params.tokenUsage,
       metadata: params.metadata,
       model_override: this.config.modelOverride ? true : undefined,

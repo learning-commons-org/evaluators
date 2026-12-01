@@ -11,7 +11,7 @@ import type { Logger } from '../../../src/logger.js';
 
 /** A complete event, so a required field added to the type shows up here as a build error. */
 const EVENT: TelemetryEvent = {
-  schema_version: 1,
+  schema_version: 2,
   timestamp: '2026-08-29T00:00:00.000Z',
   sdk_version: '0.8.0',
   sdk_language: 'typescript',

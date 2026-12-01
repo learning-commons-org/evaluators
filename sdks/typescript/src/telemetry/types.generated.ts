@@ -7,13 +7,19 @@
 // is never written, whatever else the object passed in carries.
 
 /** The `schema_version` this SDK's events are built against. */
-export const TELEMETRY_SCHEMA_VERSION = 1 as const;
+export const TELEMETRY_SCHEMA_VERSION = 2 as const;
 
 /** What an evaluation did, from the collector's point of view. */
 export type EvaluationStatus = 'success' | 'error';
 
 /** The SDK an event came from. */
 export type SdkLanguage = 'python' | 'typescript';
+
+/**
+ * Why a model response failed a stage's output contract. `declined` folds refusals and
+ * content filtering into one value; only the enum is ever emitted, never any response text.
+ */
+export type OutputFailureKind = 'malformed_json' | 'schema_mismatch' | 'truncated' | 'declined' | 'empty';
 
 /** Token counts reported by the model provider. */
 export interface TokenUsage {
@@ -34,10 +40,17 @@ export interface StageDetail {
   token_usage?: TokenUsage;
 
   /**
-   * Declared but never set by either SDK; to be replaced by `output_failure_kind`
-   * (telemetry Phase B1).
+   * Model calls this stage made, resampling and backoff retries included; 1 is first-try
+   * success.
    */
-  schema_validation_failed?: boolean;
+  attempts?: number;
+
+  /**
+   * Why a model response failed this stage's output contract, from the last attempt whose
+   * output did — present even when a later attempt recovered. Absent when no attempt's
+   * output failed. Provider-reported or parse-derived only, never read off message text.
+   */
+  output_failure_kind?: OutputFailureKind;
 }
 
 /**
@@ -47,8 +60,9 @@ export interface StageDetail {
  */
 export interface TelemetryMetadata {
   /**
-   * One entry per completed step, in run order. Emitted by every evaluator that runs model
-   * steps (single-step, multi-step, and Math Standards Alignment).
+   * One entry per step that ran, in run order: every completed step, plus the step that was
+   * running when the evaluation failed, when it made at least one model call. Emitted by
+   * every evaluator that runs model steps.
    */
   stage_details?: StageDetail[];
 }
@@ -69,7 +83,7 @@ export interface TelemetryEvent {
    * Version of this schema the event was built against. Bumped in the same change as any
    * wire-shape change; an event without it predates versioning.
    */
-  schema_version: 1;
+  schema_version: 2;
 
   /**
    * When the event was emitted (the evaluation's completion), as JavaScript's
@@ -99,6 +113,12 @@ export interface TelemetryEvent {
   /** The error's class name, on a failed evaluation only. */
   error_code?: string;
 
+  /**
+   * The stage that was running when a failed evaluation failed. Absent on success, and on a
+   * failure before any stage started, such as input validation.
+   */
+  failed_stage?: string;
+
   /** Wall-clock duration of the whole evaluation in milliseconds, including a failed one. */
   latency_ms: number;
 
@@ -114,6 +134,12 @@ export interface TelemetryEvent {
    * label.
    */
   provider: string;
+
+  /**
+   * Model calls made across all stages, resampling and backoff retries included. Absent
+   * when no stage made a call.
+   */
+  total_attempts?: number;
 
   /** Token usage summed over the steps that completed. Absent when no step completed. */
   token_usage?: TokenUsage;
@@ -140,7 +166,8 @@ export function stageDetailToWire(value: StageDetail): Record<string, unknown> {
   wire['provider'] = value.provider;
   wire['latency_ms'] = value.latency_ms;
   if (value.token_usage !== undefined) wire['token_usage'] = tokenUsageToWire(value.token_usage);
-  if (value.schema_validation_failed !== undefined) wire['schema_validation_failed'] = value.schema_validation_failed;
+  if (value.attempts !== undefined) wire['attempts'] = value.attempts;
+  if (value.output_failure_kind !== undefined) wire['output_failure_kind'] = value.output_failure_kind;
   return wire;
 }
 
@@ -162,9 +189,11 @@ export function telemetryEventToWire(value: TelemetryEvent): Record<string, unkn
   wire['grade'] = value.grade;
   wire['status'] = value.status;
   if (value.error_code !== undefined) wire['error_code'] = value.error_code;
+  if (value.failed_stage !== undefined) wire['failed_stage'] = value.failed_stage;
   wire['latency_ms'] = value.latency_ms;
   wire['text_length_chars'] = value.text_length_chars;
   wire['provider'] = value.provider;
+  if (value.total_attempts !== undefined) wire['total_attempts'] = value.total_attempts;
   if (value.token_usage !== undefined) wire['token_usage'] = tokenUsageToWire(value.token_usage);
   if (value.metadata !== undefined) wire['metadata'] = telemetryMetadataToWire(value.metadata);
   if (value.model_override !== undefined) wire['model_override'] = value.model_override;

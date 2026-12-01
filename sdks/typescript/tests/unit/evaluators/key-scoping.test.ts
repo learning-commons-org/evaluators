@@ -10,7 +10,8 @@ const mockProvider: LLMProvider = {
   generateText: vi.fn(),
 };
 
-vi.mock('../../../src/providers/index.js', () => ({
+vi.mock('../../../src/providers/index.js', async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   createProvider: vi.fn(() => mockProvider),
 }));
 

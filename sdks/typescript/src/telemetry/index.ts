@@ -6,6 +6,7 @@ export type {
   TelemetryConfig,
   TelemetryEvent,
   EvaluationStatus,
+  OutputFailureKind,
   TokenUsage,
   StageDetail,
   TelemetryMetadata,

@@ -8,7 +8,7 @@
     "schema_version": {
       "description": "Version of this schema the event was built against. Bumped in the same change as any wire-shape change; an event without it predates versioning.",
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "timestamp": {
       "description": "When the event was emitted (the evaluation's completion), as JavaScript's Date.toISOString writes it: millisecond precision, Z suffix.",
@@ -37,6 +37,10 @@
       "description": "The error's class name, on a failed evaluation only.",
       "type": "string"
     },
+    "failed_stage": {
+      "description": "The stage that was running when a failed evaluation failed. Absent on success, and on a failure before any stage started, such as input validation.",
+      "type": "string"
+    },
     "latency_ms": {
       "description": "Wall-clock duration of the whole evaluation in milliseconds, including a failed one.",
       "type": "integer",
@@ -50,6 +54,11 @@
     "provider": {
       "description": "`provider:model` for the model that answered, or that was being called when the evaluation failed. `provider1+provider2` for an evaluator that reports a combined label.",
       "type": "string"
+    },
+    "total_attempts": {
+      "description": "Model calls made across all stages, resampling and backoff retries included. Absent when no stage made a call.",
+      "type": "integer",
+      "minimum": 1
     },
     "token_usage": {
       "description": "Token usage summed over the steps that completed. Absent when no step completed.",
@@ -88,6 +97,11 @@
       "type": "string",
       "enum": ["python", "typescript"]
     },
+    "OutputFailureKind": {
+      "description": "Why a model response failed a stage's output contract. `declined` folds refusals and content filtering into one value; only the enum is ever emitted, never any response text.",
+      "type": "string",
+      "enum": ["malformed_json", "schema_mismatch", "truncated", "declined", "empty"]
+    },
     "TokenUsage": {
       "description": "Token counts reported by the model provider.",
       "type": "object",
@@ -124,9 +138,14 @@
         "token_usage": {
           "$ref": "#/$defs/TokenUsage"
         },
-        "schema_validation_failed": {
-          "description": "Declared but never set by either SDK; to be replaced by `output_failure_kind` (telemetry Phase B1).",
-          "type": "boolean"
+        "attempts": {
+          "description": "Model calls this stage made, resampling and backoff retries included; 1 is first-try success.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "output_failure_kind": {
+          "description": "Why a model response failed this stage's output contract, from the last attempt whose output did — present even when a later attempt recovered. Absent when no attempt's output failed. Provider-reported or parse-derived only, never read off message text.",
+          "$ref": "#/$defs/OutputFailureKind"
         }
       },
       "required": ["stage", "provider", "latency_ms"],
@@ -137,7 +156,7 @@
       "type": "object",
       "properties": {
         "stage_details": {
-          "description": "One entry per completed step, in run order. Emitted by every evaluator that runs model steps (single-step, multi-step, and Math Standards Alignment).",
+          "description": "One entry per step that ran, in run order: every completed step, plus the step that was running when the evaluation failed, when it made at least one model call. Emitted by every evaluator that runs model steps.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/StageDetail"

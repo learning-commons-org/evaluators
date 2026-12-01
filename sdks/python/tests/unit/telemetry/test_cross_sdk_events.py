@@ -143,7 +143,39 @@ def config_for(case: dict[str, Any]) -> dict[str, Any]:
         config["model_override"] = ModelOverride(
             provider=Provider(override["provider"]), model=override["model"]
         )
+    if "max_retries" in case:
+        config["max_retries"] = case["max_retries"]
     return config
+
+
+#: Event fields Phase B1-TS (DSCR-2748) added to the oracle that this SDK does not emit
+#: until its own B1 lands (DSCR-2749) — stripped from the oracle before comparing, so the
+#: comparison still checks everything this SDK does emit. DSCR-2749 deletes this bridge.
+_PENDING_B1_EVENT_FIELDS = ("failed_stage", "total_attempts")
+_PENDING_B1_STAGE_FIELDS = ("attempts", "output_failure_kind")
+
+
+def without_pending_b1_fields(event: dict[str, Any]) -> dict[str, Any]:
+    """The oracle event as this SDK can match it today (see the note above).
+
+    Besides the new fields, the TypeScript oracle records a ``stage_details`` entry for the
+    stage that failed; this SDK emits entries only for completed stages until DSCR-2749. A
+    failed stage's entry is the one with no ``token_usage`` — no completed response exists
+    to report any.
+    """
+    out = {k: v for k, v in event.items() if k not in _PENDING_B1_EVENT_FIELDS}
+    stages = out.get("metadata", {}).get("stage_details")
+    if stages is not None:
+        kept = [
+            {k: v for k, v in stage.items() if k not in _PENDING_B1_STAGE_FIELDS}
+            for stage in stages
+            if "token_usage" in stage
+        ]
+        if kept:
+            out["metadata"] = {**out["metadata"], "stage_details": kept}
+        else:
+            out = {k: v for k, v in out.items() if k != "metadata"}
+    return out
 
 
 def masked(event: dict[str, Any]) -> dict[str, Any]:
@@ -180,7 +212,7 @@ class TestTheEventsMatchTheTypeScriptOracle:
     ) -> None:
         event = await event_for(case, calls, event_sink)
 
-        assert masked(event) == case["event"]
+        assert masked(event) == without_pending_b1_fields(case["event"])
 
     async def test_the_fields_are_written_in_the_same_order(
         self, case: dict[str, Any], calls: Calls, event_sink: EventSink
@@ -189,7 +221,7 @@ class TestTheEventsMatchTheTypeScriptOracle:
         # place is a field one SDK sends and the other does not, or one it renamed.
         event = await event_for(case, calls, event_sink)
 
-        assert list(event) == list(case["event"])
+        assert list(event) == list(without_pending_b1_fields(case["event"]))
 
     async def test_the_event_names_this_sdk_as_its_source(
         self, case: dict[str, Any], calls: Calls, event_sink: EventSink

@@ -745,7 +745,8 @@ describe('MathStandardsAlignmentEvaluator - evaluateItems error isolation', () =
 
   it('carries statusCode and retryable through so a report can separate transient failures', async () => {
     vi.mocked(mockProvider.generateStructured).mockRejectedValueOnce(new RateLimitError('slow down', { dependency: 'anthropic' }));
-    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig());
+    // Retries off: with them on, the one rejected call would be retried and recovered.
+    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig({ maxRetries: 0 }));
 
     const results = await evaluator.evaluateItems(
       [{ question: QUESTION, statement_codes: [STATEMENT_CODE] }],
@@ -780,7 +781,8 @@ describe('MathStandardsAlignmentEvaluator - evaluateItems error isolation', () =
     vi.mocked(mockProvider.generateStructured).mockRejectedValueOnce(
       new RateLimitError('rate limited', { dependency: 'anthropic' }),
     );
-    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig());
+    // Retries off: with them on, the one rejected call would be retried and recovered.
+    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig({ maxRetries: 0 }));
 
     const results = await evaluator.evaluateItems(
       [{ question: QUESTION, statement_codes: [STATEMENT_CODE] }],

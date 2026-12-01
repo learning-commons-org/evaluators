@@ -63,7 +63,9 @@ function truncatedOutput(
     `${label} stopped at ${limit} before its output was complete.`,
     null,
     cause,
-    { retryable: temperature !== 0 }
+    // The explicit kind, because the no-cause case (a completion returned whole but cut
+    // off) carries no typed error telemetry could classify from.
+    { retryable: temperature !== 0, outputFailureKind: 'truncated' }
   );
 }
 

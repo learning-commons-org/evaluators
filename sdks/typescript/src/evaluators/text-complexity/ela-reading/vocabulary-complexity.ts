@@ -1,3 +1,4 @@
+import { callWithRetry, type AttemptTracker } from '../../../providers/index.js';
 import type { LLMProvider } from '../../../providers/index.js';
 import {
   VocabularyComplexityOutputSchema,
@@ -156,6 +157,11 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
     let gradeLevel = '';
     const startTime = Date.now();
     const stageDetails: StageDetail[] = [];
+    // Set while a stage is running, so a failure can name it (`failed_stage`), report
+    // what its attempts did, and attribute the error to the vendor actually called.
+    let runningStage:
+      | { stage: string; provider: LLMProvider; startedAt: number; tracker: AttemptTracker }
+      | undefined;
     const backgroundProviderLabel = this.backgroundKnowledgeProvider.label;
     const backgroundTelemetryLabel = this.telemetryLabel(this.backgroundKnowledgeProvider);
     // Only the background model is known before the grade is read; if validation fails
@@ -192,7 +198,19 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         operation: 'background_knowledge',
       });
       // Stage 1: Generate background knowledge assumption
-      const bgResponse = await this.getBackgroundKnowledgeAssumption(text, gradeLevel);
+      runningStage = {
+        stage: 'background_knowledge',
+        provider: this.backgroundKnowledgeProvider,
+        startedAt: Date.now(),
+        tracker: { attempts: 0 },
+      };
+      const bgResponse = await this.getBackgroundKnowledgeAssumption(
+        text,
+        gradeLevel,
+        runningStage.tracker,
+      );
+      const bgTracker = runningStage.tracker;
+      runningStage = undefined;
 
       stageDetails.push({
         stage: 'background_knowledge',
@@ -202,6 +220,10 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
           input_tokens: bgResponse.usage.inputTokens,
           output_tokens: bgResponse.usage.outputTokens,
         },
+        attempts: bgTracker.attempts,
+        ...(bgTracker.outputFailureKind !== undefined
+          ? { output_failure_kind: bgTracker.outputFailureKind }
+          : {}),
       });
 
       // Declared conditional: only the grades-3-4 branch binds {fk_score}, so computing it
@@ -211,12 +233,21 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         : undefined;
 
       // Stage 2: Evaluate vocabulary complexity
+      runningStage = {
+        stage: 'complexity_evaluation',
+        provider: this.complexityProviderFor(gradeLevel),
+        startedAt: Date.now(),
+        tracker: { attempts: 0 },
+      };
       const complexityResponse = await this.evaluateComplexity(
         text,
         gradeLevel,
         bgResponse.knowledge.assumption,
-        fkLevel
+        fkLevel,
+        runningStage.tracker,
       );
+      const complexityTracker = runningStage.tracker;
+      runningStage = undefined;
 
       stageDetails.push({
         stage: 'complexity_evaluation',
@@ -226,6 +257,10 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
           input_tokens: complexityResponse.usage.inputTokens,
           output_tokens: complexityResponse.usage.outputTokens,
         },
+        attempts: complexityTracker.attempts,
+        ...(complexityTracker.outputFailureKind !== undefined
+          ? { output_failure_kind: complexityTracker.outputFailureKind }
+          : {}),
       });
 
       const latencyMs = Date.now() - startTime;
@@ -254,6 +289,7 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         textLength: text.length,
         gradeLevel,
         provider: telemetryModelLabel,
+        totalAttempts: stageDetails.reduce((sum, s) => sum + (s.attempts ?? 0), 0),
         tokenUsage: totalTokenUsage,
         metadata: {
           stage_details: stageDetails,
@@ -282,8 +318,25 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         completedStages: stageDetails.length,
       });
 
-      // Aggregate metrics from completed stages
-      const totalTokenUsage = stageDetails.length > 0 ? {
+      // The failed stage still reports what its attempts did, when it made any; its
+      // latency is wall clock across the attempts, there being no completed response to
+      // read one from.
+      if (runningStage !== undefined && runningStage.tracker.attempts > 0) {
+        stageDetails.push({
+          stage: runningStage.stage,
+          provider: this.telemetryLabel(runningStage.provider),
+          latency_ms: Date.now() - runningStage.startedAt,
+          attempts: runningStage.tracker.attempts,
+          ...(runningStage.tracker.outputFailureKind !== undefined
+            ? { output_failure_kind: runningStage.tracker.outputFailureKind }
+            : {}),
+        });
+      }
+      const totalAttempts = stageDetails.reduce((sum, s) => sum + (s.attempts ?? 0), 0);
+
+      // Aggregated over completed stages only: the failed stage's entry carries no
+      // usage, and its presence must not turn "no stage completed" into a zero.
+      const totalTokenUsage = stageDetails.some((s) => s.token_usage !== undefined) ? {
         input_tokens: stageDetails.reduce((sum, s) => sum + (s.token_usage?.input_tokens || 0), 0),
         output_tokens: stageDetails.reduce((sum, s) => sum + (s.token_usage?.output_tokens || 0), 0),
       } : undefined;
@@ -296,6 +349,8 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         provider: telemetryModelLabel,
         tokenUsage: totalTokenUsage,
         errorCode: error instanceof Error ? error.name : 'UnknownError',
+        failedStage: runningStage?.stage,
+        totalAttempts: totalAttempts > 0 ? totalAttempts : undefined,
         metadata: stageDetails.length > 0 ? { stage_details: stageDetails } : undefined,
       }).catch(() => {
       });
@@ -304,13 +359,10 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         throw error;
       }
 
-      // An empty stageDetails means stage 1 (background knowledge) is what
-      // failed; otherwise it completed and stage 2 (complexity) did. Attribute
-      // to the provider that actually failed rather than a combined label.
-      const failed =
-        stageDetails.length === 0
-          ? this.backgroundKnowledgeProvider
-          : this.complexityProviderFor(gradeLevel);
+      // Attribute to the provider that was actually being called rather than a combined
+      // label; a failure before any stage started — invalid input — reports stage 1's,
+      // the first that would have run.
+      const failed = runningStage?.provider ?? this.backgroundKnowledgeProvider;
       throw wrapProviderError(error, this.providerContext(failed));
     }
   }
@@ -323,17 +375,29 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
    */
   private async getBackgroundKnowledgeAssumption(
     text: string,
-    gradeLevel: string
+    gradeLevel: string,
+    tracker: AttemptTracker,
   ): Promise<{ knowledge: BackgroundKnowledge; usage: { inputTokens: number; outputTokens: number }; latencyMs: number }> {
     const prompt = getBackgroundKnowledgePrompt(text, gradeLevel);
 
     // The options argument is passed only when there is a cap, so a provider that takes
     // two arguments is called as before.
     const cap = this.effectiveMaxOutputTokens(declaredMaxOutputTokens(BACKGROUND_STEP));
-    const response = await this.backgroundKnowledgeProvider.generateText(
-      [{ role: 'user', content: prompt }],
-      BACKGROUND_STEP.generation.temperature,
-      ...(cap === undefined ? [] : [{ maxTokens: cap }]),
+    const response = await callWithRetry(
+      () =>
+        this.backgroundKnowledgeProvider.generateText(
+          [{ role: 'user', content: prompt }],
+          BACKGROUND_STEP.generation.temperature,
+          ...(cap === undefined ? [] : [{ maxTokens: cap }]),
+        ),
+      {
+        maxRetries: this.config.maxRetries,
+        ...this.providerContext(this.backgroundKnowledgeProvider),
+        logger: this.logger,
+        tracker,
+        // An injected provider owns its own dependency retries; see retry.ts.
+        backoff: this.config.llmProvider === undefined,
+      },
     );
 
     return {
@@ -356,7 +420,8 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
     text: string,
     gradeLevel: string,
     backgroundKnowledge: string,
-    fkLevel: number | undefined
+    fkLevel: number | undefined,
+    tracker: AttemptTracker,
   ): Promise<{ data: VocabularyComplexityResult; usage: { inputTokens: number; outputTokens: number }; latencyMs: number }> {
     const systemPrompt = getSystemPrompt(gradeLevel);
     const userPrompt = getUserPrompt(text, gradeLevel, backgroundKnowledge, fkLevel);
@@ -364,15 +429,26 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
     const provider = this.complexityProviderFor(gradeLevel);
     const step = GRADES_34.includes(gradeLevel) ? GRADES_34_STEP : OTHER_GRADES_STEP;
 
-    const response = await provider.generateStructured({
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      schema: VocabularyComplexityOutputSchema,
-      temperature: step.generation.temperature,
-      ...withMaxTokens(this.effectiveMaxOutputTokens(declaredMaxOutputTokens(step))),
-    });
+    const response = await callWithRetry(
+      () =>
+        provider.generateStructured({
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          schema: VocabularyComplexityOutputSchema,
+          temperature: step.generation.temperature,
+          ...withMaxTokens(this.effectiveMaxOutputTokens(declaredMaxOutputTokens(step))),
+        }),
+      {
+        maxRetries: this.config.maxRetries,
+        ...this.providerContext(provider),
+        logger: this.logger,
+        tracker,
+        // An injected provider owns its own dependency retries; see retry.ts.
+        backoff: this.config.llmProvider === undefined,
+      },
+    );
 
     return {
       data: response.data,

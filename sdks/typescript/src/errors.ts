@@ -15,6 +15,7 @@ import {
   NoObjectGeneratedError,
   TypeValidationError,
 } from 'ai';
+import type { OutputFailureKind } from './telemetry/types.generated.js';
 
 /**
  * Canonical ID of an external system, for `DependencyError.dependency`.
@@ -105,14 +106,23 @@ export abstract class EvaluationError extends EvaluatorError {}
  * the same place again, so it is raised with `retryable: false`.
  */
 export class LLMOutputProcessingError extends EvaluationError {
+  /**
+   * Which way the output failed its contract, for telemetry — set at the raise site when
+   * the failure carries no typed AI SDK error {@link outputFailureKindOf} could read it
+   * from, such as a completion the provider returned whole but cut off at the output
+   * limit. Never read off message text.
+   */
+  readonly outputFailureKind?: OutputFailureKind;
+
   constructor(
     message: string,
     readonly validationErrors: unknown[] | null = null,
     cause?: unknown,
-    options: { retryable?: boolean } = {}
+    options: { retryable?: boolean; outputFailureKind?: OutputFailureKind } = {}
   ) {
     super(message, options.retryable ?? true, cause);
     this.name = 'LLMOutputProcessingError';
+    this.outputFailureKind = options.outputFailureKind;
   }
 }
 
@@ -388,6 +398,39 @@ function readProviderSignals(error: unknown): ProviderSignals {
   return base;
 }
 
+/**
+ * Which way a failed model call's output failed its contract, or `undefined` for a failure
+ * that is not an output failure (or carries no structured signal saying which it is).
+ *
+ * Read off structured signals only, searched along the cause chain: an explicit kind a
+ * raise site set, the typed AI SDK errors, and `NoObjectGeneratedError`'s `finishReason`.
+ * Message text is never matched — wording is not a contract, and telemetry carrying a
+ * guessed kind is worse than telemetry carrying none. A refusal is `declined` even though
+ * it is a dependency error, not an output one: the enum reports why no usable output
+ * exists, and "the provider declined to produce one" is the answer the drift dashboards
+ * need.
+ */
+export function outputFailureKindOf(error: unknown): OutputFailureKind | undefined {
+  let sawEmptyNoObject = false;
+  for (const link of causeChain(error)) {
+    if (link instanceof LLMRefusalError) return 'declined';
+    if (link instanceof LLMOutputProcessingError && link.outputFailureKind !== undefined) {
+      return link.outputFailureKind;
+    }
+    if (NoObjectGeneratedError.isInstance(link)) {
+      if (link.finishReason === 'length') return 'truncated';
+      if (link.finishReason === 'content-filter') return 'declined';
+      // Which parse or validation step failed is the error's cause; keep walking to find
+      // it. A response with no text at all has no such cause, so note that case here.
+      if (link.text === undefined || link.text === '') sawEmptyNoObject = true;
+      continue;
+    }
+    if (JSONParseError.isInstance(link)) return 'malformed_json';
+    if (TypeValidationError.isInstance(link)) return 'schema_mismatch';
+  }
+  return sawEmptyNoObject ? 'empty' : undefined;
+}
+
 /** Schema/parse failures are the model's fault, not the dependency's. */
 function isOutputProcessingFailure(error: unknown): boolean {
   for (const link of causeChain(error)) {
@@ -461,7 +504,9 @@ export function wrapProviderError(
   // that is already failing, so only unparseable *successful* responses count.
   const httpFailed = statusCode !== null && statusCode >= 400;
   if (!httpFailed && isOutputProcessingFailure(error)) {
-    return new LLMOutputProcessingError(message, null, error);
+    return new LLMOutputProcessingError(message, null, error, {
+      outputFailureKind: outputFailureKindOf(error),
+    });
   }
 
   // A rejected model is the caller's configuration, not a service fault: Google and

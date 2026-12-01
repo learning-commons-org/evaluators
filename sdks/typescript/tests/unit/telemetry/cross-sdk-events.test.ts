@@ -94,6 +94,8 @@ interface Case {
   model_override?: { provider: string; model: string };
   /** A `RateLimitError` from the provider on this call, 1-based. */
   fail_at_call?: number;
+  /** Applied as `maxRetries` here and `max_retries` there; the SDK default otherwise. */
+  max_retries?: number;
   /** Whether the evaluation is expected to raise. */
   raises?: boolean;
 }
@@ -117,6 +119,8 @@ const CASES: Case[] = [
     evaluator: 'text_complexity.ela_reading.purpose_clarity',
     inputs: { text: TEXT, grade_level: '5' },
     fail_at_call: 1,
+    // Retries off, or the stub's one rejected call would be retried and recovered.
+    max_retries: 0,
     raises: true,
   },
   {
@@ -135,6 +139,8 @@ const CASES: Case[] = [
     evaluator: 'text_complexity.ela_reading.sentence_structure',
     inputs: { text: TEXT, grade_level: '5' },
     fail_at_call: 2,
+    // Retries off, or the stub's one rejected call would be retried and recovered.
+    max_retries: 0,
     raises: true,
   },
 ];
@@ -185,7 +191,22 @@ vi.mock('../../../src/providers/index.js', async (importOriginal) => {
 
 /** The event with the values a second run could not reproduce replaced. */
 function normalize(event: Record<string, unknown>): Record<string, unknown> {
-  return { ...event, timestamp: MASK, sdk_version: MASK, sdk_language: MASK, latency_ms: MASK };
+  const metadata = event.metadata as
+    | { stage_details?: Array<Record<string, unknown>> }
+    | undefined;
+  // A failed stage's entry carries wall-clock latency (no completed response reports
+  // one), which a second run cannot reproduce; completed stages keep the stub's number.
+  const stage_details = metadata?.stage_details?.map((stage) =>
+    stage.token_usage === undefined ? { ...stage, latency_ms: MASK } : stage,
+  );
+  return {
+    ...event,
+    timestamp: MASK,
+    sdk_version: MASK,
+    sdk_language: MASK,
+    latency_ms: MASK,
+    ...(stage_details !== undefined ? { metadata: { ...metadata, stage_details } } : {}),
+  };
 }
 
 function configFor(testCase: Case): BaseEvaluatorConfig {
@@ -202,6 +223,9 @@ function configFor(testCase: Case): BaseEvaluatorConfig {
       provider: testCase.model_override.provider as Provider,
       model: testCase.model_override.model,
     };
+  }
+  if (testCase.max_retries !== undefined) {
+    config.maxRetries = testCase.max_retries;
   }
   return config as BaseEvaluatorConfig;
 }

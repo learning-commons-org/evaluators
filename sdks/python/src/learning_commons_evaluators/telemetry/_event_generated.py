@@ -15,13 +15,17 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 #: The ``schema_version`` this SDK's events are built against.
-SCHEMA_VERSION: Literal[1] = 1
+SCHEMA_VERSION: Literal[2] = 2
 
 #: What an evaluation did, from the collector's point of view.
 EvaluationStatus = Literal["success", "error"]
 
 #: The SDK an event came from.
 SdkLanguage = Literal["python", "typescript"]
+
+#: Why a model response failed a stage's output contract. `declined` folds refusals and content
+#: filtering into one value; only the enum is ever emitted, never any response text.
+OutputFailureKind = Literal["malformed_json", "schema_mismatch", "truncated", "declined", "empty"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -50,9 +54,13 @@ class StageDetail:
     #: This stage's latency in milliseconds, including its retries.
     latency_ms: int
     token_usage: TokenUsage | None = None
-    #: Declared but never set by either SDK; to be replaced by `output_failure_kind` (telemetry
-    #: Phase B1).
-    schema_validation_failed: bool | None = None
+    #: Model calls this stage made, resampling and backoff retries included; 1 is first-try
+    #: success.
+    attempts: int | None = None
+    #: Why a model response failed this stage's output contract, from the last attempt whose output
+    #: did — present even when a later attempt recovered. Absent when no attempt's output failed.
+    #: Provider-reported or parse-derived only, never read off message text.
+    output_failure_kind: OutputFailureKind | None = None
 
     def payload(self) -> dict[str, Any]:
         """This value as it goes on the wire."""
@@ -62,8 +70,10 @@ class StageDetail:
         wire["latency_ms"] = self.latency_ms
         if self.token_usage is not None:
             wire["token_usage"] = self.token_usage.payload()
-        if self.schema_validation_failed is not None:
-            wire["schema_validation_failed"] = self.schema_validation_failed
+        if self.attempts is not None:
+            wire["attempts"] = self.attempts
+        if self.output_failure_kind is not None:
+            wire["output_failure_kind"] = self.output_failure_kind
         return wire
 
 
@@ -73,8 +83,9 @@ class TelemetryMetadata:
     that an evaluator emits only when it has something to report in it; every block is optional.
     """
 
-    #: One entry per completed step, in run order. Emitted by every evaluator that runs model steps
-    #: (single-step, multi-step, and Math Standards Alignment).
+    #: One entry per step that ran, in run order: every completed step, plus the step that was
+    #: running when the evaluation failed, when it made at least one model call. Emitted by every
+    #: evaluator that runs model steps.
     stage_details: tuple[StageDetail, ...] | None = None
 
     def payload(self) -> dict[str, Any]:
@@ -100,7 +111,7 @@ class TelemetryEvent:
 
     #: Version of this schema the event was built against. Bumped in the same change as any
     #: wire-shape change; an event without it predates versioning.
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     #: When the event was emitted (the evaluation's completion), as JavaScript's Date.toISOString
     #: writes it: millisecond precision, Z suffix.
     timestamp: str
@@ -117,6 +128,9 @@ class TelemetryEvent:
     status: EvaluationStatus
     #: The error's class name, on a failed evaluation only.
     error_code: str | None = None
+    #: The stage that was running when a failed evaluation failed. Absent on success, and on a
+    #: failure before any stage started, such as input validation.
+    failed_stage: str | None = None
     #: Wall-clock duration of the whole evaluation in milliseconds, including a failed one.
     latency_ms: int
     #: Length of the evaluator's primary text input in UTF-16 code units (JavaScript's
@@ -125,6 +139,9 @@ class TelemetryEvent:
     #: `provider:model` for the model that answered, or that was being called when the evaluation
     #: failed. `provider1+provider2` for an evaluator that reports a combined label.
     provider: str
+    #: Model calls made across all stages, resampling and backoff retries included. Absent when no
+    #: stage made a call.
+    total_attempts: int | None = None
     #: Token usage summed over the steps that completed. Absent when no step completed.
     token_usage: TokenUsage | None = None
     #: Per-evaluator extension blocks. Absent when no block has anything to report.
@@ -144,9 +161,13 @@ class TelemetryEvent:
         wire["status"] = self.status
         if self.error_code is not None:
             wire["error_code"] = self.error_code
+        if self.failed_stage is not None:
+            wire["failed_stage"] = self.failed_stage
         wire["latency_ms"] = self.latency_ms
         wire["text_length_chars"] = self.text_length_chars
         wire["provider"] = self.provider
+        if self.total_attempts is not None:
+            wire["total_attempts"] = self.total_attempts
         if self.token_usage is not None:
             wire["token_usage"] = self.token_usage.payload()
         if self.metadata is not None:
@@ -158,6 +179,7 @@ class TelemetryEvent:
 
 __all__ = [
     "EvaluationStatus",
+    "OutputFailureKind",
     "SCHEMA_VERSION",
     "SdkLanguage",
     "StageDetail",

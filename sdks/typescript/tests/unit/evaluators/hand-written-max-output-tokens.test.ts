@@ -32,7 +32,8 @@ vi.mock(
   '../../../../../evals/text-complexity/ela-reading/vocabulary-complexity/config.json',
   async (importOriginal) => withCaps(await importOriginal()),
 );
-vi.mock('../../../src/providers/index.js', () => ({
+vi.mock('../../../src/providers/index.js', async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   createProvider: vi.fn(
     (config: { type: string; model: string }): LLMProvider => ({
       label: `${config.type}:${config.model}`,
