@@ -35,7 +35,7 @@ class GraphicsComplexityInput(BaseModel):
 
     text: str = Field(description="The passage to evaluate.")
     grade_level: int = Field(description="Target student grade level.")
-    image_paths: list[str] = Field(description="One local image path per graphic in scope, in the order they should be considered. Each file is checked against the `x-image` bounds before any model call; an image outside them is rejected, not resized.")
+    image_paths: list[str] = Field(description="One local image path per graphic in scope, in the order they should be considered. Each file is checked against the `x-image` bounds before any model call; an image outside them is rejected, not resized. The evaluator counts only supplied graphics as integration sources, so a passage that mentions graphics you do not include may be scored as if those graphics did not exist. The evaluator does not detect or report this mismatch.")
     figure_labels: str | None = Field(default=None, description="Optional comma-separated labels matching the order of `image_paths` (e.g. 'Figure 1, Figure 2'). If omitted, graphics are auto-labeled 'Image 1', 'Image 2', etc.")
 
     @model_serializer(mode="wrap")

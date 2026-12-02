@@ -39,7 +39,7 @@
       },
       "minItems": 1,
       "maxItems": 5,
-      "description": "One local image path per graphic in scope, in the order they should be considered. Each file is checked against the `x-image` bounds before any model call; an image outside them is rejected, not resized."
+      "description": "One local image path per graphic in scope, in the order they should be considered. Each file is checked against the `x-image` bounds before any model call; an image outside them is rejected, not resized. The evaluator counts only supplied graphics as integration sources, so a passage that mentions graphics you do not include may be scored as if those graphics did not exist. The evaluator does not detect or report this mismatch."
     },
     "figure_labels": {
       "type": "string",
