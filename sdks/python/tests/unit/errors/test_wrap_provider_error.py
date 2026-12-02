@@ -543,6 +543,33 @@ class TestRejectedModelIsTheCallersConfiguration:
         assert isinstance(wrapped, ConfigurationError)
         assert "Check the model ID" in str(wrapped)
 
+    @pytest.mark.parametrize(
+        ("source", "advice"),
+        [
+            (
+                "bundled",
+                "This model is bundled with this SDK version and may have been retired. "
+                "Upgrade the SDK, or pass model_override with a current model.",
+            ),
+            ("override", "Check the model ID in model_override."),
+            ("injected", "Check the model your llm_provider is configured with."),
+            (None, "Check the model ID passed to the provider."),
+        ],
+    )
+    @pytest.mark.parametrize("status", [400, 404])
+    def test_advice_follows_where_the_model_came_from(
+        self, status: int, source: Any, advice: str
+    ) -> None:
+        wrapped = wrap_provider_error(
+            openai_error(status, "no such model", body=self.OPENAI_BODY),
+            **CONTEXT,
+            model_source=source,
+        )
+        assert type(wrapped) is ConfigurationError
+        assert wrapped.retryable is False
+        assert str(wrapped).endswith(f"{advice}")
+        assert str(wrapped).startswith("Model not found or invalid: ")
+
     def test_classifies_it_from_the_response_json_when_the_body_is_missing(self) -> None:
         err = openai.APIStatusError(
             "bad model", response=_response(400, body=self.OPENAI_BODY), body=None

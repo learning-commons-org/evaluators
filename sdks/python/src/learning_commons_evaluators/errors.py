@@ -624,8 +624,28 @@ _NETWORK_SDK_CLASSES = (
 )
 
 
+ModelSource = Literal["bundled", "override", "injected"]
+"""Where the model a call ran on came from: the default pinned in this SDK version
+(``bundled``), the caller's ``model_override`` (``override``), or the caller's own
+``llm_provider`` (``injected``)."""
+
+_MODEL_REJECTION_ADVICE: dict[ModelSource | None, str] = {
+    "bundled": (
+        "This model is bundled with this SDK version and may have been retired. "
+        "Upgrade the SDK, or pass model_override with a current model."
+    ),
+    "override": "Check the model ID in model_override.",
+    "injected": "Check the model your llm_provider is configured with.",
+    None: "Check the model ID passed to the provider.",
+}
+
+
 def wrap_provider_error(
-    error: BaseException, *, dependency: DependencyId, model: str | None = None
+    error: BaseException,
+    *,
+    dependency: DependencyId,
+    model: str | None = None,
+    model_source: ModelSource | None = None,
 ) -> EvaluatorError:
     """Map a dependency failure onto the taxonomy.
 
@@ -638,6 +658,10 @@ def wrap_provider_error(
     boundary can wrap without first checking what it caught. The returned error carries
     ``error`` as its ``__cause__``; ``raise wrap_provider_error(e, ...) from e`` is the
     idiomatic call and sets the same link.
+
+    ``model_source`` says where the rejected model came from and only tunes the advice in a
+    model-not-found :class:`ConfigurationError`; it never changes the class or retry policy.
+    Left unset, the advice is generic.
     """
     if isinstance(error, EvaluatorError):
         return error
@@ -665,7 +689,7 @@ def wrap_provider_error(
     # policy its status carries.
     if status_code == 404 or (status_code == 400 and _is_model_rejection(error)):
         return ConfigurationError(
-            f"Model not found or invalid: {message}. Check the model ID passed to the provider.",
+            f"Model not found or invalid: {message}. {_MODEL_REJECTION_ADVICE[model_source]}",
             error,
         )
     if status_code in (401, 403):

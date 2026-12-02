@@ -20,6 +20,7 @@ from learning_commons_evaluators.errors import (
     DependencyId,
     EvaluatorError,
     LLMOutputProcessingError,
+    ModelSource,
     wrap_provider_error,
 )
 
@@ -32,6 +33,7 @@ async def call_with_resampling(
     max_retries: int,
     dependency: DependencyId,
     model: str | None = None,
+    model_source: ModelSource | None = None,
     logger: logging.Logger | None = None,
 ) -> T:
     """Await ``call``, resampling immediately on a retryable ``LLMOutputProcessingError``.
@@ -50,7 +52,9 @@ async def call_with_resampling(
             error = (
                 raw
                 if isinstance(raw, EvaluatorError)
-                else wrap_provider_error(raw, dependency=dependency, model=model)
+                else wrap_provider_error(
+                    raw, dependency=dependency, model=model, model_source=model_source
+                )
             )
             if (
                 isinstance(error, LLMOutputProcessingError)

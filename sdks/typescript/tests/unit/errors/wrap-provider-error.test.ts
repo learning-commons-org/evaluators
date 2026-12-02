@@ -651,6 +651,25 @@ describe('wrapProviderError — a rejected model is the caller\'s configuration'
     expect(wrapped.message).toMatch(/Check the model ID/);
   });
 
+  it.each([
+    [
+      'bundled',
+      'This model is bundled with this SDK version and may have been retired. ' +
+        'Upgrade the SDK, or pass modelOverride with a current model.',
+    ],
+    ['override', 'Check the model ID in modelOverride.'],
+    ['injected', 'Check the model your llmProvider is configured with.'],
+    [undefined, 'Check the model ID passed to the provider.'],
+  ] as const)('advice follows where the model came from (%s)', (modelSource, advice) => {
+    for (const error of [withBody(400, OPENAI_BODY), makeAPICallError(404, 'no such model')]) {
+      const wrapped = wrapProviderError(error, { ...CONTEXT, modelSource });
+      expect(wrapped.constructor).toBe(ConfigurationError);
+      expect(wrapped.retryable).toBe(false);
+      expect(wrapped.message.startsWith('Model not found or invalid: ')).toBe(true);
+      expect(wrapped.message.endsWith(` ${advice}`)).toBe(true);
+    }
+  });
+
   it('classifies it from the parsed data when the client provides it', () => {
     // The AI SDK populates `data` as well; only one of the two is guaranteed.
     const wrapped = wrapProviderError(

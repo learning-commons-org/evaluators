@@ -6,13 +6,13 @@ import asyncio
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, NamedTuple, Self
 
 from pydantic import BaseModel
 
 from learning_commons_evaluators.config import EvaluatorConfig, ModelOverride
 from learning_commons_evaluators.contracts.loader import Contract
-from learning_commons_evaluators.errors import ConfigurationError, DependencyId
+from learning_commons_evaluators.errors import ConfigurationError, DependencyId, ModelSource
 from learning_commons_evaluators.features.preprocessing import format_number
 from learning_commons_evaluators.logger import get_logger
 from learning_commons_evaluators.providers import (
@@ -40,6 +40,14 @@ from learning_commons_evaluators.telemetry import (
 #: Longest injected-provider label telemetry sends after ``custom:`` (§3.4), in
 #: characters. The label is the only caller-written free text in the event.
 TELEMETRY_LABEL_MAX = 64
+
+
+class ProviderContext(NamedTuple):
+    """What error attribution needs to know about a provider: who, which model, and why."""
+
+    dependency: DependencyId
+    model: str
+    model_source: ModelSource
 
 
 class BaseEvaluator(ABC):
@@ -379,8 +387,12 @@ class BaseEvaluator(ABC):
             )
         )
 
-    def _provider_context(self, provider: LLMProvider) -> tuple[DependencyId, str]:
+    def _provider_context(self, provider: LLMProvider) -> ProviderContext:
         """Dependency attribution for errors raised while calling ``provider`` (§6).
+
+        ``model_source`` follows the order :meth:`_create_configured_provider` chose the
+        provider in: injected ``llm_provider``, then ``model_override``, then the bundled
+        default.
 
         The injected ``llm_provider`` is ``custom`` whatever it calls itself: a caller may
         well label a client of their own ``openai:...``, and reading that prefix would
@@ -388,8 +400,12 @@ class BaseEvaluator(ABC):
         label names its real vendor.
         """
         if provider is self.config.llm_provider:
-            return "custom", provider.label
-        return provider_context(provider)
+            return ProviderContext("custom", provider.label, "injected")
+        dependency, model = provider_context(provider)
+        override_active = (
+            self.config.model_override is not None and self._override_provider is not None
+        )
+        return ProviderContext(dependency, model, "override" if override_active else "bundled")
 
     # --- telemetry -----------------------------------------------------------------
 

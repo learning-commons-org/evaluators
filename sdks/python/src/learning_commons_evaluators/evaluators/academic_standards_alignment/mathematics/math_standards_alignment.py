@@ -456,12 +456,13 @@ class MathStandardsAlignmentEvaluator(BaseEvaluator):
                     )
                     return answer, self._verified(components, answer.data, statement_code)
 
-                dependency, model = self._provider_context(self.provider)
+                provider_context = self._provider_context(self.provider)
                 response, judged = await call_with_resampling(
                     judge,
                     max_retries=self.config.max_retries,
-                    dependency=dependency,
-                    model=model,
+                    dependency=provider_context.dependency,
+                    model=provider_context.model,
+                    model_source=provider_context.model_source,
                     logger=self.logger,
                 )
                 run.step(

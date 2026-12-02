@@ -24,6 +24,7 @@ export {
   LLMRefusalError,
   KnowledgeGraphError,
   type DependencyId,
+  type ModelSource,
   type DependencyErrorOptions,
   type LLMRefusalErrorOptions,
 } from './errors.js';

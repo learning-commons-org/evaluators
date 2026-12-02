@@ -309,13 +309,13 @@ describe('providerContext — dependency attribution', () => {
     ['google:gemini-3-flash-preview', 'google', 'gemini-3-flash-preview'],
     ['anthropic:claude-opus-5', 'anthropic', 'claude-opus-5'],
   ])('names the vendor for %s and strips it from model', (label, dependency, model) => {
-    expect(probe().contextFor(label)).toEqual({ dependency, model });
+    expect(probe().contextFor(label)).toMatchObject({ dependency, model });
   });
 
   // A modelOverride resolves to one of our vendors, so it is still nameable —
   // overriding does not make a call "custom".
   it('reports the overridden vendor, not custom', () => {
-    expect(probe().contextFor('anthropic:claude-haiku-4-5-20251001')).toEqual({
+    expect(probe().contextFor('anthropic:claude-haiku-4-5-20251001')).toMatchObject({
       dependency: 'anthropic',
       model: 'claude-haiku-4-5-20251001',
     });
@@ -327,7 +327,7 @@ describe('providerContext — dependency attribution', () => {
     ['bedrock:anthropic.claude-v2', 'bedrock:anthropic.claude-v2'],
     ['my-gateway', 'my-gateway'],
   ])('reports custom for the unrecognised label %s, keeping it as model', (label, model) => {
-    expect(probe().contextFor(label)).toEqual({ dependency: 'custom', model });
+    expect(probe().contextFor(label)).toMatchObject({ dependency: 'custom', model });
   });
 
   // §6: the injected llmProvider is custom whatever its label says, so a caller
@@ -346,12 +346,12 @@ describe('providerContext — dependency attribution', () => {
     const llmProvider = { label, generateStructured: vi.fn(), generateText: vi.fn() };
     expect(
       new InjectedProbe({ llmProvider, telemetry: false }).contextForInjected()
-    ).toEqual({ dependency: 'custom', model: label });
+    ).toMatchObject({ dependency: 'custom', model: label });
   });
 
   it('does not let a vendor name appear anywhere in the label pass as that vendor', () => {
     // Only the prefix counts — a model id mentioning a vendor must not win.
-    expect(probe().contextFor('gateway:openai-compatible')).toEqual({
+    expect(probe().contextFor('gateway:openai-compatible')).toMatchObject({
       dependency: 'custom',
       model: 'gateway:openai-compatible',
     });
@@ -363,7 +363,7 @@ describe('providerContext — dependency attribution', () => {
     ['openai', 'openai', 'openai'],
     ['openai:', 'openai', 'openai:'],
   ])('keeps %s whole as model when it carries no model id', (label, dependency, model) => {
-    expect(probe().contextFor(label)).toEqual({ dependency, model });
+    expect(probe().contextFor(label)).toMatchObject({ dependency, model });
   });
 
   it.each([
@@ -372,7 +372,7 @@ describe('providerContext — dependency attribution', () => {
     // Prefix matching is exact: a differently-cased vendor is not our vendor.
     ['a differently-cased vendor', 'OpenAI:gpt-4o'],
   ])('reports custom for %s', (_why, label) => {
-    expect(probe().contextFor(label)).toEqual({ dependency: 'custom', model: label });
+    expect(probe().contextFor(label)).toMatchObject({ dependency: 'custom', model: label });
   });
 
   // Binds attribution to the label VercelAIProvider actually emits. Without it
@@ -384,7 +384,7 @@ describe('providerContext — dependency attribution', () => {
       model: 'gpt-4o-2024-11-20',
       apiKey: 'k',
     });
-    expect(probe().contextFor(provider.label)).toEqual({
+    expect(probe().contextFor(provider.label)).toMatchObject({
       dependency: 'openai',
       model: 'gpt-4o-2024-11-20',
     });
