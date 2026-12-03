@@ -5,6 +5,13 @@ All notable changes to the evaluator prompt files will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [1.11.1](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.11.0...evals-prompts-v1.11.1) (2026-12-03)
+
+
+### Documentation
+
+* Enhance input_paths description in Graphics Complexity evaluator's input_schema.json ([#469](https://github.com/learning-commons-org/evaluators/issues/469)) ([0ff28bf](https://github.com/learning-commons-org/evaluators/commit/0ff28bf501b54267f16621264347589f4122099e))
+
 ## [1.11.0](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.10.0...evals-prompts-v1.11.0) (2026-11-25)
 
 
