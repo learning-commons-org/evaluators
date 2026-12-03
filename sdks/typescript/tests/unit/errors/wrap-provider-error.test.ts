@@ -681,6 +681,25 @@ describe('wrapProviderError — a rejected model is the caller\'s configuration'
     expect(wrapped.message.endsWith(' Check the model ID passed to the provider.')).toBe(true);
   });
 
+  // What OpenAI answered live for the same request later: a 404, `param` null.
+  it('classifies the 404 OpenAI sends today', () => {
+    const body = JSON.stringify({
+      error: {
+        message: 'The model `gpt-this-model-does-not-exist-9999` does not exist.',
+        type: 'invalid_request_error',
+        param: null,
+        code: 'model_not_found',
+      },
+    });
+    const wrapped = wrapProviderError(withBody(404, body), {
+      ...CONTEXT,
+      modelSource: 'override',
+    });
+    expect(wrapped.constructor).toBe(ConfigurationError);
+    expect(wrapped.retryable).toBe(false);
+    expect(wrapped.message.endsWith(' Check the model ID in modelOverride.')).toBe(true);
+  });
+
   it('classifies it from the parsed data when the client provides it', () => {
     // The AI SDK populates `data` as well; only one of the two is guaranteed.
     const wrapped = wrapProviderError(

@@ -538,6 +538,24 @@ class TestRejectedModelIsTheCallersConfiguration:
         }
     }
 
+    # What OpenAI answered live for the same request later: a 404, ``param`` null.
+    OPENAI_404_BODY = {
+        "error": {
+            "message": "The model `gpt-this-model-does-not-exist-9999` does not exist.",
+            "type": "invalid_request_error",
+            "param": None,
+            "code": "model_not_found",
+        }
+    }
+
+    def test_classifies_the_404_openai_sends_today(self) -> None:
+        wrapped = wrap_provider_error(
+            openai_error(404, body=self.OPENAI_404_BODY), **CONTEXT, model_source="override"
+        )
+        assert type(wrapped) is ConfigurationError
+        assert wrapped.retryable is False
+        assert str(wrapped).endswith("Check the model ID in model_override.")
+
     def test_classifies_a_400_model_not_found_from_the_decoded_body(self) -> None:
         wrapped = wrap_provider_error(openai_error(400, body=self.OPENAI_BODY), **CONTEXT)
         assert isinstance(wrapped, ConfigurationError)
