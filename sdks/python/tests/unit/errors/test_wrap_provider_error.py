@@ -548,8 +548,9 @@ class TestRejectedModelIsTheCallersConfiguration:
         [
             (
                 "bundled",
-                "This model is bundled with this SDK version and may have been retired. "
-                "Upgrade the SDK, or pass model_override with a current model.",
+                "The model bundled with this SDK version may have been retired. "
+                "Upgrade the SDK to get the latest default model, "
+                "or provide a current model in model_override.",
             ),
             ("override", "Check the model ID in model_override."),
             ("injected", "Check the model your llm_provider is configured with."),
@@ -569,6 +570,15 @@ class TestRejectedModelIsTheCallersConfiguration:
         assert wrapped.retryable is False
         assert str(wrapped).endswith(f"{advice}")
         assert str(wrapped).startswith("Model not found or invalid: ")
+
+    @pytest.mark.parametrize("source", ["custom", "Bundled", ""])
+    def test_an_unknown_source_falls_back_to_the_generic_advice(self, source: Any) -> None:
+        # The wrapper is public and ``Literal`` is not enforced at runtime.
+        wrapped = wrap_provider_error(
+            openai_error(404, "no such model"), **CONTEXT, model_source=source
+        )
+        assert type(wrapped) is ConfigurationError
+        assert str(wrapped).endswith(" Check the model ID passed to the provider.")
 
     def test_classifies_it_from_the_response_json_when_the_body_is_missing(self) -> None:
         err = openai.APIStatusError(

@@ -631,8 +631,9 @@ ModelSource = Literal["bundled", "override", "injected"]
 
 _MODEL_REJECTION_ADVICE: dict[ModelSource | None, str] = {
     "bundled": (
-        "This model is bundled with this SDK version and may have been retired. "
-        "Upgrade the SDK, or pass model_override with a current model."
+        "The model bundled with this SDK version may have been retired. "
+        "Upgrade the SDK to get the latest default model, "
+        "or provide a current model in model_override."
     ),
     "override": "Check the model ID in model_override.",
     "injected": "Check the model your llm_provider is configured with.",
@@ -689,7 +690,7 @@ def wrap_provider_error(
     # policy its status carries.
     if status_code == 404 or (status_code == 400 and _is_model_rejection(error)):
         return ConfigurationError(
-            f"Model not found or invalid: {message}. {_MODEL_REJECTION_ADVICE[model_source]}",
+            f"Model not found or invalid: {message}. {_MODEL_REJECTION_ADVICE.get(model_source, _MODEL_REJECTION_ADVICE[None])}",
             error,
         )
     if status_code in (401, 403):

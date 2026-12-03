@@ -654,8 +654,9 @@ describe('wrapProviderError — a rejected model is the caller\'s configuration'
   it.each([
     [
       'bundled',
-      'This model is bundled with this SDK version and may have been retired. ' +
-        'Upgrade the SDK, or pass modelOverride with a current model.',
+      'The model bundled with this SDK version may have been retired. ' +
+        'Upgrade the SDK to get the latest default model, ' +
+        'or provide a current model in modelOverride.',
     ],
     ['override', 'Check the model ID in modelOverride.'],
     ['injected', 'Check the model your llmProvider is configured with.'],
@@ -668,6 +669,16 @@ describe('wrapProviderError — a rejected model is the caller\'s configuration'
       expect(wrapped.message.startsWith('Model not found or invalid: ')).toBe(true);
       expect(wrapped.message.endsWith(` ${advice}`)).toBe(true);
     }
+  });
+
+  it('falls back to the generic advice for a modelSource it does not know', () => {
+    // Plain-JS callers of the exported wrapper are not held to the type.
+    const wrapped = wrapProviderError(makeAPICallError(404, 'no such model'), {
+      ...CONTEXT,
+      modelSource: 'custom' as never,
+    });
+    expect(wrapped.constructor).toBe(ConfigurationError);
+    expect(wrapped.message.endsWith(' Check the model ID passed to the provider.')).toBe(true);
   });
 
   it('classifies it from the parsed data when the client provides it', () => {

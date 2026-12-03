@@ -421,8 +421,9 @@ export type ModelSource = 'bundled' | 'override' | 'injected';
 
 const MODEL_REJECTION_ADVICE: Record<ModelSource | 'unknown', string> = {
   bundled:
-    'This model is bundled with this SDK version and may have been retired. ' +
-    'Upgrade the SDK, or pass modelOverride with a current model.',
+    'The model bundled with this SDK version may have been retired. ' +
+    'Upgrade the SDK to get the latest default model, ' +
+    'or provide a current model in modelOverride.',
   override: 'Check the model ID in modelOverride.',
   injected: 'Check the model your llmProvider is configured with.',
   unknown: 'Check the model ID passed to the provider.',
@@ -469,7 +470,7 @@ export function wrapProviderError(
   // policy its status carries.
   if (statusCode === 404 || (statusCode === 400 && isModelRejection(error))) {
     return new ConfigurationError(
-      `Model not found or invalid: ${message}. ${MODEL_REJECTION_ADVICE[context.modelSource ?? 'unknown']}`,
+      `Model not found or invalid: ${message}. ${MODEL_REJECTION_ADVICE[context.modelSource as ModelSource] ?? MODEL_REJECTION_ADVICE.unknown}`,
       error
     );
   }

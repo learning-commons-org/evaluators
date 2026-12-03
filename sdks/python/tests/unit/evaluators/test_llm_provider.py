@@ -230,7 +230,7 @@ class TestModelRejectionAdvice:
     async def test_the_bundled_default_says_to_upgrade(self, providers: ProviderFactory) -> None:
         providers.failures.append(self.not_found())
         error = await self.run(google_api_key="k")
-        assert "Upgrade the SDK" in str(error)
+        assert "Upgrade the SDK to get the latest default model" in str(error)
         assert "model_override" in str(error)
 
     async def test_an_override_says_to_check_it(self, providers: ProviderFactory) -> None:

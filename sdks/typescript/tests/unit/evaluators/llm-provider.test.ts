@@ -168,7 +168,7 @@ describe('model rejection advice follows the model source', () => {
   it('says to upgrade when the bundled default is rejected', async () => {
     vi.spyOn(providers, 'createProvider').mockReturnValue(rejectingProvider());
     const error = await rejection({ googleApiKey: 'k' });
-    expect(error.message).toContain('Upgrade the SDK');
+    expect(error.message).toContain('Upgrade the SDK to get the latest default model');
     expect(error.message).toContain('modelOverride');
     vi.restoreAllMocks();
   });
