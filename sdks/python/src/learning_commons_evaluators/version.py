@@ -5,6 +5,6 @@ try:
 
     __version__ = version("learning-commons-evaluators")
 except Exception:
-    __version__ = "1.3.0"
+    __version__ = "1.3.1"
 
 __description__ = "Python SDK for Learning Commons educational evaluators"
