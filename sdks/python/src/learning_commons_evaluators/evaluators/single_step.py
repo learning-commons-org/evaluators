@@ -333,7 +333,7 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                 cap = self.effective_max_output_tokens(self._step.max_output_tokens)
                 if cap is not None:
                     extra["max_tokens"] = cap
-                dependency, model = self._provider_context(self.provider)
+                provider_context = self._provider_context(self.provider)
                 assert self._step.model is not None
                 response = await call_with_resampling(
                     lambda: self.provider.generate_structured(
@@ -343,8 +343,9 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                         **extra,
                     ),
                     max_retries=self.config.max_retries,
-                    dependency=dependency,
-                    model=model,
+                    dependency=provider_context.dependency,
+                    model=provider_context.model,
+                    model_source=provider_context.model_source,
                     logger=self.logger,
                 )
                 run.step(

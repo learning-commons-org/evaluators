@@ -413,16 +413,37 @@ function findTransportFailure(error: unknown): 'network' | 'timeout' | null {
 }
 
 /**
+ * Where the model a call ran on came from: the default pinned in this SDK
+ * version (`bundled`), the caller's `modelOverride` (`override`), or the
+ * caller's own `llmProvider` (`injected`).
+ */
+export type ModelSource = 'bundled' | 'override' | 'injected';
+
+const MODEL_REJECTION_ADVICE: Record<ModelSource | 'unknown', string> = {
+  bundled:
+    'The model bundled with this SDK version may have been retired. ' +
+    'Upgrade the SDK to get the latest default model, ' +
+    'or provide a current model in modelOverride.',
+  override: 'Check the model ID in modelOverride.',
+  injected: 'Check the model your llmProvider is configured with.',
+  unknown: 'Check the model ID passed to the provider.',
+};
+
+/**
  * Map a dependency failure onto the taxonomy.
  *
  * Classification uses structured signals only — status codes, typed AI SDK
  * errors, and Node errnos, each searched along the cause chain. Message text is
  * never matched: wording is not a contract, and the catch-all is safer than a
  * wrong class.
+ *
+ * `context.modelSource` says where a rejected model came from and only tunes
+ * the advice in a model-not-found `ConfigurationError`; it never changes the
+ * class or retry policy. Left unset, the advice is generic.
  */
 export function wrapProviderError(
   error: unknown,
-  context: { dependency: DependencyId; model?: string | null }
+  context: { dependency: DependencyId; model?: string | null; modelSource?: ModelSource }
 ): EvaluatorError {
   const signals = readProviderSignals(error);
   const { message, statusCode } = signals;
@@ -449,7 +470,7 @@ export function wrapProviderError(
   // policy its status carries.
   if (statusCode === 404 || (statusCode === 400 && isModelRejection(error))) {
     return new ConfigurationError(
-      `Model not found or invalid: ${message}. Check the model ID passed to the provider.`,
+      `Model not found or invalid: ${message}. ${MODEL_REJECTION_ADVICE[context.modelSource as ModelSource] ?? MODEL_REJECTION_ADVICE.unknown}`,
       error
     );
   }

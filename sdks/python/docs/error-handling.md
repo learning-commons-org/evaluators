@@ -72,11 +72,11 @@ Every `EvaluatorError` exposes `retryable`. `DependencyError` and its subclasses
 
 ## How dependency failures are classified
 
-`wrap_provider_error(error, dependency=..., model=...)` classifies by **structured signals only**: HTTP status codes, typed exceptions from the native SDKs, `httpx`, and the standard library, structured error payloads, and errnos, each searched along the exception's cause chain. Message text is never matched — wording is not a contract, and the catch-all is safer than a wrong class.
+`wrap_provider_error(error, dependency=..., model=..., model_source=...)` classifies by **structured signals only**: HTTP status codes, typed exceptions from the native SDKs, `httpx`, and the standard library, structured error payloads, and errnos, each searched along the exception's cause chain. Message text is never matched — wording is not a contract, and the catch-all is safer than a wrong class.
 
 | Signal | Maps to |
 | --- | --- |
-| 404, or 400 whose body blames the model (`param: "model"` or `code: "model_not_found"`) | `ConfigurationError` |
+| 404, or 400 whose body blames the model (`param: "model"` or `code: "model_not_found"`) | `ConfigurationError`; the message names where the model came from (see below) |
 | 401 / 403 | `AuthenticationError` |
 | 429 | `RateLimitError`, with `retry_after_ms` |
 | Typed connection failure (`httpx.NetworkError`, `ConnectionError`, `socket.gaierror`, `ssl.SSLError`, the SDKs' `APIConnectionError`, host/network-unreachable errnos) | `NetworkError` |
@@ -120,3 +120,5 @@ except DependencyError as e:
 ```
 
 For custom code that calls a provider outside the evaluators, `wrap_provider_error()` is exported so the same classification applies.
+
+The optional `model_source` keyword (`"bundled"`, `"override"` or `"injected"`) says where a rejected model came from, and only tunes the advice in the model-not-found `ConfigurationError`: a model bundled with the SDK version may have been retired by its provider (upgrade the SDK or pass `model_override`), while a `model_override` or the model behind your own `llm_provider` is one you chose and should check. Evaluators set it for you; leave it unset in your own code for the generic message. The error class and `retryable` do not change.

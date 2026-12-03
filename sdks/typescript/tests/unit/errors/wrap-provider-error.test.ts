@@ -651,6 +651,55 @@ describe('wrapProviderError — a rejected model is the caller\'s configuration'
     expect(wrapped.message).toMatch(/Check the model ID/);
   });
 
+  it.each([
+    [
+      'bundled',
+      'The model bundled with this SDK version may have been retired. ' +
+        'Upgrade the SDK to get the latest default model, ' +
+        'or provide a current model in modelOverride.',
+    ],
+    ['override', 'Check the model ID in modelOverride.'],
+    ['injected', 'Check the model your llmProvider is configured with.'],
+    [undefined, 'Check the model ID passed to the provider.'],
+  ] as const)('advice follows where the model came from (%s)', (modelSource, advice) => {
+    for (const error of [withBody(400, OPENAI_BODY), makeAPICallError(404, 'no such model')]) {
+      const wrapped = wrapProviderError(error, { ...CONTEXT, modelSource });
+      expect(wrapped.constructor).toBe(ConfigurationError);
+      expect(wrapped.retryable).toBe(false);
+      expect(wrapped.message.startsWith('Model not found or invalid: ')).toBe(true);
+      expect(wrapped.message.endsWith(` ${advice}`)).toBe(true);
+    }
+  });
+
+  it('falls back to the generic advice for a modelSource it does not know', () => {
+    // Plain-JS callers of the exported wrapper are not held to the type.
+    const wrapped = wrapProviderError(makeAPICallError(404, 'no such model'), {
+      ...CONTEXT,
+      modelSource: 'custom' as never,
+    });
+    expect(wrapped.constructor).toBe(ConfigurationError);
+    expect(wrapped.message.endsWith(' Check the model ID passed to the provider.')).toBe(true);
+  });
+
+  // What OpenAI answered live for the same request later: a 404, `param` null.
+  it('classifies the 404 OpenAI sends today', () => {
+    const body = JSON.stringify({
+      error: {
+        message: 'The model `gpt-this-model-does-not-exist-9999` does not exist.',
+        type: 'invalid_request_error',
+        param: null,
+        code: 'model_not_found',
+      },
+    });
+    const wrapped = wrapProviderError(withBody(404, body), {
+      ...CONTEXT,
+      modelSource: 'override',
+    });
+    expect(wrapped.constructor).toBe(ConfigurationError);
+    expect(wrapped.retryable).toBe(false);
+    expect(wrapped.message.endsWith(' Check the model ID in modelOverride.')).toBe(true);
+  });
+
   it('classifies it from the parsed data when the client provides it', () => {
     // The AI SDK populates `data` as well; only one of the two is guaranteed.
     const wrapped = wrapProviderError(

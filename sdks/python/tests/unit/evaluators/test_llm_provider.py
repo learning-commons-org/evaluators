@@ -210,3 +210,38 @@ class TestBuiltInAdaptersAreUnmarked:
         assert labels == {fake.label for fake in providers.created if fake.calls}
         assert not any(label.startswith("custom:") for label in labels)
         assert evaluation.metadata.model.split("+")[0] in labels
+
+
+class TestModelRejectionAdvice:
+    """A rejected model blames the model's real source, not a model id the caller never chose."""
+
+    @staticmethod
+    def not_found() -> openai.APIStatusError:
+        response = httpx2.Response(404, request=httpx2.Request("POST", "https://x"))
+        return openai.APIStatusError("no such model", response=response, body=None)
+
+    async def run(self, **config: Any) -> ConfigurationError:
+        evaluator = construct(GraphicsComplexityEvaluator, telemetry=False, **config)
+        with pytest.raises(ConfigurationError) as exc_info:
+            await evaluate_with(evaluator, fixture_input(GraphicsComplexityEvaluator))
+        assert exc_info.value.retryable is False
+        return exc_info.value
+
+    async def test_the_bundled_default_says_to_upgrade(self, providers: ProviderFactory) -> None:
+        providers.failures.append(self.not_found())
+        error = await self.run(google_api_key="k")
+        assert "Upgrade the SDK to get the latest default model" in str(error)
+        assert "model_override" in str(error)
+
+    async def test_an_override_says_to_check_it(self, providers: ProviderFactory) -> None:
+        providers.failures.append(self.not_found())
+        error = await self.run(
+            openai_api_key="k", model_override=ModelOverride(Provider.OPENAI, "gpt-typo")
+        )
+        assert "Check the model ID in model_override." in str(error)
+        assert "Upgrade" not in str(error)
+
+    async def test_an_injected_provider_says_to_check_its_model(self) -> None:
+        error = await self.run(llm_provider=partner(failures=[self.not_found()]))
+        assert "Check the model your llm_provider is configured with." in str(error)
+        assert "Upgrade" not in str(error)

@@ -305,7 +305,7 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
         Reports what the answer cost and how long the call that produced it took, which is
         the per-step breakdown telemetry carries.
         """
-        dependency, model = self._provider_context(provider)
+        provider_context = self._provider_context(provider)
         schema = self.step_models[step.id]
         temperature = self.effective_temperature(step.temperature)
         # Each passed only when the step declares one, so a provider without the keyword is
@@ -321,8 +321,9 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
             prose = await call_with_resampling(
                 lambda: provider.generate_text(messages, temperature=temperature, **extra),
                 max_retries=self.config.max_retries,
-                dependency=dependency,
-                model=model,
+                dependency=provider_context.dependency,
+                model=provider_context.model,
+                model_source=provider_context.model_source,
                 logger=self.logger,
             )
             # Trimmed: the answer is pasted into the next prompt, where the model's
@@ -333,8 +334,9 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                 messages, schema, temperature=temperature, **extra
             ),
             max_retries=self.config.max_retries,
-            dependency=dependency,
-            model=model,
+            dependency=provider_context.dependency,
+            model=provider_context.model,
+            model_source=provider_context.model_source,
             logger=self.logger,
         )
         return structured.data, structured.usage, structured.latency_ms

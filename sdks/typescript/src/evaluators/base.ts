@@ -10,6 +10,7 @@ import {
   InputValidationError,
   PROVIDER_DEPENDENCIES,
   type DependencyId,
+  type ModelSource,
 } from '../errors.js';
 import { createLogger, LogLevel, type Logger } from '../logger.js';
 import { configFieldFor } from './credentials.js';
@@ -519,11 +520,14 @@ export abstract class BaseEvaluator {
   protected providerContext(provider: LLMProvider): {
     dependency: DependencyId;
     model: string;
+    modelSource: ModelSource;
   } {
     const label = provider.label;
     if (provider === this.config.llmProvider) {
-      return { dependency: 'custom', model: label };
+      return { dependency: 'custom', model: label, modelSource: 'injected' };
     }
+    // Same order `createConfiguredProvider` chose the provider in.
+    const modelSource: ModelSource = this.config.modelOverride ? 'override' : 'bundled';
 
     const separator = label.indexOf(':');
     const prefix = separator === -1 ? label : label.slice(0, separator);
@@ -531,14 +535,18 @@ export abstract class BaseEvaluator {
     // An unrecognised prefix names no vendor of ours, so do not guess one; the
     // label is the only identifier we have, so keep it whole.
     if (!PROVIDER_DEPENDENCIES.has(prefix)) {
-      return { dependency: 'custom', model: label };
+      return { dependency: 'custom', model: label, modelSource };
     }
 
     // The vendor is already reported as `dependency`, so `model` need only carry
     // the model id. Slicing past a missing separator yields the whole label,
     // which is also the right answer when there is no model id to strip.
     const model = label.slice(separator + 1);
-    return { dependency: prefix as DependencyId, model: model === '' ? label : model };
+    return {
+      dependency: prefix as DependencyId,
+      model: model === '' ? label : model,
+      modelSource,
+    };
   }
 
   /**
