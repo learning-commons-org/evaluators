@@ -195,11 +195,13 @@ The reviewer is read-only. Then:
   change, and re-run the affected unit suites. For a finding that is an open
   question in `sdks/SPEC.md` Appendix A, raise it with the user rather than
   resolving it locally.
-- **Report, don't fix,** findings that predate the change or reach beyond the
-  new evaluator (e.g. a shared test harness that judges fixtures differently on
-  each side). Offer them as a separate follow-up so this PR stays scoped.
-- Include the verdict line and any open findings in your summary and the PR
-  descriptions.
+- **Call out, don't fix,** existing parity issues: findings that predate the
+  change or reach beyond the new evaluator (e.g. a shared test harness that
+  judges fixtures differently on each side). Fixing them is outside this skill.
+  List each one, with its file:line references, under an "Existing parity
+  issues" heading in your summary and the PR descriptions, so they're visible
+  without growing the change.
+- Include the reviewer's verdict line in your summary and the PR descriptions.
 
 If the agent definition isn't in your checkout, say so and do the same
 three-leg comparison yourself: the `evals/` contract against each SDK's
