@@ -29,6 +29,7 @@ import {
   outputFailureKindOf,
   wrapProviderError,
   type DependencyId,
+  type ModelSource,
 } from '../errors.js';
 import type { OutputFailureKind } from '../telemetry/types.generated.js';
 import type { Logger } from '../logger.js';
@@ -61,6 +62,7 @@ export interface RetryOptions {
   /** Attribution for {@link wrapProviderError} when a raw vendor error surfaces. */
   dependency: DependencyId;
   model?: string | null;
+  modelSource?: ModelSource;
   logger?: Logger;
   /** Mutated in place as calls happen; see {@link AttemptTracker}. */
   tracker?: AttemptTracker;
@@ -102,7 +104,7 @@ export function backoffDelayMs(
  * boundary would have produced anyway, with the raw failure as its `cause`.
  */
 export async function callWithRetry<T>(call: () => Promise<T>, options: RetryOptions): Promise<T> {
-  const { maxRetries, dependency, model = null, logger, tracker } = options;
+  const { maxRetries, dependency, model = null, modelSource, logger, tracker } = options;
   const backoff = options.backoff ?? true;
   const sleep = options.sleep ?? wait;
   const random = options.random ?? Math.random;
@@ -115,7 +117,9 @@ export async function callWithRetry<T>(call: () => Promise<T>, options: RetryOpt
       return await call();
     } catch (raw) {
       const error =
-        raw instanceof EvaluatorError ? raw : wrapProviderError(raw, { dependency, model });
+        raw instanceof EvaluatorError
+          ? raw
+          : wrapProviderError(raw, { dependency, model, modelSource });
       const kind = outputFailureKindOf(error);
       if (tracker && kind !== undefined) tracker.outputFailureKind = kind;
 
