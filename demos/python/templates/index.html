@@ -1,3 +1,25 @@
+{#- Renders a payload value: scalars as text, lists of scalars joined, and nested objects
+    (e.g. a `details` block of item lists) as labelled lists, so they read as more than a
+    Python repr. -#}
+{%- macro show(value) -%}
+    {%- if value is mapping -%}
+        <dl class="nested">
+        {%- for k, v in value.items() %}
+            <dt>{{ k }}</dt><dd>{{ show(v) }}</dd>
+        {%- endfor %}
+        </dl>
+    {%- elif value is iterable and value is not string -%}
+        {%- if value and value[0] is mapping -%}
+            <ul class="nested">
+            {%- for item in value %}<li>{{ show(item) }}</li>{%- endfor %}
+            </ul>
+        {%- else -%}
+            {{ value | join(', ') }}
+        {%- endif -%}
+    {%- else -%}
+        {{ value }}
+    {%- endif -%}
+{%- endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -124,6 +146,12 @@
             max-height: 300px;
             font-size: 0.9em;
         }
+        dl.nested { margin: 0; }
+        dl.nested dt { font-weight: 600; margin-top: 0.5rem; }
+        dl.nested dd { margin: 0 0 0 1rem; }
+        ul.nested { margin: 0.25rem 0; padding-left: 1.25rem; }
+        ul.nested li { margin-bottom: 0.5rem; }
+        ul.nested dl.nested dt { font-weight: 500; font-style: italic; margin-top: 0.25rem; }
         .error-code {
             font-family: monospace;
             background-color: #fff3cd;
@@ -161,7 +189,9 @@
         <details>
             <summary>
                 <strong>{{ run.name }}</strong>
-                {% if run.error %}
+                {% if run.skipped %}
+                <span class="muted">not run</span>
+                {% elif run.error %}
                 <span class="error">error</span>
                 {% else %}
                 {{ run.headline }}
@@ -175,7 +205,9 @@
             <p class="note">Judged on the text alone: this evaluator determines a grade band rather than judging against the selected grade.</p>
             {% endif %}
 
-            {% if run.error %}
+            {% if run.skipped %}
+            <p class="note">{{ run.skipped }}</p>
+            {% elif run.error %}
             <p class="error"><code class="error-code">{{ run.error.__class__.__name__ }}</code>: {{ run.error }}</p>
             {% else %}
             <table>
@@ -183,11 +215,7 @@
                 <tr>
                     <th scope="row">{{ key }}</th>
                     <td>
-                        {% if value is iterable and value is not string and value is not mapping %}
-                            {{ value | join(', ') }}
-                        {% else %}
-                            {{ value }}
-                        {% endif %}
+                        {{ show(value) }}
                     </td>
                 </tr>
                 {% endfor %}

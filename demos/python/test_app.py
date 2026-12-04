@@ -10,6 +10,7 @@ from learning_commons_evaluators import (
     EvaluationResult,
     EvaluationTokenUsage,
     GradeLevelAppropriatenessEvaluator,
+    MeaningComplexityEvaluator,
     MeaningDirectnessEvaluator,
     OrganizationalStructureEvaluator,
     PurposeClarityEvaluator,
@@ -119,25 +120,25 @@ def test_one_failing_evaluator_does_not_affect_the_others(client, stubbed):
     runs = asyncio.run(app.run_all(TEXT, 5))
     failed = [run for run in runs if run.error is not None]
     succeeded = [run for run in runs if run.evaluation is not None]
-    assert len(runs) == 8
+    assert len(runs) == 9
     assert [run.name for run in failed] == [SentenceStructureEvaluator.metadata.name]
     assert isinstance(failed[0].error, ConfigurationError)
-    assert len(succeeded) == 7
+    assert len(succeeded) == 8
     assert all(run.headline == "stub_score" for run in succeeded)
 
     response = client.post("/", data={"text": TEXT, "grade": 5})
     assert response.status_code == 200
     assert "ConfigurationError" in response.text
     assert "missing openai_api_key" in response.text
-    assert response.text.count("<details") == 8
+    assert response.text.count("<details") == 9
 
 
 def test_only_grade_level_appropriateness_runs_without_the_grade(client, stubbed, calls):
-    client.post("/", data={"text": TEXT, "grade": 7})
-    assert len(calls) == 8
+    client.post("/", data={"text": TEXT, "grade": 5})
+    assert len(calls) == 9
     gla = GradeLevelAppropriatenessEvaluator.metadata.name
     assert calls.pop(gla) == {"text": TEXT}
-    assert all(inputs == {"text": TEXT, "grade_level": 7} for inputs in calls.values())
+    assert all(inputs == {"text": TEXT, "grade_level": 5} for inputs in calls.values())
 
 
 def test_every_evaluator_is_constructed_with_both_configured_keys(
@@ -147,7 +148,7 @@ def test_every_evaluator_is_constructed_with_both_configured_keys(
     monkeypatch.setattr(app, "OPENAI_API_KEY", "openai-key")
     monkeypatch.setattr(app, "TELEMETRY_LEARNING_COMMONS_API_KEY", "")
     client.post("/", data={"text": TEXT, "grade": 5})
-    assert len(keys_seen) == 8
+    assert len(keys_seen) == 9
     expected = {"google_api_key": "google-key", "openai_api_key": "openai-key", "telemetry": True}
     assert all(keys == expected for keys in keys_seen.values())
 
@@ -157,7 +158,7 @@ def test_a_learning_commons_key_attributes_every_evaluators_telemetry(
 ):
     monkeypatch.setattr(app, "TELEMETRY_LEARNING_COMMONS_API_KEY", "lc-key")
     client.post("/", data={"text": TEXT, "grade": 5})
-    assert len(keys_seen) == 8
+    assert len(keys_seen) == 9
     expected = TelemetryOptions(learning_commons_api_key="lc-key")
     assert all(keys["telemetry"] == expected for keys in keys_seen.values())
 
@@ -176,7 +177,7 @@ def test_submitted_text_and_grade_are_kept_in_the_form(client, stubbed):
 def test_demo_runs_exactly_the_sdk_text_complexity_family():
     ids = {cls.metadata.id for cls, _ in app.EVALUATORS}
     assert ids == {m.id for m in get_evaluators() if m.id.startswith("text_complexity.")}
-    assert len(ids) == 8
+    assert len(ids) == 9
 
 
 def test_results_render_in_the_fixed_display_order(client, stubbed):
@@ -187,9 +188,65 @@ def test_results_render_in_the_fixed_display_order(client, stubbed):
         VocabularyComplexityEvaluator,
         SentenceStructureEvaluator,
         MeaningDirectnessEvaluator,
+        MeaningComplexityEvaluator,
         PurposeClarityEvaluator,
         OrganizationalStructureEvaluator,
         ReferenceKnowledgeDemandsEvaluator,
     ]
     rendered = re.findall(r"<strong>([^<]+)</strong>", body)
     assert rendered == [cls.metadata.name for cls in expected]
+
+
+@pytest.mark.parametrize("grade", [3, 6, 12])
+def test_meaning_complexity_is_skipped_outside_grades_4_and_5(client, stubbed, calls, grade):
+    body = client.post("/", data={"text": TEXT, "grade": grade}).text
+    assert MeaningComplexityEvaluator.metadata.name not in calls
+    assert len(calls) == 8
+    assert "Not run: this evaluator supports grades 4, 5 only." in body
+    assert body.count("<details") == 9
+
+
+@pytest.mark.parametrize("grade", [4, 5])
+def test_meaning_complexity_runs_at_grades_4_and_5(client, stubbed, calls, grade):
+    body = client.post("/", data={"text": TEXT, "grade": grade}).text
+    assert calls[MeaningComplexityEvaluator.metadata.name] == {"text": TEXT, "grade_level": grade}
+    assert "Not run:" not in body
+
+
+def test_nested_details_render_as_labelled_lists_not_a_repr(client, monkeypatch):
+    class Stub:
+        metadata = MeaningComplexityEvaluator.metadata
+
+        def __init__(self, **keys):
+            pass
+
+        async def evaluate(self, **inputs):
+            return EvaluationResult(
+                evaluator=self.metadata.id,
+                result={
+                    "complexity_score": "moderately_complex",
+                    "reasoning": "One implied lesson.",
+                    "details": {
+                        "detailed_summary": [
+                            {
+                                "factor": "Implied moral",
+                                "description": "Hinted, not stated.",
+                                "effect_on_complexity_dimension": "Must be inferred.",
+                            }
+                        ],
+                        "adjustment_and_scaffolding": [],
+                        "recommended_use_cases": [],
+                    },
+                },
+                metadata=EvaluationMetadata(
+                    model="stub:model",
+                    processing_time_ms=1,
+                    token_usage=EvaluationTokenUsage(input_tokens=3, output_tokens=4),
+                ),
+            )
+
+    monkeypatch.setattr(app, "EVALUATORS", [(Stub, True)])
+    body = client.post("/", data={"text": TEXT, "grade": 4}).text
+    assert "<dt>detailed_summary</dt>" in body
+    assert "<dt>factor</dt><dd>Implied moral</dd>" in body
+    assert "{&#39;" not in body and "{'" not in body

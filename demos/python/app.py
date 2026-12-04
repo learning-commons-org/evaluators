@@ -13,6 +13,7 @@ from learning_commons_evaluators import (
     BaseEvaluator,
     EvaluationResult,
     GradeLevelAppropriatenessEvaluator,
+    MeaningComplexityEvaluator,
     MeaningDirectnessEvaluator,
     OrganizationalStructureEvaluator,
     PurposeClarityEvaluator,
@@ -41,13 +42,16 @@ DEFAULT_TEXT = (
 )
 
 # (class, takes grade_level). Grade Level Appropriateness determines a grade band from
-# the text alone, so it is the one evaluator not given the selected grade.
+# the text alone, so it is the one evaluator not given the selected grade. An evaluator
+# whose contract supports fewer grades (Meaning Complexity: 4-5) is skipped, with a note,
+# when the selected grade is outside them, rather than failing input validation.
 EVALUATORS: list[tuple[type[BaseEvaluator], bool]] = [
     (GradeLevelAppropriatenessEvaluator, False),
     (BackgroundKnowledgeDemandsEvaluator, True),
     (VocabularyComplexityEvaluator, True),
     (SentenceStructureEvaluator, True),
     (MeaningDirectnessEvaluator, True),
+    (MeaningComplexityEvaluator, True),
     (PurposeClarityEvaluator, True),
     (OrganizationalStructureEvaluator, True),
     (ReferenceKnowledgeDemandsEvaluator, True),
@@ -69,6 +73,7 @@ class EvaluatorRun:
     evaluation: EvaluationResult[Any] | None = None
     headline: str | None = None
     error: Exception | None = None
+    skipped: str | None = None
 
     @property
     def payload(self) -> dict[str, Any]:
@@ -83,6 +88,10 @@ async def run_one(
     cls: type[BaseEvaluator], takes_grade: bool, text: str, grade: int
 ) -> EvaluatorRun:
     run = EvaluatorRun(name=cls.metadata.name, takes_grade=takes_grade)
+    supported = cls.metadata.supported_grades
+    if takes_grade and supported and str(grade) not in supported:
+        run.skipped = f"Not run: this evaluator supports grades {', '.join(supported)} only."
+        return run
     # Constructed here, not at startup, so a missing key fails only this evaluator.
     try:
         evaluator = cls(

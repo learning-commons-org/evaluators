@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { registerMathStandardsAlignment } from './math-standards-alignment.js';
+import { registerMeaningComplexity } from './meaning-complexity.js';
 
 const app = express();
 app.use(express.json());
@@ -11,6 +12,7 @@ app.get('/api/health', (_req, res) => {
 
 // Each evaluator feature registers its own routes. Add new evaluators here.
 registerMathStandardsAlignment(app);
+registerMeaningComplexity(app);
 
 const PORT = 3001;
 const server = app.listen(PORT, () => {

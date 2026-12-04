@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.110",
+    "@ai-sdk/google": "^4.0.133",
     "@learning-commons/evaluators": "^1.4.0",
     "ai": "^7.0.183",
     "dotenv": "^18.0.10",
