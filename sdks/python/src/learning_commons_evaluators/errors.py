@@ -60,6 +60,20 @@ class DependencyErrorOptions(TypedDict, total=False):
     cause: BaseException | None
 
 
+class LLMRefusalErrorOptions(TypedDict, total=False):
+    """:class:`DependencyErrorOptions` without ``retryable``: a refusal is never retryable."""
+
+    status_code: int | None
+    request_id: str | None
+    model: str | None
+    cause: BaseException | None
+
+
+#: Where a caller reports a refusal of input the evaluator should accept. The fix is
+#: usually in the evaluator's prompt, so a refusal is reported to us, not worked around.
+ISSUES_URL = "https://github.com/learning-commons-org/evaluators/issues"
+
+
 class EvaluatorError(Exception):
     """Abstract base for every error the SDK raises.
 
@@ -115,10 +129,13 @@ class EvaluationError(EvaluatorError):
 class LLMOutputProcessingError(EvaluationError):
     """Model response failed parsing, normalization, or its output schema.
 
-    Retryable immediately: the failure is sampling variance, so backing off only adds
-    latency. ``validation_errors`` carries per-field failures as schema locations and error
-    types (see :func:`sanitize_pydantic_errors`); ``None`` when the failure was not a
-    field-level one.
+    Retryable immediately by default: the failure is sampling variance, so backing off only
+    adds latency. The one exception is a completion that stopped at the output limit at
+    temperature 0 (see :func:`~.providers._common.truncated_output`), which is not variance:
+    the same request stops at the same place again, so it is raised with ``retryable=False``.
+    ``validation_errors`` carries per-field failures as schema locations and error types
+    (see :func:`sanitize_pydantic_errors`); ``None`` when the failure was not a field-level
+    one.
     """
 
     def __init__(
@@ -126,8 +143,10 @@ class LLMOutputProcessingError(EvaluationError):
         message: str,
         validation_errors: list[dict[str, Any]] | None = None,
         cause: BaseException | None = None,
+        *,
+        retryable: bool = True,
     ) -> None:
-        super().__init__(message, True, cause)
+        super().__init__(message, retryable, cause)
         self.validation_errors = validation_errors
 
 
@@ -211,6 +230,31 @@ class LLMProviderError(DependencyError):
         self, message: str, *, dependency: DependencyId, **options: Unpack[DependencyErrorOptions]
     ) -> None:
         super().__init__(message, False, dependency=dependency, **options)
+
+
+class LLMRefusalError(LLMProviderError):
+    """The LLM provider answered, and its answer was that it will not serve the request.
+
+    A refusal is the provider's decision about the request, not a malformed completion, so
+    it is a dependency failure rather than an output one, and it is never retryable: the
+    same request is refused again, and each refused call is billed. It takes no
+    ``retryable`` option, and a status code does not make it retryable. ``category`` is the
+    provider's own label for why (for example Anthropic's ``reasoning_extraction``) and
+    ``explanation`` its wording; both are ``None`` when the provider gave none.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        dependency: DependencyId,
+        category: str | None = None,
+        explanation: str | None = None,
+        **options: Unpack[LLMRefusalErrorOptions],
+    ) -> None:
+        super().__init__(message, dependency=dependency, retryable=False, **options)
+        self.category: str | None = category
+        self.explanation: str | None = explanation
 
 
 class KnowledgeGraphError(DependencyError):
@@ -580,8 +624,29 @@ _NETWORK_SDK_CLASSES = (
 )
 
 
+ModelSource = Literal["bundled", "override", "injected"]
+"""Where the model a call ran on came from: the default pinned in this SDK version
+(``bundled``), the caller's ``model_override`` (``override``), or the caller's own
+``llm_provider`` (``injected``)."""
+
+_MODEL_REJECTION_ADVICE: dict[ModelSource | None, str] = {
+    "bundled": (
+        "The model bundled with this SDK version may have been retired. "
+        "Upgrade the SDK to get the latest default model, "
+        "or provide a current model in model_override."
+    ),
+    "override": "Check the model ID in model_override.",
+    "injected": "Check the model your llm_provider is configured with.",
+    None: "Check the model ID passed to the provider.",
+}
+
+
 def wrap_provider_error(
-    error: BaseException, *, dependency: DependencyId, model: str | None = None
+    error: BaseException,
+    *,
+    dependency: DependencyId,
+    model: str | None = None,
+    model_source: ModelSource | None = None,
 ) -> EvaluatorError:
     """Map a dependency failure onto the taxonomy.
 
@@ -594,6 +659,10 @@ def wrap_provider_error(
     boundary can wrap without first checking what it caught. The returned error carries
     ``error`` as its ``__cause__``; ``raise wrap_provider_error(e, ...) from e`` is the
     idiomatic call and sets the same link.
+
+    ``model_source`` says where the rejected model came from and only tunes the advice in a
+    model-not-found :class:`ConfigurationError`; it never changes the class or retry policy.
+    Left unset, the advice is generic.
     """
     if isinstance(error, EvaluatorError):
         return error
@@ -621,7 +690,7 @@ def wrap_provider_error(
     # policy its status carries.
     if status_code == 404 or (status_code == 400 and _is_model_rejection(error)):
         return ConfigurationError(
-            f"Model not found or invalid: {message}. Check the model ID passed to the provider.",
+            f"Model not found or invalid: {message}. {_MODEL_REJECTION_ADVICE.get(model_source, _MODEL_REJECTION_ADVICE[None])}",
             error,
         )
     if status_code in (401, 403):
@@ -659,6 +728,8 @@ __all__ = [
     "KnowledgeGraphError",
     "LLMOutputProcessingError",
     "LLMProviderError",
+    "LLMRefusalError",
+    "LLMRefusalErrorOptions",
     "NetworkError",
     "RateLimitError",
     "RequestTimeoutError",

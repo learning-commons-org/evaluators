@@ -538,10 +538,65 @@ class TestRejectedModelIsTheCallersConfiguration:
         }
     }
 
+    # What OpenAI answered live for the same request later: a 404, ``param`` null.
+    OPENAI_404_BODY = {
+        "error": {
+            "message": "The model `gpt-this-model-does-not-exist-9999` does not exist.",
+            "type": "invalid_request_error",
+            "param": None,
+            "code": "model_not_found",
+        }
+    }
+
+    def test_classifies_the_404_openai_sends_today(self) -> None:
+        wrapped = wrap_provider_error(
+            openai_error(404, body=self.OPENAI_404_BODY), **CONTEXT, model_source="override"
+        )
+        assert type(wrapped) is ConfigurationError
+        assert wrapped.retryable is False
+        assert str(wrapped).endswith("Check the model ID in model_override.")
+
     def test_classifies_a_400_model_not_found_from_the_decoded_body(self) -> None:
         wrapped = wrap_provider_error(openai_error(400, body=self.OPENAI_BODY), **CONTEXT)
         assert isinstance(wrapped, ConfigurationError)
         assert "Check the model ID" in str(wrapped)
+
+    @pytest.mark.parametrize(
+        ("source", "advice"),
+        [
+            (
+                "bundled",
+                "The model bundled with this SDK version may have been retired. "
+                "Upgrade the SDK to get the latest default model, "
+                "or provide a current model in model_override.",
+            ),
+            ("override", "Check the model ID in model_override."),
+            ("injected", "Check the model your llm_provider is configured with."),
+            (None, "Check the model ID passed to the provider."),
+        ],
+    )
+    @pytest.mark.parametrize("status", [400, 404])
+    def test_advice_follows_where_the_model_came_from(
+        self, status: int, source: Any, advice: str
+    ) -> None:
+        wrapped = wrap_provider_error(
+            openai_error(status, "no such model", body=self.OPENAI_BODY),
+            **CONTEXT,
+            model_source=source,
+        )
+        assert type(wrapped) is ConfigurationError
+        assert wrapped.retryable is False
+        assert str(wrapped).endswith(f"{advice}")
+        assert str(wrapped).startswith("Model not found or invalid: ")
+
+    @pytest.mark.parametrize("source", ["custom", "Bundled", ""])
+    def test_an_unknown_source_falls_back_to_the_generic_advice(self, source: Any) -> None:
+        # The wrapper is public and ``Literal`` is not enforced at runtime.
+        wrapped = wrap_provider_error(
+            openai_error(404, "no such model"), **CONTEXT, model_source=source
+        )
+        assert type(wrapped) is ConfigurationError
+        assert str(wrapped).endswith(" Check the model ID passed to the provider.")
 
     def test_classifies_it_from_the_response_json_when_the_body_is_missing(self) -> None:
         err = openai.APIStatusError(

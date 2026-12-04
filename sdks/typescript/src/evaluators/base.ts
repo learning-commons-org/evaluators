@@ -10,11 +10,35 @@ import {
   InputValidationError,
   PROVIDER_DEPENDENCIES,
   type DependencyId,
+  type ModelSource,
 } from '../errors.js';
 import { createLogger, LogLevel, type Logger } from '../logger.js';
 import { configFieldFor } from './credentials.js';
 import { createProvider } from '../providers/index.js';
 import type { LLMProvider } from '../providers/index.js';
+
+/**
+ * The request field for an effort, or nothing: left off rather than set to undefined, so a
+ * provider sees no key it was never meant to get.
+ */
+export function withReasoningEffort(effort: string | undefined): { reasoningEffort?: string } {
+  return effort === undefined ? {} : { reasoningEffort: effort };
+}
+
+/**
+ * The request field for an output cap, or nothing, left off for the reason
+ * {@link withReasoningEffort} leaves an absent effort off.
+ */
+export function withMaxTokens(cap: number | undefined): { maxTokens?: number } {
+  return cap === undefined ? {} : { maxTokens: cap };
+}
+
+/**
+ * Longest injected-provider label telemetry sends after `custom:` (spec §3.4),
+ * in characters (code points, as in the Python SDK). The label is the only
+ * caller-written free text in the event.
+ */
+export const TELEMETRY_LABEL_MAX = 64;
 
 /**
  * Supported LLM providers
@@ -68,8 +92,8 @@ type NormalizedTelemetryOptions = Required<Pick<TelemetryOptions, 'enabled'>> &
  * Two things to know before overriding:
  *
  * - The override is evaluator-wide, not per call site. `VocabularyComplexityEvaluator`
- *   deliberately uses three models (Gemini 2.5 Pro for grade levels 3-4, GPT-4.1 for
- *   5-12, GPT-4o for background knowledge); an override collapses all three.
+ *   deliberately uses two models (Gemini 3.8 Flash for grade levels 3-4, gpt-6-luna for
+ *   5-12 and for background knowledge); an override collapses both.
  * - Every evaluator on `defineSingleStepEvaluator` takes its model from its own contract
  *   (`evals/<domain>/<skill>/<evaluator>/config.json`), so an override diverges from the
  *   shared cross-language config rather than from an SDK default.
@@ -466,33 +490,63 @@ export abstract class BaseEvaluator {
   }
 
   /**
+   * How telemetry names `provider` (spec §3.4): its label, marked when it was
+   * injected.
+   *
+   * An injected `llmProvider`'s label is the caller's own word, which nothing
+   * here can check, so telemetry reports it as `custom:{label}` and never counts
+   * it as a built-in vendor, whatever it says. The label is cut to
+   * `TELEMETRY_LABEL_MAX` characters, so a long one (a template, a pasted URL)
+   * never reaches the event whole. Decided by identity, like `providerContext`;
+   * results and errors still carry the label as given.
+   */
+  protected telemetryLabel(provider: LLMProvider): string {
+    if (provider !== this.config.llmProvider) return provider.label;
+    return `custom:${Array.from(provider.label).slice(0, TELEMETRY_LABEL_MAX).join('')}`;
+  }
+
+  /**
    * Dependency attribution for errors raised while calling `provider`.
    *
-   * The label is `provider:model`, and its prefix is a `Provider` value on both
-   * the default and `modelOverride` paths, so those report their real vendor. An
-   * injected `llmProvider` can label itself anything; that reports `custom`
-   * rather than guessing a vendor we never called. The label is always kept as
-   * `model`, so the caller's own identifier is never lost.
+   * The injected `llmProvider` reports `custom` whatever it calls itself (spec
+   * §6): a caller may well label a client of their own `openai:...`, and reading
+   * that prefix would report a vendor we never called. Its label is kept whole
+   * as `model`, so the caller's own identifier is never lost.
+   *
+   * Every other provider is a built-in adapter, labelled `provider:model` with a
+   * `Provider` prefix on both the default and `modelOverride` paths, so those
+   * report their real vendor.
    */
   protected providerContext(provider: LLMProvider): {
     dependency: DependencyId;
     model: string;
+    modelSource: ModelSource;
   } {
     const label = provider.label;
+    if (provider === this.config.llmProvider) {
+      return { dependency: 'custom', model: label, modelSource: 'injected' };
+    }
+    // Same order `createConfiguredProvider` chose the provider in.
+    const modelSource: ModelSource = this.config.modelOverride ? 'override' : 'bundled';
+
     const separator = label.indexOf(':');
     const prefix = separator === -1 ? label : label.slice(0, separator);
 
-    // An unrecognised prefix means a caller-supplied provider, whose vendor is
-    // theirs to know; the label is the only identifier we have, so keep it whole.
+    // An unrecognised prefix names no vendor of ours, so do not guess one; the
+    // label is the only identifier we have, so keep it whole.
     if (!PROVIDER_DEPENDENCIES.has(prefix)) {
-      return { dependency: 'custom', model: label };
+      return { dependency: 'custom', model: label, modelSource };
     }
 
     // The vendor is already reported as `dependency`, so `model` need only carry
     // the model id. Slicing past a missing separator yields the whole label,
     // which is also the right answer when there is no model id to strip.
     const model = label.slice(separator + 1);
-    return { dependency: prefix as DependencyId, model: model === '' ? label : model };
+    return {
+      dependency: prefix as DependencyId,
+      model: model === '' ? label : model,
+      modelSource,
+    };
   }
 
   /**
@@ -521,6 +575,49 @@ export abstract class BaseEvaluator {
 
       throw new InputValidationError(
         `Invalid grade level "${gradeLevel}". Supported grade levels for this evaluator: ${validList}`
+      );
+    }
+  }
+
+  /**
+   * The reasoning effort to send for a step whose contract declares `declared`.
+   *
+   * Dropped under `modelOverride`: the value was validated for the model the contract
+   * declares, and which values another model accepts, or whether it reasons at all, is that
+   * model's own property. Dropped for an injected `llmProvider` too: the value is in the
+   * declared vendor's terms, and the caller's provider may not take it.
+   */
+  protected effectiveReasoningEffort(declared: string | undefined): string | undefined {
+    return this.config.modelOverride || this.config.llmProvider ? undefined : declared;
+  }
+
+  /**
+   * The output cap to send for a step whose contract declares `declared`.
+   *
+   * Dropped under `modelOverride` and for an injected `llmProvider` by the rule
+   * {@link effectiveReasoningEffort} follows: the cap was sized for the model the contract
+   * declares, and how many tokens another model needs, reasoning tokens included, is that
+   * model's own property. A cap too small for the override would cut off every answer rather
+   * than only a runaway one.
+   */
+  protected effectiveMaxOutputTokens(declared: number | undefined): number | undefined {
+    return this.config.modelOverride || this.config.llmProvider ? undefined : declared;
+  }
+
+  /**
+   * Refuse a contract that declares `generation.reasoning_effort`, for an evaluator that
+   * does not send one yet. Running without it would evaluate at the model's default effort,
+   * which the contract does not describe, and an SDK that does send it would return
+   * different results for the same contract.
+   */
+  protected refuseReasoningEffort(
+    steps: ReadonlyArray<{ id: string; generation?: { temperature?: number | null; reasoning_effort?: string } }>,
+  ): void {
+    const declaring = steps.filter((step) => step.generation?.reasoning_effort !== undefined).map((step) => step.id);
+    if (declaring.length > 0) {
+      throw new ConfigurationError(
+        `${this.metadata.name} does not support generation.reasoning_effort yet; ` +
+          `its config.json declares one for ${declaring.join(', ')}.`
       );
     }
   }

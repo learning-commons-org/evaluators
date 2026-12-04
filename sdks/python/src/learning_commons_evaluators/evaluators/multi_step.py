@@ -60,7 +60,6 @@ from learning_commons_evaluators.providers import (
     Message,
     TokenUsage,
     call_with_resampling,
-    provider_context,
     provider_label,
 )
 from learning_commons_evaluators.schemas.evaluator import (
@@ -192,7 +191,7 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
         raw = self._raw_fields(input, fields)
         # Until a step starts, the model named is the one the first declared step would
         # call, so a failure before any of them — a rejected input — still reports a model.
-        with self._telemetry_run(self._providers[self._steps[0].id].label) as run:
+        with self._telemetry_run(self._telemetry_label(self._providers[self._steps[0].id])) as run:
             try:
                 values = text_inputs(validate_inputs(raw, self.contract.input_schema))
                 text = values.get(self._text_field, "") if self._text_field else ""
@@ -212,7 +211,7 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                     provider = self._providers[step.id]
                     # Named before the call rather than after it, so a step that fails is
                     # reported against its own model and not against the last one to finish.
-                    run.provider = provider.label
+                    run.provider = self._telemetry_label(provider)
                     self.logger.debug(
                         "Running step %s", step.id, extra={**context, "operation": step.id}
                     )
@@ -220,7 +219,7 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                         step, provider, self._render_messages(step, values, outputs, computed)
                     )
                     outputs[step.id] = output
-                    run.step(step.id, provider.label, latency_ms, step_usage)
+                    run.step(step.id, self._telemetry_label(provider), latency_ms, step_usage)
 
                 final = outputs[plan[-1].id]
                 if not isinstance(final, self.output_model):
@@ -240,8 +239,9 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                     metadata=EvaluationMetadata(
                         # Every model that ran, in run order. One step, or several sharing a
                         # model, report that model alone; a branch that spans two report both,
-                        # because naming just the last would hide the model that fed it.
-                        model="+".join(dict.fromkeys(stage.provider for stage in run.stages)),
+                        # because naming just the last would hide the model that fed it. Read
+                        # off the providers, not the stages, whose names telemetry has marked.
+                        model="+".join(dict.fromkeys(self._providers[s.id].label for s in plan)),
                         processing_time_ms=elapsed_ms,
                         token_usage=EvaluationTokenUsage(
                             input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
@@ -305,25 +305,38 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
         Reports what the answer cost and how long the call that produced it took, which is
         the per-step breakdown telemetry carries.
         """
-        dependency, model = provider_context(provider)
+        provider_context = self._provider_context(provider)
         schema = self.step_models[step.id]
         temperature = self.effective_temperature(step.temperature)
+        # Each passed only when the step declares one, so a provider without the keyword is
+        # called as before.
+        extra: dict[str, Any] = {}
+        effort = self.effective_reasoning_effort(step.reasoning_effort)
+        if effort is not None:
+            extra["reasoning_effort"] = effort
+        cap = self.effective_max_output_tokens(step.max_output_tokens)
+        if cap is not None:
+            extra["max_tokens"] = cap
         if schema is None:
             prose = await call_with_resampling(
-                lambda: provider.generate_text(messages, temperature=temperature),
+                lambda: provider.generate_text(messages, temperature=temperature, **extra),
                 max_retries=self.config.max_retries,
-                dependency=dependency,
-                model=model,
+                dependency=provider_context.dependency,
+                model=provider_context.model,
+                model_source=provider_context.model_source,
                 logger=self.logger,
             )
             # Trimmed: the answer is pasted into the next prompt, where the model's
             # surrounding blank lines would read as structure it did not intend.
             return prose.text.strip(), prose.usage, prose.latency_ms
         structured = await call_with_resampling(
-            lambda: provider.generate_structured(messages, schema, temperature=temperature),
+            lambda: provider.generate_structured(
+                messages, schema, temperature=temperature, **extra
+            ),
             max_retries=self.config.max_retries,
-            dependency=dependency,
-            model=model,
+            dependency=provider_context.dependency,
+            model=provider_context.model,
+            model_source=provider_context.model_source,
             logger=self.logger,
         )
         return structured.data, structured.usage, structured.latency_ms
@@ -530,13 +543,10 @@ def _check_steps(cls: type[MultiStepEvaluator[Any, Any]], contract: Contract) ->
     # inputs select is the terminal step, and there may be several. Nor every step from the
     # last unconditional one onward, which would reject Vocabulary Complexity — its last
     # unconditional step is background_knowledge, whose prose feeds the next prompt and is
-    # not the result. So: every step after the last unconditional one, and that step itself
-    # only when nothing follows it.
-    last_unconditional = max(
-        (i for i, step in enumerate(contract.steps) if step.condition is None), default=-1
-    )
-    terminal = list(range(last_unconditional + 1, len(contract.steps))) or [last_unconditional]
-    for index in terminal:
+    # not the result. Nor every conditional step after it, which would reject Sentence
+    # Structure — each grade band runs its own analysis step and then its own
+    # classification, so the analysis steps are conditional and still never last.
+    for index in _terminal_steps(contract.steps):
         step = contract.steps[index]
         if cls.step_models[step.id] is not cls.output_model:
             raise ValueError(
@@ -546,6 +556,38 @@ def _check_steps(cls: type[MultiStepEvaluator[Any, Any]], contract: Contract) ->
     # A trailing group of conditional steps that does not cover the input schema's enum
     # still lets a run end on the last unconditional step, which this rule exempts; that
     # case is caught during the evaluation instead.
+
+
+def _terminal_steps(steps: Sequence[Step]) -> list[int]:
+    """The indexes of the steps that can be the last one a run executes.
+
+    An unconditional step ends a run only when nothing is declared after it. A conditional
+    step ends one when, for at least one of the values it runs for, no later step runs: none
+    that is unconditional, and none whose condition on the same input admits that value. A
+    later step conditioned on a different input is taken to run, since nothing here says the
+    two inputs exclude each other; that errs toward not demanding the result of a step that
+    may be followed, and a run that does end elsewhere fails validation of its output.
+    """
+
+    def followed(value: str, source: str, later: Sequence[Step]) -> bool:
+        return any(
+            step.condition is None
+            or step.condition.input != source
+            or value in step.condition.values
+            for step in later
+        )
+
+    terminal = []
+    for index, step in enumerate(steps):
+        later = steps[index + 1 :]
+        if step.condition is None:
+            if not later:
+                terminal.append(index)
+        elif any(
+            not followed(value, step.condition.input, later) for value in step.condition.values
+        ):
+            terminal.append(index)
+    return terminal
 
 
 def _check_placeholder_source(placeholder: str, source: str, name: str, declared: set[str]) -> None:

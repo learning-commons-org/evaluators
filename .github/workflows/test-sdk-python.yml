@@ -48,10 +48,143 @@ jobs:
       - name: Install package and dev tools
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[all]" --group dev
 
       - name: make verify
         run: make verify
+
+  lockfile:
+    # uv.lock must match pyproject.toml; a dependency change without
+    # `uv lock` fails here instead of leaving the lockfile quietly stale.
+    name: uv.lock is current
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdks/python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        run: python -m pip install "uv>=0.13,<0.14"
+
+      - name: uv lock --check
+        run: uv lock --check
+
+  # Linux and macOS share path separators, line endings and how executables are spawned,
+  # so the Ubuntu jobs cannot see a difference Windows has. Ruff and mypy behave the same
+  # on every OS and stay Linux-only. Once dependencies install, every check runs even when
+  # an earlier one fails, so one run shows every Windows failure.
+  windows:
+    name: 🪟 Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: sdks/python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install package and dev tools
+        id: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all]" --group dev
+
+      - name: Generated contracts match evals/
+        run: python scripts/generate_contracts.py --check
+
+      - name: Generated Knowledge Graph client matches the spec
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python scripts/generate_kg_client.py --check
+
+      - name: Tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest tests/ -q
+
+  lowest-vendor-sdks:
+    name: Lowest vendor SDKs
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdks/python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The oldest Python the package supports, from `requires-python`, so the oldest SDKs
+      # run on the oldest interpreter a caller may have.
+      - name: Read the oldest supported Python
+        id: python
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import re, tomllib
+          spec = tomllib.load(open("pyproject.toml", "rb"))["project"]["requires-python"]
+          print(f"version={re.fullmatch(r'>=\s*(\d+\.\d+)(\.\d+)?', spec)[1]}")
+          PY
+
+      - name: Set up Python ${{ steps.python.outputs.version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+
+      # Each vendor SDK at the lower bound pyproject.toml declares, read from there so the
+      # job tests whatever the bounds say. Tests only: mypy at these versions trips on test
+      # code that builds the SDKs' errors on httpx 2 types, which they predate.
+      - name: Install the package with each vendor SDK at its lower bound
+        run: |
+          python -m pip install --upgrade pip
+          pins=$(python - <<'PY'
+          import re, tomllib
+          deps = tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"]
+          for dep in deps:
+              match = re.fullmatch(r"(openai|anthropic|google-genai)>=([^,]+),.*", dep)
+              if match:
+                  print(f"{match[1]}=={match[2]}")
+          PY
+          )
+          echo "Pinning: $pins"
+          test "$(echo "$pins" | wc -l)" -eq 3
+          pip install -e ".[all]" --group dev $pins
+
+      - name: Tests
+        run: python -m pytest -p no:cacheprovider -q
+
+  without-vendor-sdks:
+    name: Without vendor SDKs
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdks/python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # 1.x still lists the vendor SDKs as dependencies, so they are removed again here;
+      # from 2.0 the plain install brings none and the uninstall step can go.
+      - name: Install the package without vendor SDKs
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pytest pytest-asyncio
+          pip uninstall -y openai anthropic google-genai
+
+      - name: Every evaluator without them
+        run: python -m pytest tests/unit/test_without_vendor_sdks.py -p no:cacheprovider
 
   coverage:
     name: Coverage
@@ -71,7 +204,7 @@ jobs:
       - name: Install package and dev tools
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[all]" --group dev
 
       # The gate. `make coverage` exits non-zero below COV_MIN, so this step — not the
       # Codecov status — is what holds the floor when Codecov is unreachable.

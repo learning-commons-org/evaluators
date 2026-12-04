@@ -28,7 +28,8 @@ source .venv/bin/activate  # macOS/Linux
 # .venv\Scripts\activate.bat  # Windows CMD
 # .venv\Scripts\Activate.ps1  # Windows PowerShell
 
-pip install -e ".[dev]"
+python -m pip install --upgrade pip   # --group needs pip 25.1 or later
+pip install -e ".[all]" --group dev
 
 make verify   # check-build + lint + format-check + typecheck + pip-check + test (same gate as CI)
 make test     # pytest only
@@ -45,10 +46,10 @@ From `sdks/python/`:
 ## Using the SDK before publishing
 
 ```bash
-pip install -e /path/to/evaluators/sdks/python
+pip install -e "/path/to/evaluators/sdks/python[all]"
 ```
 
-Editable install: changes to SDK source apply without reinstalling.
+Editable install: changes to SDK source apply without reinstalling. Name the extras your evaluators need in place of `all`, or none if you inject your own `llm_provider`.
 
 ## Regenerating after a change under `evals/`
 
@@ -60,6 +61,15 @@ make check-generated     # verify the committed files match evals/ (CI runs this
 ```
 
 The generator (`scripts/generate_contracts.py`) checks each prompt and rubric file against the `sha256` its `config.json` declares and refuses to bundle one that drifted. Commit the registry change together with the regenerated files; `.gitattributes` marks them `linguist-generated=true` so GitHub collapses them in review.
+
+## Updating `uv.lock`
+
+`uv.lock` records the resolved dependencies for `pyproject.toml`. After changing a dependency or an extra in `pyproject.toml`, regenerate it and commit both together:
+
+```bash
+uv lock           # update uv.lock to match pyproject.toml, keeping existing versions
+uv lock --check   # verify it is current (CI runs this)
+```
 
 ## Regenerating the Knowledge Graph client
 
@@ -113,7 +123,7 @@ Generated schema modules start with `# GENERATED — do not edit directly.` and 
 - `tests/unit/schemas/` — parser tests: hand-written payloads per `output_schema.json` against the generated `<Class>Output` models.
 - `tests/unit/evaluators/` — the single-step and multi-step flows on synthetic contracts, config and `model_override` checks, input validation, the registry, and `test_registry_conformance.py`: every registered evaluator matches its contract in `evals/`. A contract with no Python evaluator yet is not reported.
 - `tests/unit/test_cross_sdk_prompts.py` — for every fixture, and every step the inputs run, Python renders the prompt the TypeScript renderer would. Placeholders each SDK computes with its own language's library are masked, and so are step outputs, which would mean calling a model; the masked numbers' rounding is checked separately in the same file.
-- `tests/integration/` — live provider calls driven by `evals/**/fixtures.json`, skipped unless `RUN_INTEGRATION_TESTS=1` and the provider keys are set (`make integration-test`).
+- `tests/integration/` — live provider calls driven by `evals/**/fixtures.json`, skipped unless `RUN_INTEGRATION_TESTS=1` and the provider keys are set (`make integration-test`). That target runs them in parallel across `INTEGRATION_WORKERS` processes (default 6) with pytest-xdist; lower it if a provider rate-limits you, or set it to `0` to run serially, in-process.
 
 ## Adding an evaluator
 
@@ -139,8 +149,10 @@ Generated schema modules start with `# GENERATED — do not edit directly.` and 
        input_model = SentenceStructureInput
        output_model = SentenceStructureOutput
        step_models = {
-           "sentence_analysis": SentenceAnalysis,
-           "classify_complexity": SentenceStructureOutput,
+           "sentence_analysis_grades_3_4": SentenceAnalysis,
+           "sentence_analysis_grades_5_12": SentenceAnalysis,
+           "classify_complexity_grades_3_4": SentenceStructureOutput,
+           "classify_complexity_grades_5_12": SentenceStructureOutput,
        }
        computations = {"compute_ground_truth_counts": compute_ground_truth_counts, ...}
    ```
