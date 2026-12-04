@@ -2,6 +2,7 @@
   "$schema": "../../../_schemas/config.schema.json",
   "evaluator": {
     "id": "text_complexity.ela_reading.meaning_complexity",
+    "stable_id": "b641fe9c-8c9b-4e77-ae55-6497091f1d73",
     "name": "Meaning Complexity Evaluator",
     "description": "Evaluates the Meaning dimension of qualitative text complexity for literary texts at grades 4-5, producing a 5-level rubric rating with structured pedagogical detail.",
     "supported_grades": [
