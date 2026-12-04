@@ -98,7 +98,7 @@ Run every command in this step from `sdks/typescript/`.
    `--all` combined with named paths). Run:
 
    ```shell
-   npx tsx scripts/generate-schema.ts ../../evals/<family>/<subject>/<evaluator>/config.json
+   npx tsx scripts/generate-schema-cli.ts ../../evals/<family>/<subject>/<evaluator>/config.json
    ```
 
    which writes `src/schemas/<family>/<subject>/<evaluator>.ts` (covered by
