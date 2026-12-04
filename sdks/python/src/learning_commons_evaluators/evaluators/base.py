@@ -6,13 +6,13 @@ import asyncio
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, NamedTuple, Self
 
 from pydantic import BaseModel
 
 from learning_commons_evaluators.config import EvaluatorConfig, ModelOverride
 from learning_commons_evaluators.contracts.loader import Contract
-from learning_commons_evaluators.errors import ConfigurationError
+from learning_commons_evaluators.errors import ConfigurationError, DependencyId, ModelSource
 from learning_commons_evaluators.features.preprocessing import format_number
 from learning_commons_evaluators.logger import get_logger
 from learning_commons_evaluators.providers import (
@@ -20,7 +20,9 @@ from learning_commons_evaluators.providers import (
     Provider,
     ProviderConfig,
     create_provider,
+    provider_context,
 )
+from learning_commons_evaluators.providers.factory import missing_sdk_error, sdk_installed
 from learning_commons_evaluators.schemas.evaluator import EvaluationResult
 from learning_commons_evaluators.schemas.metadata import EvaluatorMetadata
 from learning_commons_evaluators.telemetry import (
@@ -35,6 +37,18 @@ from learning_commons_evaluators.telemetry import (
     utc_timestamp,
 )
 
+#: Longest injected-provider label telemetry sends after ``custom:`` (§3.4), in
+#: characters. The label is the only caller-written free text in the event.
+TELEMETRY_LABEL_MAX = 64
+
+
+class ProviderContext(NamedTuple):
+    """What error attribution needs to know about a provider: who, which model, and why."""
+
+    dependency: DependencyId
+    model: str
+    model_source: ModelSource
+
 
 class BaseEvaluator(ABC):
     """Configuration validation, provider construction, telemetry, and the ``evaluate`` contract.
@@ -44,7 +58,9 @@ class BaseEvaluator(ABC):
         evaluator = PurposeClarityEvaluator(google_api_key="...")
         evaluator = PurposeClarityEvaluator(EvaluatorConfig(google_api_key="..."))
 
-    :raises ConfigurationError: for a malformed ``model_override`` or a missing credential
+    :raises ConfigurationError: for a malformed ``model_override``, an ``llm_provider`` that
+        does not implement :class:`LLMProvider` or is combined with ``model_override``, a
+        vendor SDK a built-in adapter needs that is not installed, or a missing credential
         the evaluator's contract requires (§3.1), before any I/O.
     """
 
@@ -67,8 +83,11 @@ class BaseEvaluator(ABC):
         self.config = config
         self.logger = get_logger(self.metadata.id)
 
+        self._validate_llm_provider(config)
         self._override_provider = self._validate_model_override(config.model_override)
+        self._validate_sdks()
         self._validate_credentials()
+        self._check_reasoning_effort_support()
 
         telemetry = config.telemetry_options
         # Disabled means disabled: no client, so nothing is built, queued, or sent, and the
@@ -95,11 +114,42 @@ class BaseEvaluator(ABC):
                 "Evaluation quality may differ from recommended defaults.%s",
                 self._override_provider.value if self._override_provider else "?",
                 config.model_override.model,
-                self._dropped_temperature_note(),
+                self._dropped_temperature_note()
+                + self._dropped_reasoning_effort_note()
+                + self._dropped_max_output_tokens_note(),
                 extra={"evaluator": self.metadata.id, "operation": "construct"},
             )
 
     # --- configuration -------------------------------------------------------------
+
+    @staticmethod
+    def _validate_llm_provider(config: EvaluatorConfig) -> None:
+        """An injected ``llm_provider`` implements the protocol and stands alone (§3).
+
+        Checked by hand rather than with ``isinstance``: a runtime-checkable protocol only
+        tests that the names exist, so a ``label`` that is not a string would pass it and
+        fail later, inside an evaluation.
+        """
+        provider = config.llm_provider
+        if provider is None:
+            return
+        if not (
+            isinstance(getattr(provider, "label", None), str)
+            and callable(getattr(provider, "generate_structured", None))
+            and callable(getattr(provider, "generate_text", None))
+        ):
+            raise ConfigurationError(
+                "llm_provider must implement the LLMProvider interface: a string `label` and "
+                "`generate_structured` / `generate_text` methods."
+            )
+        # A contradictory directive rather than an ambient one: the override configures a
+        # built-in adapter the injected provider replaces, so one of the two would be
+        # silently ignored. Vendor keys, by contrast, are simply unused.
+        if config.model_override is not None:
+            raise ConfigurationError(
+                "Cannot set both llm_provider and model_override: llm_provider replaces the "
+                "built-in provider entirely, so model_override does not apply. Set one or the other."
+            )
 
     @staticmethod
     def _validate_model_override(override: ModelOverride | None) -> Provider | None:
@@ -121,10 +171,28 @@ class BaseEvaluator(ABC):
 
     @property
     def providers_in_use(self) -> tuple[Provider, ...]:
-        """The LLM providers this instance will call: the override's, or the contract's."""
+        """The LLM providers this instance will call: the override's, or the contract's.
+
+        Empty when an ``llm_provider`` is injected: its vendor is the caller's to know, and
+        its auth is its own, so no vendor key is derived from it (§3.1).
+        """
+        if self.config.llm_provider is not None:
+            return ()
         if self._override_provider is not None:
             return (self._override_provider,)
         return self.metadata.default_providers
+
+    def _validate_sdks(self) -> None:
+        """Every vendor SDK this instance's built-in adapters import is installed.
+
+        Checked at construction like a missing key, and for all providers at once, so an
+        install without the right extra fails before any I/O naming everything to add,
+        rather than with a bare ``ImportError`` from inside the first evaluation. An
+        injected ``llm_provider`` uses no built-in adapter, so it needs no vendor SDK.
+        """
+        missing = [provider for provider in self.providers_in_use if not sdk_installed(provider)]
+        if missing:
+            raise missing_sdk_error(missing, self.metadata.name)
 
     def _credentials_satisfied_by_injection(self) -> frozenset[str]:
         """Credentials an injected dependency already carries, so the config need not.
@@ -193,6 +261,104 @@ class BaseEvaluator(ABC):
             " default model's are."
         )
 
+    def _dropped_reasoning_effort_note(self) -> str:
+        """What the override warning adds when a declared reasoning effort will not be sent.
+
+        The counterpart of :meth:`_dropped_temperature_note`, and empty for the same reason
+        when the contract declares none.
+        """
+        declared = sorted(
+            {s.reasoning_effort for s in self.contract.steps if s.reasoning_effort is not None}
+        )
+        if not declared:
+            return ""
+        return (
+            f" The reasoning effort its contract declares ({', '.join(declared)}) is not sent"
+            " either, so the override reasons at its own default, which can move its results"
+            " well away from the default model's."
+        )
+
+    def _dropped_max_output_tokens_note(self) -> str:
+        """What the override warning adds when a declared output cap will not be sent.
+
+        The counterpart of :meth:`_dropped_temperature_note`, and empty for the same reason
+        when the contract declares none.
+        """
+        declared = sorted(
+            {s.max_output_tokens for s in self.contract.steps if s.max_output_tokens is not None}
+        )
+        if not declared:
+            return ""
+        return (
+            f" The output cap its contract declares ({', '.join(str(n) for n in declared)}"
+            " tokens) is not sent either, so a runaway generation runs to the provider's own"
+            " limit or the request timeout."
+        )
+
+    def effective_max_output_tokens(self, declared: int | None) -> int | None:
+        """The output cap to send for a step, honouring what replaces its model.
+
+        Dropped under ``model_override`` and for an injected ``llm_provider`` by the rule
+        :meth:`effective_reasoning_effort` follows: the cap was sized for the model the
+        contract declares, and how many tokens another model needs, reasoning tokens
+        included, is that model's own property. A cap too small for the override would cut
+        off every answer rather than only a runaway one.
+        """
+        if self.config.model_override is not None or self.config.llm_provider is not None:
+            return None
+        return declared
+
+    def effective_reasoning_effort(self, declared: str | None) -> str | None:
+        """The reasoning effort to send for a step, honouring what replaces its model.
+
+        Dropped under ``model_override`` for the reason temperature is: the value was
+        validated for the model the contract declares, and which values another model
+        accepts, or whether it reasons at all, is that model's own property. Dropped for an
+        injected ``llm_provider`` too: the value is in the declared vendor's own terms, the
+        caller's provider may not take it, and §3 puts that provider's quality in the
+        caller's hands.
+        """
+        if self.config.model_override is not None or self.config.llm_provider is not None:
+            return None
+        return declared
+
+    def _check_reasoning_effort_support(self) -> None:
+        """Refuse at construction a reasoning effort the installed vendor SDK cannot send.
+
+        Only google-genai's floor predates its effort parameter; the openai and anthropic
+        adapters send theirs as plain request data, which every supported release passes
+        through. Only an effort that will be sent is checked, so an override or an injected
+        provider never fails here. Optional steps are skipped: no evaluator runs one, and
+        their vendor may be outside the providers :meth:`_validate_sdks` has found installed.
+        """
+        for step in self.contract.steps:
+            effort = self.effective_reasoning_effort(step.reasoning_effort)
+            if (
+                effort is not None
+                and not step.optional
+                and step.model is not None
+                and step.model.provider is Provider.GOOGLE
+            ):
+                from learning_commons_evaluators.providers.google_genai import (
+                    check_reasoning_effort,
+                )
+
+                check_reasoning_effort(effort)
+
+    def _refuse_reasoning_effort(self) -> None:
+        """Refuse a contract that declares ``generation.reasoning_effort``.
+
+        For an evaluator that does not send one yet. Running without it would evaluate at
+        the model's default effort, which the contract does not describe, and another SDK
+        that does send it would return different results for the same contract.
+        """
+        declaring = [step.id for step in self.contract.steps if step.reasoning_effort is not None]
+        if declaring:
+            raise ConfigurationError(
+                f"{self.metadata.name} does not support generation.reasoning_effort yet; "
+                f"its config.json declares one for {', '.join(declaring)}."
+            )
+
     def effective_temperature(self, declared: float | None) -> float | None:
         """The temperature to send for a step, honouring ``model_override``.
 
@@ -207,7 +373,10 @@ class BaseEvaluator(ABC):
         return declared if self.config.model_override is None else None
 
     def _create_configured_provider(self, default: Provider, default_model: str) -> LLMProvider:
-        """A provider for one step, honouring ``model_override`` when set."""
+        """A provider for one step: the injected ``llm_provider``, or a built-in adapter
+        honouring ``model_override``."""
+        if self.config.llm_provider is not None:
+            return self.config.llm_provider
         provider, model = self.effective_model(default, default_model)
         return create_provider(
             ProviderConfig(
@@ -218,7 +387,41 @@ class BaseEvaluator(ABC):
             )
         )
 
+    def _provider_context(self, provider: LLMProvider) -> ProviderContext:
+        """Dependency attribution for errors raised while calling ``provider`` (§6).
+
+        ``model_source`` follows the order :meth:`_create_configured_provider` chose the
+        provider in: injected ``llm_provider``, then ``model_override``, then the bundled
+        default.
+
+        The injected ``llm_provider`` is ``custom`` whatever it calls itself: a caller may
+        well label a client of their own ``openai:...``, and reading that prefix would
+        report a vendor we never called. Every other provider is a built-in adapter, whose
+        label names its real vendor.
+        """
+        if provider is self.config.llm_provider:
+            return ProviderContext("custom", provider.label, "injected")
+        dependency, model = provider_context(provider)
+        override_active = (
+            self.config.model_override is not None and self._override_provider is not None
+        )
+        return ProviderContext(dependency, model, "override" if override_active else "bundled")
+
     # --- telemetry -----------------------------------------------------------------
+
+    def _telemetry_label(self, provider: LLMProvider) -> str:
+        """How telemetry names ``provider`` (§3.4): its label, marked when it was injected.
+
+        An injected ``llm_provider``'s label is the caller's own word, which nothing here
+        can check, so telemetry reports it as ``custom:{label}`` and never counts it as a
+        built-in vendor, whatever it says. The label is cut to ``TELEMETRY_LABEL_MAX``
+        characters, so a long one (a template, a pasted URL) never reaches the event whole.
+        Decided by identity, like ``_provider_context``; results and errors still carry the
+        label as given.
+        """
+        if provider is self.config.llm_provider:
+            return f"custom:{provider.label[:TELEMETRY_LABEL_MAX]}"
+        return provider.label
 
     @contextmanager
     def _telemetry_run(self, provider: str) -> Iterator[TelemetryRun]:

@@ -11,7 +11,7 @@ export type GraphicsComplexityInput = {
   "text": string;
   /** Target student grade level. */
   "grade_level": "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "11" | "12";
-  /** One local image path per graphic in scope, in the order they should be considered. Each file is checked against the `x-image` bounds before any model call; an image outside them is rejected, not resized. */
+  /** One local image path per graphic in scope, in the order they should be considered. Each file is checked against the `x-image` bounds before any model call; an image outside them is rejected, not resized. The evaluator counts only supplied graphics as integration sources, so a passage that mentions graphics you do not include may be scored as if those graphics did not exist. The evaluator does not detect or report this mismatch. */
   "image_paths": string[];
   /** Optional comma-separated labels matching the order of `image_paths` (e.g. 'Figure 1, Figure 2'). If omitted, graphics are auto-labeled 'Image 1', 'Image 2', etc. */
   "figure_labels"?: string | null;

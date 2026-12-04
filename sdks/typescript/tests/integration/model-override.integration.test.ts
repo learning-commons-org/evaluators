@@ -65,9 +65,11 @@ describeIntegration('modelOverride — model validity (live API)', () => {
           telemetry: false,
         });
 
-        await expect(evaluator.evaluate({ text: SAMPLE_TEXT, grade_level: '5' })).rejects.toThrow(
-          ConfigurationError
-        );
+        const error = await evaluator
+          .evaluate({ text: SAMPLE_TEXT, grade_level: '5' })
+          .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ConfigurationError);
+        expect((error as ConfigurationError).message).toContain('Check the model ID in modelOverride.');
       },
       TEST_TIMEOUT_MS
     );

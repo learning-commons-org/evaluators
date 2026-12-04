@@ -106,6 +106,20 @@ class LLMProvider(Protocol):
     provider at construction, and passes ``attachments`` only to one that declares it, and
     only when there are some.
 
+    Reasoning effort is opt-in the same way. The built-in adapters accept a
+    ``reasoning_effort`` keyword on :meth:`generate_structured` and :meth:`generate_text`,
+    the value a contract step declares in its provider's own terms, and send it as that
+    vendor's parameter. An evaluator passes it only for a step that declares one, and only to
+    the adapter for the model the contract declares: not under ``model_override``, and never
+    to an injected ``llm_provider``. So an implementation without the keyword conforms
+    unchanged.
+
+    ``max_tokens`` is the per-call output cap a contract step declares as
+    ``generation.max_output_tokens``, passed the same way: only for a step that declares one,
+    and only to the adapter for the declared model. The built-in adapters raise
+    ``LLMOutputProcessingError`` for a completion that stopped at the output limit, from
+    both methods, rather than return the cut-off output.
+
     The built-in adapters build a vendor client for each call and close it before the call
     returns, so an adapter holds no connection between calls and has nothing to release.
     A vendor client pools connections on the event loop that opened them, and
@@ -172,10 +186,10 @@ def provider_context(provider: LLMProvider) -> tuple[DependencyId, str]:
     """Dependency attribution for errors raised while calling ``provider``.
 
     The label is ``provider:model``, and its prefix is a :class:`Provider` value on both the
-    default and ``model_override`` paths, so those report their real vendor. An injected
-    provider can label itself anything; that reports ``custom`` rather than guessing a
-    vendor we never called. The label is always kept as ``model``, so the caller's own
-    identifier is never lost.
+    default and ``model_override`` paths, so those report their real vendor. A label with
+    any other prefix reports ``custom`` rather than guessing a vendor we never called, and
+    is kept whole as ``model``. An evaluator attributes an injected ``llm_provider`` as
+    ``custom`` before reaching this, whatever its label (§6).
     """
     label = provider.label
     prefix, separator, rest = label.partition(":")

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -20,17 +21,21 @@ from learning_commons_evaluators import (
     ConfigurationError,
     InputValidationError,
     LLMOutputProcessingError,
+    Provider,
     StandardNotFoundError,
     read_outcome,
 )
+from learning_commons_evaluators.contracts import Contract
 from learning_commons_evaluators.dependencies.knowledge_graph import (
+    STANDARD_SEARCH_LIMIT,
     AcademicStandard,
     KnowledgeGraphClient,
     LearningComponentSet,
     StandardMatch,
 )
-from learning_commons_evaluators.errors import RateLimitError
+from learning_commons_evaluators.errors import KnowledgeGraphError, RateLimitError
 from learning_commons_evaluators.evaluators.academic_standards_alignment.mathematics.math_standards_alignment import (
+    STEP,
     BatchedLCEvaluation,
     LCEvaluation,
     MathStandardsAlignmentEvaluator,
@@ -105,6 +110,78 @@ def built() -> Iterator[list[LoopBoundKnowledgeGraph]]:
 
     with patch.object(KnowledgeGraphClient, "from_config", from_config):
         yield clients
+
+
+class TestRefusesAReasoningEffort:
+    """This evaluator does not send an effort yet, so a contract declaring one is refused."""
+
+    @pytest.mark.parametrize("step_id", [STEP.id, "coarse_filter"])
+    def test_an_effort_on_any_step_is_refused_at_construction(self, step_id: str) -> None:
+        raw = MathStandardsAlignmentEvaluator.contract.model_dump(by_alias=True)
+        [step] = [s for s in raw["steps"] if s["id"] == step_id]
+        step["generation"] = {"temperature": None, "reasoning_effort": "low"}
+        refused = f"does not support generation.reasoning_effort yet; .* {step_id}"
+        with (
+            patch.object(MathStandardsAlignmentEvaluator, "contract", Contract.model_validate(raw)),
+            pytest.raises(ConfigurationError, match=refused),
+        ):
+            build()
+
+
+class TestReasoningEffortOnAnOptionalStep:
+    """The coarse filter is optional and never runs, so its declared effort is never checked.
+
+    This is the base's rule, tested through the one evaluator with an optional step. That
+    evaluator refuses any effort until it sends one, so the refusal is lifted here.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _as_if_efforts_were_sent(self) -> Iterator[None]:
+        with patch.object(MathStandardsAlignmentEvaluator, "_refuse_reasoning_effort"):
+            yield
+
+    @staticmethod
+    def _contract(*, main_on_google: bool) -> Contract:
+        raw = MathStandardsAlignmentEvaluator.contract.model_dump(by_alias=True)
+        [coarse] = [step for step in raw["steps"] if step.get("optional")]
+        coarse["model"] = {"provider": "google", "name": "gemini-3.6-flash"}
+        coarse["generation"] = {"temperature": None, "reasoning_effort": "high"}
+        if main_on_google:
+            [main] = [step for step in raw["steps"] if step["id"] == STEP.id]
+            main["model"] = {"provider": "google", "name": "gemini-3.6-flash"}
+        return Contract.model_validate(raw)
+
+    def test_it_needs_no_google_sdk_when_no_step_in_use_is_on_google(self) -> None:
+        # The installed-SDK check skips the optional step's vendor, so this one must not
+        # import it either.
+        with (
+            patch.object(
+                MathStandardsAlignmentEvaluator, "contract", self._contract(main_on_google=False)
+            ),
+            patch.dict(sys.modules, {"google.genai": None}),
+        ):
+            build()
+
+    def test_it_is_not_refused_on_an_old_google_sdk_a_step_in_use_shares(
+        self, providers: ProviderFactory, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The step in use on google, declaring no effort, puts google among the providers in
+        # use; the optional step's effort still never runs, so an old SDK is fine.
+        from google.genai import types
+
+        monkeypatch.delattr(types, "ThinkingLevel", raising=False)
+        on_google = replace(
+            MathStandardsAlignmentEvaluator.metadata, default_providers=(Provider.GOOGLE,)
+        )
+        with (
+            patch.object(
+                MathStandardsAlignmentEvaluator, "contract", self._contract(main_on_google=True)
+            ),
+            patch.object(MathStandardsAlignmentEvaluator, "metadata", on_google),
+        ):
+            MathStandardsAlignmentEvaluator(
+                google_api_key="test-key", knowledge_graph=FakeKnowledgeGraph()
+            )
 
 
 def build_from_config() -> MathStandardsAlignmentEvaluator:
@@ -552,12 +629,169 @@ class TestResolvingTheCode:
 
         [warning] = [record for record in caplog.records if record.levelno == logging.WARNING]
         assert "no grade was given" in warning.getMessage()
-        # Nothing was read to compare grades, because there was no grade to compare to.
-        assert knowledge_graph.requested == [STANDARD_UUID]
+        # Both copies were read: with no grade to compare, whether each has components is
+        # what separates them.
+        # Each copy is read exactly once: the chosen copy's components are reused, not fetched again.
+        assert sorted(knowledge_graph.requested) == sorted([STANDARD_UUID, OTHER_UUID])
 
-    async def test_a_grade_matching_no_candidate_falls_back_and_says_so(
+    async def test_an_ambiguous_code_picks_the_copy_that_has_learning_components(
+        self, providers: ProviderFactory
+    ) -> None:
+        # The first copy is authored with none; evaluating it would score an empty standard
+        # while the populated copy sat unused.
+        empty_first = FakeKnowledgeGraph(
+            replace(DEFAULT_STANDARD, components=()),
+            replace(DEFAULT_STANDARD, case_identifier_uuid=OTHER_UUID),
+        )
+
+        evaluation = await build(empty_first).evaluate_by_code(
+            question=QUESTION, statement_code=STATEMENT_CODE
+        )
+
+        assert evaluation.result.total_count == len(LEARNING_COMPONENTS)
+        # The result names the copy that was judged, so a caller can tell it apart from the other.
+        assert evaluation.result.case_identifier_uuid == OTHER_UUID
+        [call] = providers.calls
+        prompt = "\n".join(message["content"] for message in call["messages"])
+        for identifier, _ in LEARNING_COMPONENTS:
+            assert f"[{identifier}]" in prompt
+
+    async def test_an_unreadable_copy_fails_the_lookup_rather_than_changing_the_copy(
+        self, providers: ProviderFactory
+    ) -> None:
+        # Judging the populated copy because another failed to read would make the choice depend
+        # on which requests happened to fail. The lookup fails instead, so the result is the same
+        # on every run.
+        class CopyOutage(FakeKnowledgeGraph):
+            async def get_learning_component_set(
+                self, case_identifier_uuid: str
+            ) -> LearningComponentSet:
+                if case_identifier_uuid == OTHER_UUID:
+                    raise KnowledgeGraphError("Knowledge Graph request failed (HTTP 503)")
+                return await super().get_learning_component_set(case_identifier_uuid)
+
+        knowledge_graph = CopyOutage(
+            replace(DEFAULT_STANDARD, components=()),
+            replace(DEFAULT_STANDARD, case_identifier_uuid=OTHER_UUID),
+            replace(DEFAULT_STANDARD, case_identifier_uuid="6ba04404-d7cc-11e8-824f-0242ac160002"),
+        )
+
+        with pytest.raises(KnowledgeGraphError, match="503"):
+            await build(knowledge_graph).evaluate_by_code(
+                question=QUESTION, statement_code=STATEMENT_CODE
+            )
+        assert providers.calls == []
+
+    async def test_an_unreadable_populated_copy_is_not_replaced_by_an_empty_one(
+        self, providers: ProviderFactory
+    ) -> None:
+        # The empty copy reads cleanly; the populated one may be the transient failure. Judging
+        # the empty copy would report 0 of 0 with no error, the bug this path exists to prevent.
+        class CopyOutage(FakeKnowledgeGraph):
+            async def get_learning_component_set(
+                self, case_identifier_uuid: str
+            ) -> LearningComponentSet:
+                if case_identifier_uuid == OTHER_UUID:
+                    raise KnowledgeGraphError("Knowledge Graph request failed (HTTP 429)")
+                return await super().get_learning_component_set(case_identifier_uuid)
+
+        knowledge_graph = CopyOutage(
+            replace(DEFAULT_STANDARD, components=()),
+            replace(DEFAULT_STANDARD, case_identifier_uuid=OTHER_UUID),
+        )
+
+        with pytest.raises(KnowledgeGraphError):
+            await build(knowledge_graph).evaluate_by_code(
+                question=QUESTION, statement_code=STATEMENT_CODE
+            )
+        assert providers.calls == []
+
+    async def test_a_capped_search_does_not_let_a_grade_pick_an_empty_copy(
+        self, providers: ProviderFactory
+    ) -> None:
+        # The grade leaves two empty copies, but the search stopped at its cap, so a populated copy
+        # at that grade may have been left out.
+        capped = FakeKnowledgeGraph(
+            *(
+                replace(
+                    DEFAULT_STANDARD,
+                    case_identifier_uuid=f"6ba0{i:04d}-d7cc-11e8-824f-0242ac160002",
+                    grade_level=(GradeLevel.GRADE_3,) if i < 2 else (GradeLevel.GRADE_4,),
+                    components=(),
+                )
+                for i in range(STANDARD_SEARCH_LIMIT)
+            )
+        )
+
+        with pytest.raises(KnowledgeGraphError, match="could not be checked"):
+            await build(capped).evaluate_by_code(
+                question=QUESTION, statement_code=STATEMENT_CODE, grade_level="3"
+            )
+        assert providers.calls == []
+
+    async def test_a_capped_search_does_not_let_a_grade_isolate_an_empty_copy(
+        self, providers: ProviderFactory
+    ) -> None:
+        # The grade leaves one copy, and it is empty; a populated copy may be past the cap.
+        capped = FakeKnowledgeGraph(
+            replace(DEFAULT_STANDARD, components=(), grade_level=(GradeLevel.GRADE_3,)),
+            *(
+                replace(
+                    DEFAULT_STANDARD,
+                    case_identifier_uuid=f"6ba0{i:04d}-d7cc-11e8-824f-0242ac160002",
+                    grade_level=(GradeLevel.GRADE_4,),
+                )
+                for i in range(1, STANDARD_SEARCH_LIMIT)
+            ),
+        )
+
+        with pytest.raises(KnowledgeGraphError, match="could not be checked"):
+            await build(capped).evaluate_by_code(
+                question=QUESTION, statement_code=STATEMENT_CODE, grade_level="3"
+            )
+        assert providers.calls == []
+
+    async def test_a_capped_candidate_list_with_no_populated_copy_is_refused(
+        self, providers: ProviderFactory
+    ) -> None:
+        # The search returned as many copies as it can, so one further down may carry components.
+        capped = FakeKnowledgeGraph(
+            *(
+                replace(
+                    DEFAULT_STANDARD,
+                    case_identifier_uuid=f"6ba0{i:04d}-d7cc-11e8-824f-0242ac160002",
+                    components=(),
+                )
+                for i in range(STANDARD_SEARCH_LIMIT)
+            )
+        )
+
+        with pytest.raises(KnowledgeGraphError, match="could not be checked"):
+            await build(capped).evaluate_by_code(question=QUESTION, statement_code=STATEMENT_CODE)
+        assert providers.calls == []
+
+    async def test_an_ambiguous_code_with_no_populated_copy_evaluates_the_first_and_says_so(
         self, providers: ProviderFactory, caplog: pytest.LogCaptureFixture
     ) -> None:
+        knowledge_graph = FakeKnowledgeGraph(
+            replace(DEFAULT_STANDARD, components=()),
+            replace(DEFAULT_STANDARD, case_identifier_uuid=OTHER_UUID, components=()),
+        )
+
+        with caplog.at_level(logging.WARNING, logger="learning_commons_evaluators"):
+            evaluation = await build(knowledge_graph).evaluate_by_code(
+                question=QUESTION, statement_code=STATEMENT_CODE
+            )
+
+        assert evaluation.result.total_count == 0
+        assert providers.calls == []
+        [warning] = [record for record in caplog.records if record.levelno == logging.WARNING]
+        assert getattr(warning, "chosen") == STANDARD_UUID  # noqa: B009 — a log extra
+
+    async def test_a_grade_matching_no_copy_is_refused_rather_than_widened(
+        self, providers: ProviderFactory
+    ) -> None:
+        # Widening to every copy would judge a standard from another grade under this one.
         eighth = replace(DEFAULT_STANDARD, grade_level=(GradeLevel.GRADE_8,))
         ninth = replace(
             DEFAULT_STANDARD,
@@ -566,14 +800,11 @@ class TestResolvingTheCode:
         )
         knowledge_graph = FakeKnowledgeGraph(eighth, ninth)
 
-        with caplog.at_level(logging.WARNING, logger="learning_commons_evaluators"):
-            evaluation = await build(knowledge_graph).evaluate_by_code(
+        with pytest.raises(InputValidationError, match="none taught at grade 3"):
+            await build(knowledge_graph).evaluate_by_code(
                 question=QUESTION, statement_code=STATEMENT_CODE, grade_level="3"
             )
-
-        [warning] = [record for record in caplog.records if record.levelno == logging.WARNING]
-        assert "0 at grade 3" in warning.getMessage()
-        assert evaluation.result.total_count == 3
+        assert providers.calls == []
 
 
 class TestEvaluate:
@@ -601,6 +832,12 @@ class TestEvaluate:
             question=QUESTION, statement_code="3.md.c.7.d", grade_level="3"
         )
         assert evaluation.result.statement_code == STATEMENT_CODE
+
+    async def test_the_payload_names_the_standard_judged_by_uuid(
+        self, providers: ProviderFactory
+    ) -> None:
+        evaluation = await build().evaluate(question=QUESTION, case_identifier_uuid=STANDARD_UUID)
+        assert evaluation.result.case_identifier_uuid == STANDARD_UUID
 
     async def test_aligned_count_reflects_the_verdicts_rather_than_the_component_count(
         self, providers: ProviderFactory, script: Script
@@ -668,6 +905,7 @@ class TestStandardsWithNothingToJudge:
         assert evaluation.result.learning_components == []
         assert evaluation.result.aligned_count == 0
         assert evaluation.result.total_count == 0
+        assert evaluation.result.case_identifier_uuid == STANDARD_UUID
         # Zero tokens is what says no model answered; the label still names the model that
         # would have.
         assert evaluation.metadata.token_usage.input_tokens == 0
@@ -684,7 +922,10 @@ class TestStandardsWithNothingToJudge:
             ).evaluate_by_code(question=QUESTION, statement_code=STATEMENT_CODE, grade_level="3")
 
         assert evaluation.result.total_count == 3
-        assert any("no description" in record.getMessage() for record in caplog.records)
+        assert any(
+            "2 learning component(s) with no description" in record.getMessage()
+            for record in caplog.records
+        )
 
 
 class TestTheModelsAnswerIsVerified:

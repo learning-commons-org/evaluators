@@ -21,9 +21,12 @@ export {
   NetworkError,
   RequestTimeoutError,
   LLMProviderError,
+  LLMRefusalError,
   KnowledgeGraphError,
   type DependencyId,
+  type ModelSource,
   type DependencyErrorOptions,
+  type LLMRefusalErrorOptions,
 } from './errors.js';
 
 // Knowledge Graph
@@ -51,6 +54,7 @@ export type {
   AttachmentPosition,
   LLMResponse,
   TextGenerationResponse,
+  TextGenerationOptions,
   Message,
   ProviderConfig,
 } from './providers/index.js';
@@ -129,6 +133,7 @@ export {
   type GradeLevelAppropriatenessInput,
   type CriticalThinkingInput,
   type MathStandardsAlignmentInput,
+  type MathStandardsAlignmentUuidInput,
   type MeaningDirectnessInput,
   type OrganizationalStructureInput,
   type PurposeClarityInput,
