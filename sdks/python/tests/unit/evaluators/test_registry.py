@@ -46,6 +46,7 @@ def test_lists_every_evaluator_in_taxonomy_order() -> None:
         "graphics.math.graphics_accuracy",
         "text_complexity.ela_reading.background_knowledge_demands",
         "text_complexity.ela_reading.grade_level_appropriateness",
+        "text_complexity.ela_reading.meaning_complexity",
         "text_complexity.ela_reading.meaning_directness",
         "text_complexity.ela_reading.organizational_structure",
         "text_complexity.ela_reading.purpose_clarity",
