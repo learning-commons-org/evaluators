@@ -172,7 +172,40 @@ Run every command in this step from `sdks/typescript/`.
    verify scripts check `dist/`, and nothing else builds it, so without a fresh
    build they fail on missing declarations or validate stale exports.
 
-## Step 3 — Live integration tests (required before calling it done)
+## Step 3 — Cross-SDK parity review (required once both implementations exist)
+
+Once Steps 1 and 2 are done and their unit suites pass, have the
+`cross-sdk-parity-reviewer` agent (`.claude/agents/cross-sdk-parity-reviewer.md`)
+review the change before spending money on live tests. Delegate it to a fresh
+subagent, so the review isn't anchored on your reading of the code. Give it:
+
+- the contract path and canonical id;
+- the diff to review: both SDKs' changes against the contract branch or `main`,
+  e.g. `git diff <base> -- sdks .gitattributes`;
+- the nearest sibling you modeled on (Step 1.2), as the baseline for envelope,
+  registry, and outcome wiring;
+- the drift-check commands (`make check-generated` in `sdks/python/`,
+  `npm run generate:schemas:check` in `sdks/typescript/`), plus any environment
+  notes from the Troubleshooting section that apply.
+
+The reviewer is read-only. Then:
+
+- **Fix every finding on a spec-bound surface** (evaluator set and names,
+  envelope, config, errors, registry, `read_outcome` / `readOutcome`) in this
+  change, and re-run the affected unit suites. For a finding that is an open
+  question in `sdks/SPEC.md` Appendix A, raise it with the user rather than
+  resolving it locally.
+- **Report, don't fix,** findings that predate the change or reach beyond the
+  new evaluator (e.g. a shared test harness that judges fixtures differently on
+  each side). Offer them as a separate follow-up so this PR stays scoped.
+- Include the verdict line and any open findings in your summary and the PR
+  descriptions.
+
+If the agent definition isn't in your checkout, say so and do the same
+three-leg comparison yourself: the `evals/` contract against each SDK's
+implementation and generated mirror.
+
+## Step 4 — Live integration tests (required before calling it done)
 
 Keys live in `evals/.env` (`OPENAI_API_KEY`, `GOOGLE_API_KEY`,
 `ANTHROPIC_API_KEY`, `LEARNING_COMMONS_API_KEY`) — neither SDK loads that file
@@ -203,7 +236,7 @@ say so rather than skipping silently. Read a failure before acting on it:
 that case with a longer timeout), not that the evaluator gave the wrong
 verdict.
 
-## Step 4 — Repo harness and PRs
+## Step 5 — Repo harness and PRs
 
 - Run `python3 scripts/check.py --fix` from the repo root before committing
   (use the interpreter `scripts/setup.sh` provisioned if bare `python3` lacks
