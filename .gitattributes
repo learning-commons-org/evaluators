@@ -34,6 +34,7 @@ sdks/typescript/src/schemas/feedback/ela-writing/tone-appropriateness.ts linguis
 sdks/typescript/src/schemas/feedback/ela-writing/withholding-answers.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/background-knowledge-demands.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/grade-level-appropriateness.ts linguist-generated=true
+sdks/typescript/src/schemas/text-complexity/ela-reading/meaning-complexity.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/meaning-directness.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/organizational-structure.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/purpose-clarity.ts linguist-generated=true
