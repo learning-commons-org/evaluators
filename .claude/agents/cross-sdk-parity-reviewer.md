@@ -21,11 +21,16 @@ identical interfaces.
 
 **Spec-bound surfaces — flag any divergence:**
 - The evaluator set and their canonical names (same evaluators registered on both sides).
-- The `evaluator / result / metadata` result envelope, including `read_outcome`.
+- The `evaluator / result / metadata` result envelope (spec §5.1).
 - The flat config surface (same config keys and semantics).
 - The error taxonomy: same error categories, with `retry_after_ms`, `dependency`,
   and `status_code` fields where the taxonomy defines them.
 - The evaluator registry (both SDKs expose the same registry of evaluators).
+
+**Shared SDK helpers — not in the spec, but both SDKs ship them:**
+- `read_outcome` / `readOutcome`, which reads the verdict and rationale fields a
+  contract nominates. Flag it if one SDK lacks it or reads different fields, but
+  don't cite the spec for it.
 
 **Idiomatic surfaces — never flag these as drift:**
 - Type systems, sync vs. async shape, construction style, and logging each follow
