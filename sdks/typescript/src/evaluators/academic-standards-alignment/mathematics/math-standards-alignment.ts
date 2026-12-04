@@ -1,5 +1,6 @@
 import pLimit from 'p-limit';
 import { BaseEvaluator, Provider, type BaseEvaluatorConfig } from '../../base.js';
+import { callWithRetry, type AttemptTracker } from '../../../providers/index.js';
 import type { LLMProvider } from '../../../providers/index.js';
 import {
   BatchedLCEvaluationSchema,
@@ -610,6 +611,10 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
 
     const startTime = Date.now();
     const stageDetails: StageDetail[] = [];
+    // Set while the detail step is running, so a failure can name it (`failed_stage`)
+    // and report what its attempts did. The Knowledge Graph lookup is not a stage yet;
+    // a failure there reports none.
+    let runningStage: { startedAt: number; tracker: AttemptTracker } | undefined;
 
     try {
       const standard = await lookup();
@@ -641,39 +646,59 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
         n: String(components.length),
       };
 
-      const response = await this.detailProvider.generateStructured({
-        messages: [
-          { role: 'system', content: getSystemPrompt(inputs) },
-          { role: 'user', content: getUserPrompt(inputs) },
-        ],
-        schema: BatchedLCEvaluationSchema,
-        temperature: TEMPERATURE,
-      });
-
-      const { evaluations } = response.data;
-
-      // Index by the KG identifier the model echoed back.
+      // Index by the KG identifier the model echoes back; only identifiers that were
+      // actually sent count as verified.
       const sentIds = new Set(components.map((lc) => lc.identifier));
-      const evalById = new Map(
-        evaluations
-          .filter((e: { lc_id: string }) => sentIds.has(e.lc_id))
-          .map((e: { lc_id: string; reasoning: string; answer: 'Yes' | 'No'; feedback: string | null }) =>
-            [e.lc_id, e]
-          )
+
+      runningStage = { startedAt: Date.now(), tracker: { attempts: 0 } };
+      const tracker = runningStage.tracker;
+      // One attempt: ask, then check the answer covers what was asked. Verification
+      // runs inside the attempt, not after it: a model that skips a component has
+      // produced the same kind of failure as one that breaks the schema — sampling
+      // variance — so leaving it outside would spend one attempt and ignore
+      // `maxRetries` (SPEC §6.3; the Python SDK resamples this the same way).
+      const { response, evalById } = await callWithRetry(
+        async () => {
+          const response = await this.detailProvider.generateStructured({
+            messages: [
+              { role: 'system', content: getSystemPrompt(inputs) },
+              { role: 'user', content: getUserPrompt(inputs) },
+            ],
+            schema: BatchedLCEvaluationSchema,
+            temperature: TEMPERATURE,
+          });
+          const evalById = new Map(
+            response.data.evaluations
+              .filter((e: { lc_id: string }) => sentIds.has(e.lc_id))
+              .map((e: { lc_id: string; reasoning: string; answer: 'Yes' | 'No'; feedback: string | null }) =>
+                [e.lc_id, e]
+              )
+          );
+          const missingIds = components
+            .map((lc) => lc.identifier)
+            .filter((id) => !evalById.has(id));
+          if (missingIds.length > 0) {
+            throw new LLMOutputProcessingError(
+              `LLM response missing verified evaluations for LC identifiers: ${missingIds.join(', ')}. ` +
+              `Standard: ${statementCode}`,
+              missingIds.map((identifier) => ({ path: 'evaluations', identifier })),
+              undefined,
+              // Raised after schema validation, but it is still the output failing the
+              // step's contract: the response dropped components it was sent.
+              { outputFailureKind: 'schema_mismatch' },
+            );
+          }
+          return { response, evalById };
+        },
+        {
+          maxRetries: this.config.maxRetries,
+          ...this.providerContext(this.detailProvider),
+          logger: this.logger,
+          tracker,
+          // An injected provider owns its own dependency retries; see retry.ts.
+          backoff: this.config.llmProvider === undefined,
+        },
       );
-
-      // Verify every LC we sent has a verified response.
-      const missingIds = components
-        .map((lc) => lc.identifier)
-        .filter((id) => !evalById.has(id));
-
-      if (missingIds.length > 0) {
-        throw new LLMOutputProcessingError(
-          `LLM response missing verified evaluations for LC identifiers: ${missingIds.join(', ')}. ` +
-          `Standard: ${statementCode}`,
-          missingIds.map((identifier) => ({ path: 'evaluations', identifier })),
-        );
-      }
 
       const latencyMs = Date.now() - startTime;
       const tokenUsage = {
@@ -684,9 +709,16 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
       stageDetails.push({
         stage: STEP.id,
         provider: this.telemetryLabel(this.detailProvider),
-        latency_ms: response.latencyMs,
+        // Wall clock across the attempts — the schema's "including its retries" —
+        // not `response.latencyMs`, which covers only the attempt that succeeded.
+        latency_ms: Date.now() - runningStage.startedAt,
         token_usage: tokenUsage,
+        attempts: tracker.attempts,
+        ...(tracker.outputFailureKind !== undefined
+          ? { output_failure_kind: tracker.outputFailureKind }
+          : {}),
       });
+      runningStage = undefined;
 
       const learningComponents: LearningComponentResult[] = components.map((lc) => {
         const ev = evalById.get(lc.identifier)!;
@@ -706,6 +738,7 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
         latencyMs,
         textLength: question.length,
         provider: this.telemetryLabel(this.detailProvider),
+        totalAttempts: tracker.attempts,
         tokenUsage,
         metadata: { stage_details: stageDetails },
       }).catch(() => undefined);
@@ -718,7 +751,24 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
     } catch (error) {
       const latencyMs = Date.now() - startTime;
 
-      const tokenUsage = stageDetails.length > 0
+      // The failed step still reports what its attempts did, when it made any; its
+      // latency is wall clock across the attempts, there being no completed response to
+      // read one from.
+      if (runningStage !== undefined && runningStage.tracker.attempts > 0) {
+        const kind = runningStage.tracker.outputFailureKind;
+        stageDetails.push({
+          stage: STEP.id,
+          provider: this.telemetryLabel(this.detailProvider),
+          latency_ms: Date.now() - runningStage.startedAt,
+          attempts: runningStage.tracker.attempts,
+          ...(kind !== undefined ? { output_failure_kind: kind } : {}),
+        });
+      }
+      const totalAttempts = stageDetails.reduce((s, d) => s + (d.attempts ?? 0), 0);
+
+      // Summed over completed steps only: the failed step's entry carries no usage, and
+      // its presence must not turn "no step completed" into a zero.
+      const tokenUsage = stageDetails.some((d) => d.token_usage !== undefined)
         ? {
             input_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.input_tokens ?? 0), 0),
             output_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.output_tokens ?? 0), 0),
@@ -732,6 +782,8 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
         provider: this.telemetryLabel(this.detailProvider),
         tokenUsage,
         errorCode: error instanceof Error ? error.name : 'UnknownError',
+        failedStage: runningStage !== undefined ? STEP.id : undefined,
+        totalAttempts: totalAttempts > 0 ? totalAttempts : undefined,
         metadata: stageDetails.length > 0 ? { stage_details: stageDetails } : undefined,
       }).catch(() => undefined);
 
@@ -805,13 +857,24 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
         })
         .join('\n');
 
-      const response = await this.coarseProvider.generateStructured({
-        messages: [
-          { role: 'user', content: getCoarseFilterPrompt({ question, standards: standardList }) },
-        ],
-        schema: CoarseFilterSchema,
-        temperature: COARSE_TEMPERATURE,
-      });
+      // Retried like any other model call — the providers no longer retry internally —
+      // but with no tracker: the filter is not a telemetered stage, and it fails open.
+      const response = await callWithRetry(
+        () =>
+          this.coarseProvider.generateStructured({
+            messages: [
+              { role: 'user', content: getCoarseFilterPrompt({ question, standards: standardList }) },
+            ],
+            schema: CoarseFilterSchema,
+            temperature: COARSE_TEMPERATURE,
+          }),
+        {
+          maxRetries: this.config.maxRetries,
+          ...this.providerContext(this.coarseProvider),
+          logger: this.logger,
+          backoff: this.config.llmProvider === undefined,
+        },
+      );
 
       const relevant = new Set<string>();
       for (const entry of response.data.standards) {

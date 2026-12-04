@@ -1,4 +1,5 @@
 import { ZodObject, type ZodType } from 'zod';
+import { callWithRetry, type AttemptTracker } from '../providers/index.js';
 import type { AttachmentPosition, ImageAttachment, ImageMediaType, LLMProvider } from '../providers/index.js';
 import { loadImage, type ImageBounds } from '../features/image-source.js';
 import type { EvaluationResult } from '../schemas/index.js';
@@ -334,6 +335,9 @@ export function defineSingleStepEvaluator<
       let gradeLevel = '';
       const startTime = Date.now();
       const stageDetails: StageDetail[] = [];
+      // Set while the model step is running, so a failure can name it (`failed_stage`)
+      // and report what its attempts did; cleared once the step's calls are over.
+      let runningStage: { startedAt: number; tracker: AttemptTracker } | undefined;
 
       try {
         // Inside the try so a validation failure is telemetered as an error event,
@@ -405,17 +409,32 @@ export function defineSingleStepEvaluator<
           }
         }
 
-        const response = await this.provider.generateStructured({
-          messages: [
-            { role: 'system', content: PROMPTS.getSystemPrompt(promptInputs) },
-            { role: 'user', content: PROMPTS.getUserPrompt(promptInputs) },
-          ],
-          ...(attachments.length ? { attachments } : {}),
-          schema: SENT_SCHEMA,
-          temperature: STEP.generation?.temperature,
-          ...withReasoningEffort(this.effectiveReasoningEffort(REASONING_EFFORT)),
-          ...withMaxTokens(this.effectiveMaxOutputTokens(MAX_OUTPUT_TOKENS)),
-        });
+        const tracker: AttemptTracker = { attempts: 0 };
+        runningStage = { startedAt: Date.now(), tracker };
+        const response = await callWithRetry(
+          () =>
+            this.provider.generateStructured({
+              messages: [
+                { role: 'system', content: PROMPTS.getSystemPrompt(promptInputs) },
+                { role: 'user', content: PROMPTS.getUserPrompt(promptInputs) },
+              ],
+              ...(attachments.length ? { attachments } : {}),
+              schema: SENT_SCHEMA,
+              temperature: STEP.generation?.temperature,
+              ...withReasoningEffort(this.effectiveReasoningEffort(REASONING_EFFORT)),
+              ...withMaxTokens(this.effectiveMaxOutputTokens(MAX_OUTPUT_TOKENS)),
+            }),
+          {
+            maxRetries: this.config.maxRetries,
+            ...this.providerContext(this.provider),
+            logger: this.logger,
+            tracker,
+            // An injected provider owns its own dependency retries; see retry.ts.
+            backoff: this.config.llmProvider === undefined,
+          },
+        );
+        const stageStartedAt = runningStage.startedAt;
+        runningStage = undefined;
         const data = RETURNED_FIELDS
           ? (Object.fromEntries(
               RETURNED_FIELDS.map((field) => [field, (response.data as Record<string, unknown>)[field]]),
@@ -431,8 +450,14 @@ export function defineSingleStepEvaluator<
         stageDetails.push({
           stage: STEP.id,
           provider: this.telemetryLabel(this.provider),
-          latency_ms: response.latencyMs,
+          // Wall clock across the attempts — the schema's "including its retries" —
+          // not `response.latencyMs`, which covers only the attempt that succeeded.
+          latency_ms: Date.now() - stageStartedAt,
           token_usage: tokenUsage,
+          attempts: tracker.attempts,
+          ...(tracker.outputFailureKind !== undefined
+            ? { output_failure_kind: tracker.outputFailureKind }
+            : {}),
         });
 
         const result: EvaluationResult<TResult> = {
@@ -454,6 +479,7 @@ export function defineSingleStepEvaluator<
           textLength: text.length,
           gradeLevel,
           provider: this.telemetryLabel(this.provider),
+          totalAttempts: tracker.attempts,
           tokenUsage,
           metadata: { stage_details: stageDetails },
         }).catch(() => undefined);
@@ -480,13 +506,30 @@ export function defineSingleStepEvaluator<
           processingTimeMs: latencyMs,
         });
 
-        const tokenUsage =
-          stageDetails.length > 0
-            ? {
-                input_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.input_tokens ?? 0), 0),
-                output_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.output_tokens ?? 0), 0),
-              }
-            : undefined;
+        // The failed step still reports what its attempts did, when it made any: this is
+        // where a refusal or a persistent schema failure becomes visible. Its latency is
+        // wall clock across the attempts; no completed response exists to read one from.
+        if (runningStage !== undefined && runningStage.tracker.attempts > 0) {
+          stageDetails.push({
+            stage: STEP.id,
+            provider: this.telemetryLabel(this.provider),
+            latency_ms: Date.now() - runningStage.startedAt,
+            attempts: runningStage.tracker.attempts,
+            ...(runningStage.tracker.outputFailureKind !== undefined
+              ? { output_failure_kind: runningStage.tracker.outputFailureKind }
+              : {}),
+          });
+        }
+        const totalAttempts = stageDetails.reduce((s, d) => s + (d.attempts ?? 0), 0);
+
+        // Summed over completed steps only: the failed step's entry carries no usage, and
+        // its presence must not turn "no step completed" into a zero.
+        const tokenUsage = stageDetails.some((d) => d.token_usage !== undefined)
+          ? {
+              input_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.input_tokens ?? 0), 0),
+              output_tokens: stageDetails.reduce((s, d) => s + (d.token_usage?.output_tokens ?? 0), 0),
+            }
+          : undefined;
 
         this.sendTelemetry({
           status: 'error',
@@ -496,6 +539,8 @@ export function defineSingleStepEvaluator<
           provider: this.telemetryLabel(this.provider),
           tokenUsage,
           errorCode: error instanceof Error ? error.name : 'UnknownError',
+          failedStage: runningStage !== undefined ? STEP.id : undefined,
+          totalAttempts: totalAttempts > 0 ? totalAttempts : undefined,
           metadata: stageDetails.length > 0 ? { stage_details: stageDetails } : undefined,
         }).catch(() => undefined);
 

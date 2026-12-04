@@ -8,6 +8,7 @@ import {
 import { ConfigurationError, InputValidationError, LLMOutputProcessingError, KnowledgeGraphError, RateLimitError } from '../../../../src/errors.js';
 import type { LLMProvider } from '../../../../src/providers/base.js';
 import type { KnowledgeGraphClient } from '../../../../src/knowledge-graph/client.js';
+import type { TelemetryEvent } from '../../../../src/telemetry/types.js';
 
 // ---------------------------------------------------------------------------
 // Shared mock provider
@@ -24,9 +25,12 @@ vi.mock('../../../../src/providers/index.js', async (importOriginal) => {
   return { ...(actual as object), createProvider: vi.fn(() => mockProvider) };
 });
 
+const sentTelemetry: TelemetryEvent[] = [];
 vi.mock('../../../../src/telemetry/client.js', () => ({
   TelemetryClient: class {
-    send = vi.fn().mockResolvedValue(undefined);
+    send = async (event: TelemetryEvent): Promise<void> => {
+      sentTelemetry.push(event);
+    };
   },
 }));
 
@@ -82,6 +86,7 @@ function makeConfig(overrides: Partial<MathStandardsAlignmentEvaluatorConfig> = 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sentTelemetry.length = 0;
   vi.mocked(mockProvider.generateStructured).mockResolvedValue(MOCK_BATCH_RESPONSE);
 });
 
@@ -232,6 +237,59 @@ describe('MathStandardsAlignmentEvaluator - evaluate', () => {
       LLMOutputProcessingError,
     );
     await expect(evaluator.evaluate({ question: QUESTION, statement_code: STATEMENT_CODE, jurisdiction: JURISDICTION })).rejects.toThrow('missing verified evaluations for LC identifiers');
+  });
+
+  it('resamples a response that dropped a learning component and succeeds on the retry', async () => {
+    // A model that skips a component is sampling variance like any other output
+    // failure, so it spends a resample under maxRetries instead of failing the run
+    // (the Python SDK already behaves this way).
+    vi.mocked(mockProvider.generateStructured)
+      .mockResolvedValueOnce({
+        ...MOCK_BATCH_RESPONSE,
+        data: { evaluations: [MOCK_BATCH_RESPONSE.data.evaluations[0]] }, // missing lc-002
+      })
+      .mockResolvedValueOnce(MOCK_BATCH_RESPONSE);
+    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig());
+
+    const { result } = await evaluator.evaluate({ question: QUESTION, statement_code: STATEMENT_CODE, jurisdiction: JURISDICTION });
+
+    expect(mockProvider.generateStructured).toHaveBeenCalledTimes(2);
+    expect(result.learning_components).toHaveLength(2);
+    expect(result.aligned_count).toBe(2);
+
+    // The recovered resample is visible in telemetry: both attempts counted, and the
+    // kind the retry papered over still recorded.
+    expect(sentTelemetry).toHaveLength(1);
+    const event = sentTelemetry[0];
+    expect(event.status).toBe('success');
+    expect(event.total_attempts).toBe(2);
+    expect(event.failed_stage).toBeUndefined();
+    const [stage] = event.metadata!.stage_details!;
+    expect(stage.attempts).toBe(2);
+    expect(stage.output_failure_kind).toBe('schema_mismatch');
+  });
+
+  it('spends the whole retry budget on persistently dropped components before failing', async () => {
+    vi.mocked(mockProvider.generateStructured).mockResolvedValue({
+      ...MOCK_BATCH_RESPONSE,
+      data: { evaluations: [MOCK_BATCH_RESPONSE.data.evaluations[0]] }, // always missing lc-002
+    });
+    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig({ maxRetries: 1 }));
+
+    await expect(evaluator.evaluate({ question: QUESTION, statement_code: STATEMENT_CODE, jurisdiction: JURISDICTION })).rejects.toThrow(
+      LLMOutputProcessingError,
+    );
+
+    expect(mockProvider.generateStructured).toHaveBeenCalledTimes(2);
+    expect(sentTelemetry).toHaveLength(1);
+    const event = sentTelemetry[0];
+    expect(event.status).toBe('error');
+    expect(event.error_code).toBe('LLMOutputProcessingError');
+    expect(event.total_attempts).toBe(2);
+    expect(event.failed_stage).toBe('evaluate_math_standards_alignment');
+    const [stage] = event.metadata!.stage_details!;
+    expect(stage.attempts).toBe(2);
+    expect(stage.output_failure_kind).toBe('schema_mismatch');
   });
 
   it('throws InputValidationError for empty question', async () => {
@@ -745,7 +803,8 @@ describe('MathStandardsAlignmentEvaluator - evaluateItems error isolation', () =
 
   it('carries statusCode and retryable through so a report can separate transient failures', async () => {
     vi.mocked(mockProvider.generateStructured).mockRejectedValueOnce(new RateLimitError('slow down', { dependency: 'anthropic' }));
-    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig());
+    // Retries off: with them on, the one rejected call would be retried and recovered.
+    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig({ maxRetries: 0 }));
 
     const results = await evaluator.evaluateItems(
       [{ question: QUESTION, statement_codes: [STATEMENT_CODE] }],
@@ -780,7 +839,8 @@ describe('MathStandardsAlignmentEvaluator - evaluateItems error isolation', () =
     vi.mocked(mockProvider.generateStructured).mockRejectedValueOnce(
       new RateLimitError('rate limited', { dependency: 'anthropic' }),
     );
-    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig());
+    // Retries off: with them on, the one rejected call would be retried and recovered.
+    const evaluator = new MathStandardsAlignmentEvaluator(makeConfig({ maxRetries: 0 }));
 
     const results = await evaluator.evaluateItems(
       [{ question: QUESTION, statement_codes: [STATEMENT_CODE] }],

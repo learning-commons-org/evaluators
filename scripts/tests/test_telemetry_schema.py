@@ -37,6 +37,9 @@ class TheCommittedSchema(unittest.TestCase):
         stand_ins = {"timestamp": "x", "sdk_version": "x", "sdk_language": "typescript"}
         for case in json.loads(ORACLE.read_text(encoding="utf-8")):
             event = {**case["event"], **stand_ins, "latency_ms": 0}
+            for stage in (event.get("metadata") or {}).get("stage_details") or []:
+                if stage["latency_ms"] == "<masked>":
+                    stage["latency_ms"] = 0
             errors = [e.message for e in validator.iter_errors(event)]
             self.assertEqual(errors, [], case["id"])
 
@@ -174,17 +177,24 @@ class WireShapeHash(unittest.TestCase):
 
 
 class VersionProblems(unittest.TestCase):
+    # The fixtures pin the schema at version 1 so they keep meaning "the recorded state"
+    # whatever version the committed schema has reached.
     def setUp(self) -> None:
-        self.versions = {1: gen.wire_shape_hash(schema())}
+        self.versions = {1: gen.wire_shape_hash(self.baseline())}
+
+    def baseline(self) -> dict:
+        pinned = copy.deepcopy(schema())
+        pinned["properties"]["schema_version"]["const"] = 1
+        return pinned
 
     def grown(self, version: int) -> dict:
-        changed = copy.deepcopy(schema())
+        changed = self.baseline()
         changed["properties"]["run_id"] = {"type": "string"}
         changed["properties"]["schema_version"]["const"] = version
         return changed
 
     def test_the_recorded_version_and_shape_pass(self) -> None:
-        self.assertEqual(gen.version_problems(schema(), self.versions), ([], False))
+        self.assertEqual(gen.version_problems(self.baseline(), self.versions), ([], False))
 
     def test_a_shape_change_without_a_bump_fails_and_is_not_fixable(self) -> None:
         problems, fixable = gen.version_problems(self.grown(1), self.versions)
@@ -198,7 +208,7 @@ class VersionProblems(unittest.TestCase):
         self.assertTrue(fixable)
 
     def test_a_bump_with_no_shape_change_fails(self) -> None:
-        bumped = schema()
+        bumped = self.baseline()
         bumped["properties"]["schema_version"]["const"] = 2
         problems, fixable = gen.version_problems(bumped, self.versions)
         self.assertIn("wire shape is unchanged", problems[0])
@@ -212,13 +222,13 @@ class VersionProblems(unittest.TestCase):
     def test_restoring_an_older_recorded_version_fails(self) -> None:
         # Version 1's shape still matches version 1's hash, but version 2 superseded it.
         versions = {**self.versions, 2: gen.wire_shape_hash(self.grown(2))}
-        problems, fixable = gen.version_problems(schema(), versions)
+        problems, fixable = gen.version_problems(self.baseline(), versions)
         self.assertIn("older than the newest recorded version, 2", problems[0])
         self.assertFalse(fixable)
 
     def test_restoring_an_older_shape_under_a_new_number_is_a_genuine_bump(self) -> None:
         versions = {**self.versions, 2: gen.wire_shape_hash(self.grown(2))}
-        restored = schema()
+        restored = self.baseline()
         restored["properties"]["schema_version"]["const"] = 3
         problems, fixable = gen.version_problems(restored, versions)
         self.assertEqual(len(problems), 1)
@@ -322,7 +332,7 @@ class PythonTarget(unittest.TestCase):
         wire = event.payload()
         required = [p for p in schema()["properties"] if p in schema()["required"]]
         self.assertEqual(list(wire), required)
-        self.assertEqual(wire["schema_version"], 1)
+        self.assertEqual(wire["schema_version"], schema()["properties"]["schema_version"]["const"])
         Draft202012Validator(schema()).validate(wire)
 
     def test_an_optional_constant_is_omitted_when_unset_as_in_typescript(self) -> None:
@@ -353,7 +363,8 @@ class PythonTarget(unittest.TestCase):
         )
 
     def test_a_required_constant_defaults_to_its_value(self) -> None:
-        self.assertIn("    schema_version: Literal[1] = 1\n", self.render(schema()))
+        version = schema()["properties"]["schema_version"]["const"]
+        self.assertIn(f"    schema_version: Literal[{version}] = {version}\n", self.render(schema()))
 
     def test_starts_with_the_generated_marker(self) -> None:
         self.assertTrue(self.render(schema()).startswith(f'"""{gen.GENERATED_MARKER}'))

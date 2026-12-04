@@ -5,6 +5,7 @@ export {
   TELEMETRY_SCHEMA_VERSION,
   telemetryEventToWire,
   type EvaluationStatus,
+  type OutputFailureKind,
   type SdkLanguage,
   type StageDetail,
   type TelemetryEvent,

@@ -38,9 +38,11 @@ FULL = TelemetryEvent(
     grade="5",
     status="error",
     error_code="RateLimitError",
+    failed_stage="analysis",
     latency_ms=10,
     text_length_chars=159,
     provider="openai:gpt-4o",
+    total_attempts=2,
     token_usage=USAGE,
     metadata=TelemetryMetadata(
         stage_details=(
@@ -49,7 +51,8 @@ FULL = TelemetryEvent(
                 provider="openai:gpt-4o",
                 latency_ms=5,
                 token_usage=USAGE,
-                schema_validation_failed=False,
+                attempts=2,
+                output_failure_kind="malformed_json",
             ),
         )
     ),
@@ -116,9 +119,9 @@ def test_a_minimal_event_writes_only_the_required_keys() -> None:
 
 def test_a_false_optional_is_written_not_omitted() -> None:
     # Omission is for unset (None) only; False is a value.
-    stage = StageDetail(stage="s", provider="p", latency_ms=1, schema_validation_failed=False)
+    event = dataclasses.replace(MINIMAL, model_override=False)
 
-    assert stage.payload()["schema_validation_failed"] is False
+    assert event.payload()["model_override"] is False
 
 
 def test_every_public_name_is_exported() -> None:
