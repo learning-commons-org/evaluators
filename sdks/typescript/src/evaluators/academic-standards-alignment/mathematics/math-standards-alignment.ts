@@ -15,7 +15,7 @@ import {
   SUPPORTED_GRADES,
 } from '../../../prompts/math/standards-alignment/index.js';
 import { KnowledgeGraphClient, Jurisdiction, normalizeStatementCode, type LearningComponent } from '../../../knowledge-graph/index.js';
-import { EvaluatorError, DependencyError, InputValidationError, LLMOutputProcessingError, outputFailureKindOf, wrapProviderError } from '../../../errors.js';
+import { EvaluatorError, DependencyError, InputValidationError, LLMOutputProcessingError, wrapProviderError } from '../../../errors.js';
 import type { StageDetail } from '../../../telemetry/index.js';
 import CONFIG from '../../../../../../evals/academic-standards-alignment/mathematics/math-standards-alignment/config.json';
 import INPUT_SCHEMA from '../../../../../../evals/academic-standards-alignment/mathematics/math-standards-alignment/input_schema.json';
@@ -646,18 +646,50 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
         n: String(components.length),
       };
 
+      // Index by the KG identifier the model echoes back; only identifiers that were
+      // actually sent count as verified.
+      const sentIds = new Set(components.map((lc) => lc.identifier));
+
       runningStage = { startedAt: Date.now(), tracker: { attempts: 0 } };
       const tracker = runningStage.tracker;
-      const response = await callWithRetry(
-        () =>
-          this.detailProvider.generateStructured({
+      // One attempt: ask, then check the answer covers what was asked. Verification
+      // runs inside the attempt, not after it: a model that skips a component has
+      // produced the same kind of failure as one that breaks the schema — sampling
+      // variance — so leaving it outside would spend one attempt and ignore
+      // `maxRetries` (SPEC §6.3; the Python SDK resamples this the same way).
+      const { response, evalById } = await callWithRetry(
+        async () => {
+          const response = await this.detailProvider.generateStructured({
             messages: [
               { role: 'system', content: getSystemPrompt(inputs) },
               { role: 'user', content: getUserPrompt(inputs) },
             ],
             schema: BatchedLCEvaluationSchema,
             temperature: TEMPERATURE,
-          }),
+          });
+          const evalById = new Map(
+            response.data.evaluations
+              .filter((e: { lc_id: string }) => sentIds.has(e.lc_id))
+              .map((e: { lc_id: string; reasoning: string; answer: 'Yes' | 'No'; feedback: string | null }) =>
+                [e.lc_id, e]
+              )
+          );
+          const missingIds = components
+            .map((lc) => lc.identifier)
+            .filter((id) => !evalById.has(id));
+          if (missingIds.length > 0) {
+            throw new LLMOutputProcessingError(
+              `LLM response missing verified evaluations for LC identifiers: ${missingIds.join(', ')}. ` +
+              `Standard: ${statementCode}`,
+              missingIds.map((identifier) => ({ path: 'evaluations', identifier })),
+              undefined,
+              // Raised after schema validation, but it is still the output failing the
+              // step's contract: the response dropped components it was sent.
+              { outputFailureKind: 'schema_mismatch' },
+            );
+          }
+          return { response, evalById };
+        },
         {
           maxRetries: this.config.maxRetries,
           ...this.providerContext(this.detailProvider),
@@ -668,44 +700,12 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
         },
       );
 
-      const { evaluations } = response.data;
-
-      // Index by the KG identifier the model echoed back.
-      const sentIds = new Set(components.map((lc) => lc.identifier));
-      const evalById = new Map(
-        evaluations
-          .filter((e: { lc_id: string }) => sentIds.has(e.lc_id))
-          .map((e: { lc_id: string; reasoning: string; answer: 'Yes' | 'No'; feedback: string | null }) =>
-            [e.lc_id, e]
-          )
-      );
-
-      // Verify every LC we sent has a verified response.
-      const missingIds = components
-        .map((lc) => lc.identifier)
-        .filter((id) => !evalById.has(id));
-
-      if (missingIds.length > 0) {
-        throw new LLMOutputProcessingError(
-          `LLM response missing verified evaluations for LC identifiers: ${missingIds.join(', ')}. ` +
-          `Standard: ${statementCode}`,
-          missingIds.map((identifier) => ({ path: 'evaluations', identifier })),
-          undefined,
-          // Raised after schema validation, but it is still the output failing the
-          // step's contract: the response dropped components it was sent.
-          { outputFailureKind: 'schema_mismatch' },
-        );
-      }
-
       const latencyMs = Date.now() - startTime;
       const tokenUsage = {
         input_tokens: response.usage.inputTokens,
         output_tokens: response.usage.outputTokens,
       };
 
-      // `runningStage` stays set through the missing-identifiers check above: a response
-      // that dropped some of the components it was sent is the detail step failing, and
-      // the event should name it.
       stageDetails.push({
         stage: STEP.id,
         provider: this.telemetryLabel(this.detailProvider),
@@ -753,9 +753,7 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
       // latency is wall clock across the attempts, there being no completed response to
       // read one from.
       if (runningStage !== undefined && runningStage.tracker.attempts > 0) {
-        // The fallback classifies a failure thrown after the call returned — the
-        // missing-identifiers check — which the retry loop never saw.
-        const kind = runningStage.tracker.outputFailureKind ?? outputFailureKindOf(error);
+        const kind = runningStage.tracker.outputFailureKind;
         stageDetails.push({
           stage: STEP.id,
           provider: this.telemetryLabel(this.detailProvider),
