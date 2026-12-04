@@ -7,6 +7,7 @@ import * as packageRoot from '../../src/index.js';
 import {
   GradeLevelAppropriatenessEvaluator,
   BackgroundKnowledgeDemandsEvaluator,
+  MeaningComplexityEvaluator,
   MeaningDirectnessEvaluator,
   OrganizationalStructureEvaluator,
   PurposeClarityEvaluator,
@@ -42,6 +43,7 @@ import { runPreprocessingStep } from '../../src/features/preprocessing.js';
 import type { EvaluationResult } from '../../src/schemas/index.js';
 import { BackgroundKnowledgeDemandsOutputSchema } from '../../src/schemas/text-complexity/ela-reading/background-knowledge-demands.js';
 import { GradeLevelAppropriatenessOutputSchema } from '../../src/schemas/text-complexity/ela-reading/grade-level-appropriateness.js';
+import { MeaningComplexityOutputSchema } from '../../src/schemas/text-complexity/ela-reading/meaning-complexity.js';
 import { MeaningDirectnessOutputSchema } from '../../src/schemas/text-complexity/ela-reading/meaning-directness.js';
 import { OrganizationalStructureOutputSchema } from '../../src/schemas/text-complexity/ela-reading/organizational-structure.js';
 import { PurposeClarityOutputSchema } from '../../src/schemas/text-complexity/ela-reading/purpose-clarity.js';
@@ -251,6 +253,7 @@ const SDK_OUTPUT_SCHEMAS: Record<string, { shape: Record<string, unknown> }> = {
   [CriticalThinkingEvaluator.metadata.id]: CriticalThinkingOutputSchema,
   [BackgroundKnowledgeDemandsEvaluator.metadata.id]: BackgroundKnowledgeDemandsOutputSchema,
   [GradeLevelAppropriatenessEvaluator.metadata.id]: GradeLevelAppropriatenessOutputSchema,
+  [MeaningComplexityEvaluator.metadata.id]: MeaningComplexityOutputSchema,
   [MeaningDirectnessEvaluator.metadata.id]: MeaningDirectnessOutputSchema,
   [OrganizationalStructureEvaluator.metadata.id]: OrganizationalStructureOutputSchema,
   [PurposeClarityEvaluator.metadata.id]: PurposeClarityOutputSchema,
