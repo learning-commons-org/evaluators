@@ -66,26 +66,51 @@ Run every command in this step from `sdks/python/`.
    `make generate-contracts` covers it).
 2. **Implement** `src/.../evaluators/<family>/<subject>/<evaluator>.py`, modeled
    on the nearest sibling. Add any missing `__init__.py` files in the package
-   chain. Good starting points, by contract shape:
+   chain. To find the nearest sibling, diff the new `config.json` against its
+   neighbours' (same family first): matching `preprocessing`, step count, and
+   output shape usually point at a near-exact template. Good starting points, by
+   contract shape:
    - single-step: `durable_skills/ela_writing/critical_thinking.py`
+   - single-step with preprocessing (the common text-complexity shape: `{fk_score}`
+     from `textstat`): `text_complexity/ela_reading/meaning_directness.py`
    - multi-step with preprocessing: `text_complexity/ela_reading/sentence_structure.py`
      (preprocessing feeds two sequential LLM steps)
    - multi-step with a branch: `text_complexity/ela_reading/vocabulary_complexity.py`
      (one step feeds a grade-dependent choice between two others)
    - multi-step with a Knowledge Graph dependency:
      `academic_standards_alignment/mathematics/math_standards_alignment.py`
-3. **Register and export**: add it to `evaluators/registry.py` and thread the
-   public name through `evaluators/__init__.py` and the package `__init__.py`.
-   The registry-conformance tests (`tests/unit/evaluators/test_registry*.py`)
-   will tell you if wiring is incomplete.
+3. **Register and export**: add it to `EVALUATORS` in `evaluators/registry.py`
+   (taxonomy order: family, then subject, then alphabetical) and thread the
+   public name, plus its `<Name>Input` / `<Name>Output` models, through
+   `evaluators/__init__.py` and the package `__init__.py`. The
+   registry-conformance tests (`tests/unit/evaluators/test_registry*.py`) will
+   tell you if wiring is incomplete.
 4. **Unit tests**: add `tests/unit/evaluators/<family>/<subject>/test_<evaluator>.py`
    (construction, input validation, score/judgment mapping), mirroring the
-   sibling evaluator's tests. Update registry/conformance and cross-SDK prompt
-   tests where they enumerate evaluators (`test_cross_sdk_prompts.py`).
-5. **Integration test**: add `tests/integration/test_<evaluator>.py` driven by
-   the contract's `fixtures.json` via the existing `conftest.py` helpers
-   (`fixtures_for` / `keys_for`); it must skip cleanly when keys are absent.
-6. **Verify**: `make verify` (runs check-generated, lint, format-check,
+   sibling evaluator's tests. Then update the suites that pin the evaluator list,
+   which fail with only a bare count mismatch:
+   - `tests/unit/evaluators/test_registry_conformance.py`: the
+     `len(EXPORTED) == N` and `len(CONTRACT_DRIVEN) == N` asserts.
+   - `tests/unit/evaluators/test_registry.py`: the ordered list of every id.
+   - `tests/unit/schemas/test_generated_outputs.py`: add a shape test for the new
+     output model, next to its family's.
+   - `test_cross_sdk_prompts.py`, wherever it enumerates evaluators.
+5. **Integration test**: usually nothing to add.
+   `tests/integration/test_pilot_evaluators.py` already runs every registered
+   evaluator whose contract declares an `outcome` and no attachments against its
+   `fixtures.json`, judging adjacency by the scales listed at the top of that
+   file (`COMPLEXITY_ORDER`, `GRADE_BAND_ORDER`, …). If the new evaluator's
+   labels are on a scale not listed there, add it. A label with no neighbours,
+   such as `more_context_needed`, needs nothing. Add a dedicated
+   `tests/integration/test_<evaluator_snake_case>.py` only when the pilot suite
+   excludes the evaluator (no `outcome`, or attachments), using the
+   `conftest.py` helpers (`fixtures_for` / `keys_for`). It must skip cleanly
+   when keys are absent.
+6. **README**: add the evaluator to `sdks/python/README.md`: the family table
+   (input and output schema links), the typical-input table, and the provider
+   row for its default provider. Leave out the Docs link until the docs-site page
+   exists: check that it doesn't 404 rather than copying the sibling's.
+7. **Verify**: `make verify` (runs check-generated, lint, format-check,
    typecheck, pip-check, and the unit suite).
 
 ## Step 2 — TypeScript SDK (`sdks/typescript/`)
@@ -118,12 +143,29 @@ Run every command in this step from `sdks/typescript/`.
 3. **Register and export**: wire `src/evaluators/registry.ts`,
    `src/evaluators/index.ts`, and `src/index.ts`.
 4. **Unit tests**: dedicated tests under `tests/unit/evaluators/` plus the
-   suites that enumerate evaluators — `registry-conformance.test.ts`,
-   `functional-api.test.ts`, `declarations.test.ts`,
-   `scripts/generate-schema.test.ts` — and `tests/utils/test-helpers.ts` if it
-   carries per-evaluator fixtures.
+   suites that enumerate evaluators:
+   - `registry-conformance.test.ts`: add the evaluator to `SDK_OUTPUT_SCHEMAS`.
+     If you don't, it fails with a bare `expected N to be N+1`.
+   - `functional-api.test.ts`: the shared `{ text, grade_level }` table uses
+     grade `'10'`, so an evaluator with narrower `supported_grades` needs its
+     own case rather than a row in that table.
+   - `declarations.test.ts`, `scripts/generate-schema.test.ts`, and
+     `tests/utils/test-helpers.ts` if it carries per-evaluator fixtures.
+   - `docs.test.ts` fails unless `sdks/typescript/README.md` lists every
+     exported evaluator: add it to the family table and the
+     evaluator/functional-API table, with the same Docs-link caution as the
+     Python README.
 5. **Integration test**: `tests/integration/<evaluator>.integration.test.ts`,
-   following the skip-without-keys pattern in `tests/README.md`.
+   following the skip-without-keys pattern in `tests/README.md`. Import the
+   contract's `fixtures.json` directly
+   (`../../../../evals/<family>/<subject>/<evaluator>/fixtures.json`) and map
+   each case to a `BaseTestCase`, rather than pasting passages into the test,
+   so it can't drift from the contract. Derive `acceptable` from the contract's
+   tolerance: neighbouring levels when `allow_adjacent_levels` is true, none for
+   labels without neighbours. Size the per-case timeout for three attempts of
+   *the contract's* model. Sibling suites use 2 minutes, which suits Gemini
+   Flash, but a slower model can need ~80 s a call (`gemini-4-carbon` at
+   temperature 1 did). `it.concurrent.each` keeps the suite's wall time down.
 6. **Verify**: `npm run lint && npm run typecheck && npm run test:unit`. If you
    touched the entry points, also
    `npm run build && npm run verify:dist && npm run verify:package` — the
@@ -143,9 +185,10 @@ set -a; source evals/.env; set +a
 Then, scoped to the new evaluator:
 
 ```shell
-# Python (from sdks/python/) — note the snake_case module name: pytest paths
-# and -k expressions use underscores, so a kebab-case name selects nothing
-RUN_INTEGRATION_TESTS=1 pytest tests/integration/test_<evaluator_snake_case>.py -v
+# Python (from sdks/python/): the pilot suite covers it (see Step 1.5). Use the
+# snake_case name: pytest -k expressions use underscores, so a kebab-case name
+# selects nothing. Use the dedicated test file instead if you added one.
+RUN_INTEGRATION_TESTS=1 pytest tests/integration/test_pilot_evaluators.py -k <evaluator_snake_case> -n 6 -rA
 
 # TypeScript (from sdks/typescript/)
 RUN_INTEGRATION_TESTS=true npm run test:integration -- <evaluator>
@@ -155,7 +198,10 @@ If the evaluator depends on the Knowledge Graph, also set
 `NO_PROXY=api.learningcommons.org` (a local system proxy re-signs KG TLS and
 breaks the calls). Run the live tests on **both** sides and report the actual
 results — a skipped suite is not a pass; if a key is missing from `evals/.env`,
-say so rather than skipping silently.
+say so rather than skipping silently. Read a failure before acting on it:
+`Test timed out in …ms` means the budget was too small for the model (re-run
+that case with a longer timeout), not that the evaluator gave the wrong
+verdict.
 
 ## Step 4 — Repo harness and PRs
 
@@ -166,4 +212,29 @@ say so rather than skipping silently.
   evaluator` and `feat(python-sdk): add the <Name> evaluator`. Conventional
   commits are CI-enforced; releases are release-please — never touch versions
   or CHANGELOGs.
-- Do not update the demos as part of this skill; offer it as a follow-up.
+- Do not update the demos as part of this skill; offer it as a follow-up. Two
+  things that follow-up will hit:
+  - The TS demo only depends on `@ai-sdk/anthropic`, so a Google- or
+    OpenAI-backed evaluator fails at runtime with "install its adapter" until
+    that adapter is added to `demos/typescript/package.json`.
+  - The Python demo runs every text-complexity evaluator at grades 3–12, so an
+    evaluator with narrower `supported_grades` must be skipped outside them, or
+    it raises `InputValidationError`.
+  - Both demos install the published SDKs. Until a release includes the new
+    evaluator, test against the local SDKs without recording it:
+    `pip install -e "../../sdks/python[all]"` into the demo's venv, and
+    `npm pack` in `sdks/typescript` then `npm install --no-save <tgz>`.
+
+## Troubleshooting
+
+- **Git worktrees and the Python venv.** A shared `sdks/python/.venv` whose
+  editable install points at another checkout imports *that* checkout's `src`,
+  so the new evaluator is missing or old code gets tested. Run tests with
+  `PYTHONPATH=src`, or give the worktree its own venv.
+- **`pip check` fails in `make verify`** with a version outside a pin (e.g.
+  `google-genai` 3.x against `<3`): the local venv has drifted. That isn't caused
+  by the change, but say so rather than reporting `make verify` as green; the
+  other targets can be run individually.
+- **`scripts/check.py` can't import `jsonschema` or find `nbstripout`**: run it
+  with the repo-root `.venv/bin` first on `PATH`, not just that interpreter, so
+  the CLI tools it shells out to resolve too.
