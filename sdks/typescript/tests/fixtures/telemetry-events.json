@@ -27,7 +27,7 @@
           {
             "stage": "evaluate_purpose_clarity",
             "provider": "google:gemini-3-flash-preview",
-            "latency_ms": 900,
+            "latency_ms": "<masked>",
             "token_usage": {
               "input_tokens": 250,
               "output_tokens": 120
@@ -128,7 +128,7 @@
           {
             "stage": "evaluate_purpose_clarity",
             "provider": "anthropic:claude-opus-5",
-            "latency_ms": 900,
+            "latency_ms": "<masked>",
             "token_usage": {
               "input_tokens": 250,
               "output_tokens": 120
@@ -168,7 +168,7 @@
           {
             "stage": "sentence_analysis_grades_5_12",
             "provider": "openai:gpt-5.5-2026-04-23",
-            "latency_ms": 900,
+            "latency_ms": "<masked>",
             "token_usage": {
               "input_tokens": 250,
               "output_tokens": 120
@@ -178,7 +178,7 @@
           {
             "stage": "classify_complexity_grades_5_12",
             "provider": "openai:gpt-5.5-2026-04-23",
-            "latency_ms": 900,
+            "latency_ms": "<masked>",
             "token_usage": {
               "input_tokens": 250,
               "output_tokens": 120
@@ -222,7 +222,7 @@
           {
             "stage": "sentence_analysis_grades_5_12",
             "provider": "openai:gpt-5.5-2026-04-23",
-            "latency_ms": 900,
+            "latency_ms": "<masked>",
             "token_usage": {
               "input_tokens": 250,
               "output_tokens": 120

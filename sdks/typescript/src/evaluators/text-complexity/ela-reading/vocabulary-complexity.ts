@@ -210,12 +210,15 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         runningStage.tracker,
       );
       const bgTracker = runningStage.tracker;
+      const bgStartedAt = runningStage.startedAt;
       runningStage = undefined;
 
       stageDetails.push({
         stage: 'background_knowledge',
         provider: backgroundTelemetryLabel,
-        latency_ms: bgResponse.latencyMs,
+        // Wall clock across the attempts — the schema's "including its retries" —
+        // not `bgResponse.latencyMs`, which covers only the attempt that succeeded.
+        latency_ms: Date.now() - bgStartedAt,
         token_usage: {
           input_tokens: bgResponse.usage.inputTokens,
           output_tokens: bgResponse.usage.outputTokens,
@@ -247,12 +250,16 @@ export class VocabularyComplexityEvaluator extends BaseEvaluator {
         runningStage.tracker,
       );
       const complexityTracker = runningStage.tracker;
+      const complexityStartedAt = runningStage.startedAt;
       runningStage = undefined;
 
       stageDetails.push({
         stage: 'complexity_evaluation',
         provider: this.telemetryLabel(this.complexityProviderFor(gradeLevel)),
-        latency_ms: complexityResponse.latencyMs,
+        // Wall clock across the attempts — the schema's "including its retries" —
+        // not `complexityResponse.latencyMs`, which covers only the attempt that
+        // succeeded.
+        latency_ms: Date.now() - complexityStartedAt,
         token_usage: {
           input_tokens: complexityResponse.usage.inputTokens,
           output_tokens: complexityResponse.usage.outputTokens,

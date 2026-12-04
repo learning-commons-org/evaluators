@@ -94,6 +94,26 @@ describe('attempt telemetry on a single-step evaluator', () => {
     expect(event.token_usage).toEqual({ input_tokens: 10, output_tokens: 5 });
   });
 
+  it("a recovered resample's stage latency covers both attempts, not just the last", async () => {
+    // The first attempt burns 30ms of real time before failing; the recovery then
+    // reports a 1ms response. The stage's latency_ms is wall clock across the attempts
+    // (the schema's "including its retries"), so the 30ms must be in it — reporting the
+    // final response's own latency would say 1.
+    generateStructured
+      .mockImplementationOnce(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        throw unparseable();
+      })
+      .mockResolvedValue({ ...RESPONSE, latencyMs: 1 });
+
+    const event = await evaluate();
+
+    expect(event.status).toBe('success');
+    const [stage] = event.metadata!.stage_details!;
+    expect(stage.attempts).toBe(2);
+    expect(stage.latency_ms).toBeGreaterThanOrEqual(30);
+  });
+
   it('exhausted resampling reports the failed stage, its attempts, and the kind', async () => {
     generateStructured.mockRejectedValue(unparseable());
 

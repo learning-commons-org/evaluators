@@ -709,7 +709,9 @@ export class MathStandardsAlignmentEvaluator extends BaseEvaluator {
       stageDetails.push({
         stage: STEP.id,
         provider: this.telemetryLabel(this.detailProvider),
-        latency_ms: response.latencyMs,
+        // Wall clock across the attempts — the schema's "including its retries" —
+        // not `response.latencyMs`, which covers only the attempt that succeeded.
+        latency_ms: Date.now() - runningStage.startedAt,
         token_usage: tokenUsage,
         attempts: tracker.attempts,
         ...(tracker.outputFailureKind !== undefined

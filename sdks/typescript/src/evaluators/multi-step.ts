@@ -447,6 +447,7 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
 
           const provider = runningStage.provider;
           const tracker = runningStage.tracker;
+          const stageStartedAt = runningStage.startedAt;
           const response = await callWithRetry(
             () =>
               provider.generateStructured({
@@ -474,7 +475,9 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
           stageDetails.push({
             stage: step.id,
             provider: this.telemetryLabel(provider),
-            latency_ms: response.latencyMs,
+            // Wall clock across the attempts — the schema's "including its retries" —
+            // not `response.latencyMs`, which covers only the attempt that succeeded.
+            latency_ms: Date.now() - stageStartedAt,
             token_usage: {
               input_tokens: response.usage.inputTokens,
               output_tokens: response.usage.outputTokens,

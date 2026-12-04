@@ -194,11 +194,12 @@ function normalize(event: Record<string, unknown>): Record<string, unknown> {
   const metadata = event.metadata as
     | { stage_details?: Array<Record<string, unknown>> }
     | undefined;
-  // A failed stage's entry carries wall-clock latency (no completed response reports
-  // one), which a second run cannot reproduce; completed stages keep the stub's number.
-  const stage_details = metadata?.stage_details?.map((stage) =>
-    stage.token_usage === undefined ? { ...stage, latency_ms: MASK } : stage,
-  );
+  // Every stage's entry carries wall-clock latency across its attempts (the schema's
+  // "including its retries"), which a second run cannot reproduce.
+  const stage_details = metadata?.stage_details?.map((stage) => ({
+    ...stage,
+    latency_ms: MASK,
+  }));
   return {
     ...event,
     timestamp: MASK,

@@ -433,6 +433,7 @@ export function defineSingleStepEvaluator<
             backoff: this.config.llmProvider === undefined,
           },
         );
+        const stageStartedAt = runningStage.startedAt;
         runningStage = undefined;
         const data = RETURNED_FIELDS
           ? (Object.fromEntries(
@@ -449,7 +450,9 @@ export function defineSingleStepEvaluator<
         stageDetails.push({
           stage: STEP.id,
           provider: this.telemetryLabel(this.provider),
-          latency_ms: response.latencyMs,
+          // Wall clock across the attempts — the schema's "including its retries" —
+          // not `response.latencyMs`, which covers only the attempt that succeeded.
+          latency_ms: Date.now() - stageStartedAt,
           token_usage: tokenUsage,
           attempts: tracker.attempts,
           ...(tracker.outputFailureKind !== undefined

@@ -179,13 +179,23 @@ def without_pending_b1_fields(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def masked(event: dict[str, Any]) -> dict[str, Any]:
-    return {
+    out = {
         **event,
         "timestamp": MASK,
         "sdk_version": MASK,
         "sdk_language": MASK,
         "latency_ms": MASK,
     }
+    # The oracle masks every stage's latency: TypeScript reports wall clock across the
+    # stage's attempts there, where this SDK still reports the response's own latency
+    # until DSCR-2749 aligns it.
+    stages = out.get("metadata", {}).get("stage_details")
+    if stages is not None:
+        out["metadata"] = {
+            **out["metadata"],
+            "stage_details": [{**stage, "latency_ms": MASK} for stage in stages],
+        }
+    return out
 
 
 async def event_for(case: dict[str, Any], calls: Calls, event_sink: EventSink) -> dict[str, Any]:
