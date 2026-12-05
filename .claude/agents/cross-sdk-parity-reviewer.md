@@ -4,7 +4,7 @@ description: >
   Reviews changes for parity drift between the TypeScript SDK (sdks/typescript/),
   the Python SDK (sdks/python/), and the evaluator contracts (evals/). Use after
   adding or changing an evaluator, its prompts/schemas/config, the result envelope,
-  the error taxonomy, or the registry in either SDK — or when asked whether the two
+  the error taxonomy, the registry, or the telemetry event in either SDK — or when asked whether the two
   SDKs still match. Read-only: it reports findings and never edits files.
 tools: Read, Grep, Glob, Bash
 ---
@@ -26,6 +26,32 @@ identical interfaces.
 - The error taxonomy: same error categories, with `retry_after_ms`, `dependency`,
   and `status_code` fields where the taxonomy defines them.
 - The evaluator registry (both SDKs expose the same registry of evaluators).
+
+**Telemetry — the event each SDK sends must be effectively the same:**
+- Both SDKs post to one collector and their events are aggregated together, so a
+  difference splits the data even when results match. Hold telemetry to two
+  references:
+  - **§8.1 semantics, which are normative:**
+    - one event per evaluation, on success and on failure, including validation
+      failures;
+    - fire-and-forget: it never throws or delays the result;
+    - nothing is constructed when telemetry is disabled;
+    - `telemetry.learning_commons_api_key` travels as a header, never in the body;
+    - delivery failures are logged at WARN at most once per instance.
+  - **The cross-SDK oracle for the event shape:** `sdks/typescript/tests/fixtures/telemetry-events.json`,
+    which the TS events produce and Python replays. Field names and nesting,
+    key order, `stage_details` entries, `error_code` values, and the canonical
+    wire forms of `grade` and `provider` must match it.
+- Principle 7 and §6.4: no raw input in any event. Only lengths, counts, the error class name, and sanitized schema facts are
+  allowed. An event carrying input text is the most severe finding there is.
+- **Don't judge the wire against the §8.2–8.3 field names.** They are Draft
+  (Q-6) and say not to build against them: the spec says `model` and
+  `phase_details`, while both SDKs send `provider` and `metadata.stage_details`.
+  A gap between the wire and §8.2–8.3, or the `grade` `""`-vs-omitted question,
+  is a spec question (Appendix A, Q-6), not drift.
+- Per-SDK by design, so never flag: `timestamp`, `latency_ms` (top level and per
+  stage), and `sdk_version`, which each SDK reports as itself. The oracle masks
+  exactly these.
 
 **Shared SDK helpers — not in the spec, but both SDKs ship them:**
 - `read_outcome` / `readOutcome`, which reads the verdict and rationale fields a
@@ -59,7 +85,8 @@ spec question to raise, not as a local divergence to paper over.
 
 The canonical text for the spec-bound surfaces is [`sdks/SPEC.md`](../../sdks/SPEC.md) —
 read it before reviewing. Section map: §2 naming, §3 config, §5.1 result envelope,
-§6 errors (taxonomy in §6.1), §10 evaluator registry, §11.2–11.3 conformance
+§6 errors (taxonomy in §6.1), §8 telemetry (§8.1 normative, §8.2–8.3 Draft/Q-6),
+§10 evaluator registry, §11.2–11.3 conformance
 checklist and contract fixtures; Appendix A holds open questions. When reporting a
 spec-bound finding, cite the section alongside the file:line references. If a
 divergence touches an open question in Appendix A, report it as a spec question
@@ -84,6 +111,15 @@ rather than drift.
   `generate:schemas:check` and fails on drift.
 - Generated paths are listed in `.gitattributes` (`linguist-generated=true`).
   Hand-edits to generated files are themselves a finding.
+- Telemetry:
+  - TS: `sdks/typescript/src/telemetry/` (event built in `src/evaluators/base.ts`
+    and the single-/multi-step evaluators).
+  - Python: `sdks/python/src/learning_commons_evaluators/telemetry/`.
+  - Cross-SDK oracle: `sdks/typescript/tests/fixtures/telemetry-events.json`,
+    written by `tests/unit/telemetry/cross-sdk-events.test.ts` and replayed by
+    `sdks/python/tests/unit/telemetry/test_cross_sdk_events.py`.
+  - Python also runs `tests/unit/telemetry/test_emission.py` once per registered
+    evaluator. TS has no per-evaluator telemetry suite.
 - Evaluator implementations: `sdks/typescript/src/evaluators/<family>/` and
   `sdks/python/src/learning_commons_evaluators/evaluators/<family>/`; errors in
   `errors.ts` / `errors.py`; registries in `evaluators/registry.{ts,py}`.
@@ -110,7 +146,28 @@ rather than drift.
    compare hand-written modules against the contract directly.
 4. For envelope/config/error changes, grep both SDKs for the touched field or
    category names and confirm the other side carries the same semantics.
-5. Mind release boundaries: an evaluator can legitimately exist in one SDK ahead
+5. Check telemetry whenever the diff touches telemetry, errors, the envelope,
+   providers, the shared evaluator bases, or adds an evaluator:
+   - Run the oracle on both sides: `npx vitest run tests/unit/telemetry/cross-sdk-events.test.ts`
+     in `sdks/typescript/`, and `pytest tests/unit/telemetry/test_cross_sdk_events.py`
+     in `sdks/python/`. Never set `UPDATE_TELEMETRY_ORACLE`, since that rewrites
+     the fixture.
+   - Know the oracle's coverage limit: it replays a handful of cases on one
+     evaluator per base class, so passing doesn't cover every evaluator.
+   - If the diff changes `telemetry-events.json`, the TS event changed on
+     purpose. Confirm Python's emitters changed to match. Any skip, strip, or
+     "pending" bridge in the Python replay that hides fields is open drift. Name
+     the fields it hides.
+   - For a new or changed evaluator the oracle doesn't replay, confirm it emits
+     the same event on both sides. Read how each SDK builds the event for it, and
+     check the canonical values against its contract: `evaluator_type` is the
+     registry id, `grade` is the token, `provider` is `provider:model`, and
+     there's one `stage_details` entry per step id. Where the two can't be
+     reconciled by reading, say so and recommend capturing both events with
+     stubbed providers and diffing them, with `timestamp`, `sdk_version`, and
+     `latency_ms` masked. The new-evaluator skill's Step 4 does this. Don't
+     write those capture tests yourself, because you're read-only.
+6. Mind release boundaries: an evaluator can legitimately exist in one SDK ahead
    of the other while a stacked PR is in flight — report it as "pending on the
    other side" rather than a defect when the diff or PR description says so.
 
