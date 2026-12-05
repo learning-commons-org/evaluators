@@ -1,0 +1,477 @@
+---
+name: new-evaluator
+description: >
+  Wire an existing evals/ contract into both SDKs: generate the contract mirrors,
+  implement and register the evaluator in the Python and TypeScript SDKs, and
+  verify it with unit tests and live integration tests. Use when adding a new
+  evaluator whose contract directory already exists under evals/.
+argument-hint: "<family>/<subject>/<evaluator> (e.g. durable-skills/ela-writing/critical-thinking)"
+---
+
+# New evaluator: wire a contract into both SDKs
+
+Takes an evaluator whose **contract already exists** under `evals/` and ships it in
+both SDKs. This skill does not author contracts; it implements them.
+
+## Step 0 — Precondition: the contract must exist. Error out if it doesn't.
+
+The argument is the contract's directory under `evals/`, so it is kebab-case
+(`durable-skills/ela-writing/critical-thinking`). Resolve it to
+`evals/<family>/<subject>/<evaluator>/`.
+
+The same evaluator is spelled three ways, and each step below says which one it
+uses:
+
+| Where                                   | Spelling   | Example                                        |
+| --------------------------------------- | ---------- | ---------------------------------------------- |
+| `evals/` and TS SDK paths               | kebab-case | `durable-skills/ela-writing/critical-thinking` |
+| Python SDK modules and test files       | snake_case | `durable_skills/ela_writing/critical_thinking` |
+| Canonical id (`evaluator.id` in config) | dotted     | `durable_skills.ela_writing.critical_thinking` |
+
+**Stop immediately with an error** — do not scaffold anything, do not create the
+directory — unless the directory exists and contains all of:
+
+- `config.json`, `input_schema.json`, `output_schema.json`, `fixtures.json`
+- every file `config.json` names in a `source_path`: each step's prompt
+  messages (`steps[].prompt.messages[].source_path`) and any preprocessing
+  resources. Single-step evaluators usually name `system.txt` and `user.txt`, but
+  multi-step ones don't (sentence-structure uses `analysis-*.txt`,
+  `complexity-*.txt`, and `rubric-*.txt`), so read the names from the config
+  rather than assuming them.
+
+Report exactly which files are missing and tell the user to add the contract
+first (see `evals/_schemas/` for the config and fixtures schemas).
+
+While there, read `config.json` to learn what you are implementing: single-step
+vs multi-step, the providers it declares (which decide the integration-test API
+keys), and any dependencies (e.g. the Knowledge Graph) or `x-image` input bounds.
+
+## Step 1 — Python SDK (`sdks/python/`)
+
+Run every command in this step from `sdks/python/`.
+
+1. **Bundle the contract**: a new contract must be named explicitly the first
+   time — bare `make generate-contracts` only regenerates contracts that are
+   already bundled. The make target runs `scripts/generate_contracts.py` for
+   you, and `CONTRACT` is a path relative to `sdks/python/`:
+
+   ```shell
+   make generate-contracts CONTRACT=../../evals/<family>/<subject>/<evaluator>/config.json
+   ```
+
+   This bundles the contract into
+   `src/learning_commons_evaluators/contracts/_generated/...` and emits the
+   schema module under `src/.../schemas/<family>/<subject>/`. Never hand-edit
+   either; `make check-generated` must pass afterwards (from then on, plain
+   `make generate-contracts` covers it).
+2. **Implement** `src/.../evaluators/<family>/<subject>/<evaluator>.py`, modeled
+   on the nearest sibling. Add any missing `__init__.py` files in the package
+   chain. To find the nearest sibling, diff the new `config.json` against its
+   neighbours' (same family first): matching `preprocessing`, step count, and
+   output shape usually point at a near-exact template. Good starting points, by
+   contract shape:
+   - single-step: `durable_skills/ela_writing/critical_thinking.py`
+   - single-step with preprocessing (the common text-complexity shape: `{fk_score}`
+     from `textstat`): `text_complexity/ela_reading/meaning_directness.py`
+   - multi-step with preprocessing: `text_complexity/ela_reading/sentence_structure.py`
+     (preprocessing feeds two sequential LLM steps)
+   - multi-step with a branch: `text_complexity/ela_reading/vocabulary_complexity.py`
+     (one step feeds a grade-dependent choice between two others)
+   - multi-step with a Knowledge Graph dependency:
+     `academic_standards_alignment/mathematics/math_standards_alignment.py`
+3. **Register and export**: add it to `EVALUATORS` in `evaluators/registry.py`
+   (taxonomy order: family, then subject, then alphabetical) and thread the
+   public name, plus its `<Name>Input` / `<Name>Output` models, through
+   `evaluators/__init__.py` and the package `__init__.py`. The
+   registry-conformance tests (`tests/unit/evaluators/test_registry*.py`) will
+   tell you if wiring is incomplete.
+4. **Unit tests**: add `tests/unit/evaluators/<family>/<subject>/test_<evaluator>.py`
+   (construction, input validation, score/judgment mapping), mirroring the
+   sibling evaluator's tests. Then update the suites that pin the evaluator list,
+   which fail with only a bare count mismatch:
+   - `tests/unit/evaluators/test_registry_conformance.py`: the
+     `len(EXPORTED) == N` and `len(CONTRACT_DRIVEN) == N` asserts.
+   - `tests/unit/evaluators/test_registry.py`: the ordered list of every id.
+   - `tests/unit/schemas/test_generated_outputs.py`: add a shape test for the new
+     output model, next to its family's.
+   - `test_cross_sdk_prompts.py`, wherever it enumerates evaluators.
+5. **Integration test**: usually nothing to add.
+   `tests/integration/test_pilot_evaluators.py` already runs every registered
+   evaluator whose contract declares an `outcome` and no attachments against its
+   `fixtures.json`, judging adjacency by the scales listed at the top of that
+   file (`COMPLEXITY_ORDER`, `GRADE_BAND_ORDER`, …). If the new evaluator's
+   labels are on a scale not listed there, add it. A label with no neighbours,
+   such as `more_context_needed`, needs nothing. Add a dedicated
+   `tests/integration/test_<evaluator_snake_case>.py` only when the pilot suite
+   excludes the evaluator (no `outcome`, or attachments), using the
+   `conftest.py` helpers (`fixtures_for` / `keys_for`). It must skip cleanly
+   when keys are absent.
+6. **README**: add the evaluator to `sdks/python/README.md`: the family table
+   (input and output schema links), the typical-input table, and the provider
+   row for its default provider. Leave out the Docs link until the docs-site page
+   exists: check that it doesn't 404 rather than copying the sibling's.
+7. **Verify**: `make verify` (runs check-generated, lint, format-check,
+   typecheck, pip-check, and the unit suite).
+
+## Step 2 — TypeScript SDK (`sdks/typescript/`)
+
+Run every command in this step from `sdks/typescript/`.
+
+1. **Generate the schema module**: the first generation must name the config
+   explicitly — `npm run generate:schemas` passes `--all`, which only selects
+   contracts whose generated module already exists (and the generator rejects
+   `--all` combined with named paths). Run:
+
+   ```shell
+   npx tsx scripts/generate-schema-cli.ts ../../evals/<family>/<subject>/<evaluator>/config.json
+   ```
+
+   which writes `src/schemas/<family>/<subject>/<evaluator>.ts` (covered by
+   `npm run generate:schemas` from then on). Then add the **repository-relative**
+   entry to the root `.gitattributes` generated-file list:
+
+   ```text
+   sdks/typescript/src/schemas/<family>/<subject>/<evaluator>.ts linguist-generated=true
+   ```
+
+   The TS schema modules are listed one by one, and
+   `tests/unit/scripts/generate-schema.test.ts` fails if the list and the
+   GENERATED markers disagree.
+2. **Implement** `src/evaluators/<family>/<subject>/<evaluator>.ts`, modeled on
+   the TS counterpart of the Python sibling you picked (same name in
+   kebab-case, e.g. `text-complexity/ela-reading/sentence-structure.ts`).
+3. **Register and export**: wire `src/evaluators/registry.ts`,
+   `src/evaluators/index.ts`, and `src/index.ts`.
+4. **Unit tests**: dedicated tests under `tests/unit/evaluators/` plus the
+   suites that enumerate evaluators:
+   - `registry-conformance.test.ts`: add the evaluator to `SDK_OUTPUT_SCHEMAS`.
+     If you don't, it fails with a bare `expected N to be N+1`.
+   - `functional-api.test.ts`: the shared `{ text, grade_level }` table uses
+     grade `'10'`, so an evaluator with narrower `supported_grades` needs its
+     own case rather than a row in that table.
+   - `declarations.test.ts`, `scripts/generate-schema.test.ts`, and
+     `tests/utils/test-helpers.ts` if it carries per-evaluator fixtures.
+   - `docs.test.ts` fails unless `sdks/typescript/README.md` lists every
+     exported evaluator: add it to the family table and the
+     evaluator/functional-API table, with the same Docs-link caution as the
+     Python README.
+5. **Integration test**: `tests/integration/<evaluator>.integration.test.ts`,
+   following the skip-without-keys pattern in `tests/README.md`. Import the
+   contract's `fixtures.json` directly
+   (`../../../../evals/<family>/<subject>/<evaluator>/fixtures.json`) and map
+   each case to a `BaseTestCase`, rather than pasting passages into the test,
+   so it can't drift from the contract. Derive `acceptable` from the contract's
+   tolerance: neighbouring levels when `allow_adjacent_levels` is true, none for
+   labels without neighbours. Size the per-case timeout for three attempts of
+   *the contract's* model. Sibling suites use 2 minutes, which suits Gemini
+   Flash, but a slower model can need ~80 s a call (`gemini-4-carbon` at
+   temperature 1 did). `it.concurrent.each` keeps the suite's wall time down.
+6. **Verify**: `npm run lint && npm run typecheck && npm run test:unit`. If you
+   touched the entry points, also
+   `npm run build && npm run verify:dist && npm run verify:package` — the
+   verify scripts check `dist/`, and nothing else builds it, so without a fresh
+   build they fail on missing declarations or validate stale exports.
+
+## Step 3 — Cross-SDK parity review (required once both implementations exist)
+
+Once Steps 1 and 2 are done and their unit suites pass, have the
+`cross-sdk-parity-reviewer` agent (`.claude/agents/cross-sdk-parity-reviewer.md`)
+review the change before spending money on live tests. Delegate it to a fresh
+subagent, so the review isn't anchored on your reading of the code. Give it:
+
+- the contract path and canonical id;
+- the diff to review: both SDKs' changes against the contract branch or `main`,
+  e.g. `git diff <base> -- sdks .gitattributes`;
+- the nearest sibling you modeled on (Step 1.2), as the baseline for envelope,
+  registry, and outcome wiring;
+- the drift-check commands (`make check-generated` in `sdks/python/`,
+  `npm run generate:schemas:check` in `sdks/typescript/`), plus any environment
+  notes from the Troubleshooting section that apply.
+
+The reviewer is read-only. Then:
+
+- **Fix every finding on a spec-bound surface** (evaluator set and names,
+  envelope, config, errors, registry, `read_outcome` / `readOutcome`) in this
+  change, and re-run the affected unit suites. For a finding that is an open
+  question in `sdks/SPEC.md` Appendix A, raise it with the user rather than
+  resolving it locally.
+- **Call out, don't fix,** existing parity issues: findings that predate the
+  change or reach beyond the new evaluator (e.g. a shared test harness that
+  judges fixtures differently on each side). Fixing them is outside this skill.
+  List each one, with its file:line references, under an "Existing parity
+  issues" heading in your summary and the PR descriptions, so they're visible
+  without growing the change.
+- Include the reviewer's verdict line in your summary and the PR descriptions.
+
+If the agent definition isn't in your checkout, say so and do the same
+three-leg comparison yourself: the `evals/` contract against each SDK's
+implementation and generated mirror.
+
+## Step 4 — Telemetry check
+
+Both SDKs' telemetry events land in one collector and are aggregated together, so
+the new evaluator must report itself the same way from each side. Coverage is
+uneven, so check it directly:
+
+1. **Python** parametrizes its emission suite over the registry. Confirm it picks
+   up the new evaluator:
+   `pytest tests/unit/telemetry/test_emission.py -k <evaluator_snake_case> -v`
+   (from `sdks/python/`, with `PYTHONPATH=src` in a worktree). If nothing is
+   selected, the registry wiring is wrong.
+2. **TypeScript** has no per-evaluator telemetry suite. Its telemetry tests use
+   one representative evaluator, and the cross-SDK oracle
+   (`tests/fixtures/telemetry-events.json`, replayed by Python's
+   `test_cross_sdk_events.py`) covers one evaluator per base class. So capture
+   the events the new evaluator actually emits on both sides, and diff them:
+   - Write a **throwaway** test in each SDK. Don't commit it. Each one stubs the
+     provider and records what the telemetry client is handed, for one
+     successful evaluation and one rejected input (e.g. a grade outside
+     `supported_grades`):
+     - TS: mock `src/telemetry/client.js` and `src/providers/index.js` as
+       `tests/unit/evaluators/telemetry-input-text.test.ts` does.
+     - Python: use the `providers` fixture and monkeypatch
+       `TelemetryClient.send` to collect `event.payload()`.
+   - Give both stubs the same token usage (Python's fake provider reports 7 in,
+     3 out), then compare the events with `timestamp`, `sdk_version`, and every
+     `latency_ms` masked, which is what the oracle masks too. They should be
+     identical, including key order.
+   - Check the values against the contract, not just against each other:
+     - `evaluator_type` is the canonical id.
+     - `grade` is the contract's string token, even when Python was given an int.
+     - `provider` is the contract's `provider:model`.
+     - There is one `stage_details` entry per step that ran, named by the
+       contract's step id.
+     - `text_length_chars` is the length of the text.
+     - A rejection reports `status: "error"` with the right `error_code`.
+     - No event carries the evaluated text.
+   - Delete the throwaway tests, and confirm `git status` is clean before
+     committing.
+3. **Live delivery to the collector (required).** The captures above never leave
+   the process, and the live suites in Step 5 run with telemetry off. So run one
+   real evaluation per SDK with telemetry **on** (the default), and confirm the
+   production collector accepted an event naming the new evaluator. Both SDKs
+   send fire-and-forget and swallow delivery errors, so wrap the HTTP call to see
+   the response. The wrapper passes the request through unchanged and records the
+   collector's reply. Use throwaway scripts kept outside the repo, with keys
+   exported from `evals/.env` and
+   `NO_PROXY=api.learningcommons.org no_proxy=api.learningcommons.org` (the
+   collector shares the Knowledge Graph's host, so a local re-signing proxy
+   breaks it too).
+   - Python (run from `sdks/python/` with `PYTHONPATH=src`, and not with
+     `python -I`, which ignores it):
+
+     ```python
+     import asyncio, json, os, httpx
+     from learning_commons_evaluators import <Name>Evaluator
+     from learning_commons_evaluators.telemetry import client as telemetry_client
+
+     seen, _post = [], httpx.Client.post
+     def post(self, url, *a, **kw):
+         response = _post(self, url, *a, **kw)  # the real request still goes out
+         if "evaluators-telemetry" in str(url):
+             body = json.loads(kw.get("content") or "{}")
+             seen.append({"status": response.status_code, "payload": body})
+         return response
+     httpx.Client.post = post
+
+     evaluator = <Name>Evaluator(<provider>_api_key=os.environ["<PROVIDER>_API_KEY"])
+     asyncio.run(evaluator.evaluate(**<one fixture's input>))
+     telemetry_client.flush(10)
+     print(telemetry_client.COLLECTOR_ENDPOINT, json.dumps(seen, indent=2))
+     ```
+
+   - TypeScript, against a fresh `npm run build`. Wrap `fetch` before importing
+     the SDK:
+
+     ```js
+     const seen = [], pending = [], realFetch = globalThis.fetch;
+     globalThis.fetch = (input, init) => {
+       const url = String(input?.url ?? input), p = realFetch(input, init);
+       if (url.includes('evaluators-telemetry')) {
+         const body = JSON.parse(init?.body ?? '{}');
+         pending.push(p.then((r) => seen.push({ status: r.status, payload: body })));
+       }
+       return p;
+     };
+     const { <Name>Evaluator } = await import('<repo>/sdks/typescript/dist/index.js');
+     await new <Name>Evaluator({ <provider>ApiKey: process.env.<PROVIDER>_API_KEY }).evaluate(<one fixture's input>);
+     await new Promise((r) => setTimeout(r, 500));
+     await Promise.all(pending);
+     console.log(JSON.stringify(seen, null, 2));
+     ```
+
+   - **Pass:** each SDK made exactly one POST to
+     `https://api.learningcommons.org/evaluators-telemetry/v1/events`, the
+     collector answered 2xx (it returns 204 only after validating the event and
+     forwarding it to Segment), and the body carried the canonical id as
+     `evaluator_type` with `status: "success"`. Before trusting the result,
+     check the printed endpoint is that committed URL: a stray local edit
+     pointing it elsewhere, such as a port-forwarded dev collector, would pass
+     while proving nothing.
+   - **Fail:** no POST at all, a non-2xx reply (report the status), or the wrong
+     `evaluator_type`. A missing key or an unreachable collector means the check
+     was **not run**, and you should say so, not that it passed.
+   - **Comment the payload on each SDK's PR.** Once the check passes, post on
+     the Python PR what the Python run sent, and on the TS PR what the TS run
+     sent. Include:
+     - the collector URL and the HTTP status it returned;
+     - the commit SHA the run used and when it ran;
+     - the request body, verbatim, as a `json` code block.
+
+     Post the body only, **never the request headers**: `X-Client-ID`
+     identifies the machine and `X-API-Key` is a credential. Before posting,
+     confirm the body has no input text in it. It never should, so if it does,
+     don't post: stop and report it as a privacy defect. Follow any
+     comment-attribution rules the user or repo has. If a later commit changes
+     what the event carries, re-run the check and post a new comment rather
+     than editing the old one.
+   - This is one real event per SDK in production analytics, which is the point
+     of the check. Don't loop it. A 2xx doesn't prove every field survived,
+     because the collector silently strips keys it doesn't know. The field-level
+     diff in item 2 covers that.
+4. **Act on what you find.** A difference this change causes is a defect in this
+   change. Fix the side that departs from the TypeScript events, which are the
+   oracle's reference. A difference that predates the change is an existing
+   parity issue: call it out as in Step 3. Add a case to the oracle only when the
+   evaluator brings a new shape it doesn't cover, such as a new base class. Then
+   regenerate it with `UPDATE_TELEMETRY_ORACLE=1 npm run test:unit` and run
+   Python's `test_cross_sdk_events.py` against it.
+
+## Step 5 — Live integration tests (required before calling it done)
+
+Keys live in `evals/.env` (`OPENAI_API_KEY`, `GOOGLE_API_KEY`,
+`ANTHROPIC_API_KEY`, `LEARNING_COMMONS_API_KEY`) — neither SDK loads that file
+itself, so export it into the environment:
+
+```shell
+set -a; source evals/.env; set +a
+```
+
+Then, scoped to the new evaluator:
+
+```shell
+# Python (from sdks/python/): the pilot suite covers it (see Step 1.5). Use the
+# snake_case name: pytest -k expressions use underscores, so a kebab-case name
+# selects nothing. Use the dedicated test file instead if you added one.
+RUN_INTEGRATION_TESTS=1 pytest tests/integration/test_pilot_evaluators.py -k <evaluator_snake_case> -n 6 -rA
+
+# TypeScript (from sdks/typescript/)
+RUN_INTEGRATION_TESTS=true npm run test:integration -- <evaluator>
+```
+
+If the evaluator depends on the Knowledge Graph, also set
+`NO_PROXY=api.learningcommons.org` (a local system proxy re-signs KG TLS and
+breaks the calls). Run the live tests on **both** sides and report the actual
+results — a skipped suite is not a pass; if a key is missing from `evals/.env`,
+say so rather than skipping silently. These suites run with telemetry off, so
+they don't cover delivery to the collector; Step 4.3 does. Read a failure
+before acting on it:
+`Test timed out in …ms` means the budget was too small for the model (re-run
+that case with a longer timeout), not that the evaluator gave the wrong
+verdict.
+
+## Step 6 — Repo harness and PRs
+
+- Run `python3 scripts/check.py --fix` from the repo root before committing
+  (use the interpreter `scripts/setup.sh` provisioned if bare `python3` lacks
+  the harness deps).
+- Ship as **two draft PRs** matching repo history: `feat(ts-sdk): add the <Name>
+  evaluator` and `feat(python-sdk): add the <Name> evaluator`. Conventional
+  commits are CI-enforced; releases are release-please — never touch versions
+  or CHANGELOGs.
+- Do not update the demos as part of this skill; offer it as a follow-up. Two
+  things that follow-up will hit:
+  - The TS demo only depends on `@ai-sdk/anthropic`, so a Google- or
+    OpenAI-backed evaluator fails at runtime with "install its adapter" until
+    that adapter is added to `demos/typescript/package.json`.
+  - The Python demo runs every text-complexity evaluator at grades 3–12, so an
+    evaluator with narrower `supported_grades` must be skipped outside them, or
+    it raises `InputValidationError`.
+  - Both demos install the published SDKs. Until a release includes the new
+    evaluator, test against the local SDKs without recording it:
+    `pip install -e "../../sdks/python[all]"` into the demo's venv, and
+    `npm pack` in `sdks/typescript` then `npm install --no-save <tgz>`.
+
+## Step 7 — Copilot code review (Balanced effort), then iterate
+
+Once each draft PR is open and its CI is green, request a Copilot code review at
+**Balanced** effort on **each** SDK PR, then work through what it returns. Don't
+rely on the "Automatic Copilot code review" ruleset. It only covers PRs into the
+default branch, so stacked PRs get no review, and it runs at the default effort
+rather than Balanced. `gh pr edit --add-reviewer @copilot` can't set an effort
+level either, so use the GraphQL mutation:
+
+```shell
+PR_ID=$(gh pr view <number> --json id --jq .id)
+gh api graphql -F id="$PR_ID" -f query='
+  mutation($id: ID!) {
+    requestCopilotCodeReview(input: {pullRequestId: $id, reviewEffort: BALANCED}) {
+      success
+      failureReason
+    }
+  }'
+```
+
+If `success` is false, report `failureReason` to the user rather than skipping
+the review. Then, for each PR (the two can run in parallel):
+
+1. **Wait for the review.** It arrives asynchronously, usually within minutes, as
+   a review by `copilot-pull-request-reviewer[bot]` whose body ends with
+   `Review effort: Balanced`. Poll
+   `gh api repos/{owner}/{repo}/pulls/<number>/reviews` every couple of minutes
+   for a review submitted after your request. Give up after 20 minutes and say so.
+2. **Read the unresolved threads** Copilot opened:
+
+   ```shell
+   gh api graphql -F owner=<owner> -F repo=<repo> -F n=<number> -f query='
+     query($owner: String!, $repo: String!, $n: Int!) {
+       repository(owner: $owner, name: $repo) {
+         pullRequest(number: $n) {
+           reviewThreads(first: 100) {
+             nodes { id isResolved path line
+               comments(first: 10) { nodes { author { login } body } } }
+           }
+         }
+       }
+     }'
+   ```
+
+3. **Triage each comment against the code**, rather than applying it on trust.
+   Copilot is often right about real bugs and often wrong about repo conventions.
+   - *Valid:* fix it, with a test where there's behaviour to pin. Fix the
+     source, never a generated file, a version, or a CHANGELOG: edit `evals/` or
+     the generator and regenerate. If the same problem exists in the other SDK,
+     fix both, so the review doesn't open a parity gap. If the fix touches a
+     spec-bound surface, re-run the Step 3 parity review.
+   - *Not valid* (contradicts the contract, the spec, a repo convention, or the
+     sibling evaluator the change follows): don't change the code.
+   - *Valid but out of scope* (pre-existing, or beyond the new evaluator):
+     don't fix it; call it out in the PR description, as in Step 3.
+4. **Re-verify, then push**: run that SDK's suite from Step 1.7 / Step 2.6, plus
+   the affected live test if the fix can change a verdict, and
+   `scripts/check.py --fix`. Commit with a conventional message and push.
+5. **Reply on every thread.** Say what changed, with the commit, or why you
+   declined. Resolve the threads you fixed
+   (`resolveReviewThread(input: {threadId: ...})`). Leave declined and
+   out-of-scope ones unresolved, so a human makes the final call. Follow any
+   comment-attribution rules the user or repo has.
+6. **Re-request and repeat.** The ruleset doesn't review on push, so request a
+   new Balanced review after each round of fixes. Stop when a round returns no
+   new valid comments, or after three rounds, and report what's left.
+
+Summarise each PR's review rounds for the user: comments fixed, declined (and
+why), and out of scope.
+
+## Troubleshooting
+
+- **Git worktrees and the Python venv.** A shared `sdks/python/.venv` whose
+  editable install points at another checkout imports *that* checkout's `src`,
+  so the new evaluator is missing or old code gets tested. Run tests with
+  `PYTHONPATH=src`, or give the worktree its own venv.
+- **`pip check` fails in `make verify`** with a version outside a pin (e.g.
+  `google-genai` 3.x against `<3`): the local venv has drifted. That isn't caused
+  by the change, but say so rather than reporting `make verify` as green; the
+  other targets can be run individually.
+- **`scripts/check.py` can't import `jsonschema` or find `nbstripout`**: run it
+  with the repo-root `.venv/bin` first on `PATH`, not just that interpreter, so
+  the CLI tools it shells out to resolve too.
