@@ -207,7 +207,54 @@ If the agent definition isn't in your checkout, say so and do the same
 three-leg comparison yourself: the `evals/` contract against each SDK's
 implementation and generated mirror.
 
-## Step 4 — Live integration tests (required before calling it done)
+## Step 4 — Telemetry check
+
+Both SDKs' telemetry events land in one collector and are aggregated together, so
+the new evaluator must report itself the same way from each side. Coverage is
+uneven, so check it directly:
+
+1. **Python** parametrizes its emission suite over the registry. Confirm it picks
+   up the new evaluator:
+   `pytest tests/unit/telemetry/test_emission.py -k <evaluator_snake_case> -v`
+   (from `sdks/python/`, with `PYTHONPATH=src` in a worktree). If nothing is
+   selected, the registry wiring is wrong.
+2. **TypeScript** has no per-evaluator telemetry suite. Its telemetry tests use
+   one representative evaluator, and the cross-SDK oracle
+   (`tests/fixtures/telemetry-events.json`, replayed by Python's
+   `test_cross_sdk_events.py`) covers one evaluator per base class. So capture
+   the events the new evaluator actually emits on both sides, and diff them:
+   - Write a **throwaway** test in each SDK. Don't commit it. Each one stubs the
+     provider and records what the telemetry client is handed, for one
+     successful evaluation and one rejected input (e.g. a grade outside
+     `supported_grades`):
+     - TS: mock `src/telemetry/client.js` and `src/providers/index.js` as
+       `tests/unit/evaluators/telemetry-input-text.test.ts` does.
+     - Python: use the `providers` fixture and monkeypatch
+       `TelemetryClient.send` to collect `event.payload()`.
+   - Give both stubs the same token usage (Python's fake provider reports 7 in,
+     3 out), then compare the events with `timestamp`, `sdk_version`, and every
+     `latency_ms` masked, which is what the oracle masks too. They should be
+     identical, including key order.
+   - Check the values against the contract, not just against each other:
+     - `evaluator_type` is the canonical id.
+     - `grade` is the contract's string token, even when Python was given an int.
+     - `provider` is the contract's `provider:model`.
+     - There is one `stage_details` entry per step that ran, named by the
+       contract's step id.
+     - `text_length_chars` is the length of the text.
+     - A rejection reports `status: "error"` with the right `error_code`.
+     - No event carries the evaluated text.
+   - Delete the throwaway tests, and confirm `git status` is clean before
+     committing.
+3. **Act on what you find.** A difference this change causes is a defect in this
+   change. Fix the side that departs from the TypeScript events, which are the
+   oracle's reference. A difference that predates the change is an existing
+   parity issue: call it out as in Step 3. Add a case to the oracle only when the
+   evaluator brings a new shape it doesn't cover, such as a new base class. Then
+   regenerate it with `UPDATE_TELEMETRY_ORACLE=1 npm run test:unit` and run
+   Python's `test_cross_sdk_events.py` against it.
+
+## Step 5 — Live integration tests (required before calling it done)
 
 Keys live in `evals/.env` (`OPENAI_API_KEY`, `GOOGLE_API_KEY`,
 `ANTHROPIC_API_KEY`, `LEARNING_COMMONS_API_KEY`) — neither SDK loads that file
@@ -238,7 +285,7 @@ say so rather than skipping silently. Read a failure before acting on it:
 that case with a longer timeout), not that the evaluator gave the wrong
 verdict.
 
-## Step 5 — Repo harness and PRs
+## Step 6 — Repo harness and PRs
 
 - Run `python3 scripts/check.py --fix` from the repo root before committing
   (use the interpreter `scripts/setup.sh` provisioned if bare `python3` lacks
@@ -260,7 +307,7 @@ verdict.
     `pip install -e "../../sdks/python[all]"` into the demo's venv, and
     `npm pack` in `sdks/typescript` then `npm install --no-save <tgz>`.
 
-## Step 6 — Copilot code review (Balanced effort), then iterate
+## Step 7 — Copilot code review (Balanced effort), then iterate
 
 Once each draft PR is open and its CI is green, request a Copilot code review at
 **Balanced** effort on **each** SDK PR, then work through what it returns. Don't
