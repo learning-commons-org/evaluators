@@ -260,6 +260,76 @@ verdict.
     `pip install -e "../../sdks/python[all]"` into the demo's venv, and
     `npm pack` in `sdks/typescript` then `npm install --no-save <tgz>`.
 
+## Step 6 — Copilot code review (Balanced effort), then iterate
+
+Once each draft PR is open and its CI is green, request a Copilot code review at
+**Balanced** effort on **each** SDK PR, then work through what it returns. Don't
+rely on the "Automatic Copilot code review" ruleset. It only covers PRs into the
+default branch, so stacked PRs get no review, and it runs at the default effort
+rather than Balanced. `gh pr edit --add-reviewer @copilot` can't set an effort
+level either, so use the GraphQL mutation:
+
+```shell
+PR_ID=$(gh pr view <number> --json id --jq .id)
+gh api graphql -F id="$PR_ID" -f query='
+  mutation($id: ID!) {
+    requestCopilotCodeReview(input: {pullRequestId: $id, reviewEffort: BALANCED}) {
+      success
+      failureReason
+    }
+  }'
+```
+
+If `success` is false, report `failureReason` to the user rather than skipping
+the review. Then, for each PR (the two can run in parallel):
+
+1. **Wait for the review.** It arrives asynchronously, usually within minutes, as
+   a review by `copilot-pull-request-reviewer[bot]` whose body ends with
+   `Review effort: Balanced`. Poll
+   `gh api repos/{owner}/{repo}/pulls/<number>/reviews` every couple of minutes
+   for a review submitted after your request. Give up after ~30 minutes and say so.
+2. **Read the unresolved threads** Copilot opened:
+
+   ```shell
+   gh api graphql -F owner=<owner> -F repo=<repo> -F n=<number> -f query='
+     query($owner: String!, $repo: String!, $n: Int!) {
+       repository(owner: $owner, name: $repo) {
+         pullRequest(number: $n) {
+           reviewThreads(first: 100) {
+             nodes { id isResolved path line
+               comments(first: 10) { nodes { author { login } body } } }
+           }
+         }
+       }
+     }'
+   ```
+
+3. **Triage each comment against the code**, rather than applying it on trust.
+   Copilot is often right about real bugs and often wrong about repo conventions.
+   - *Valid:* fix it, with a test where there's behaviour to pin. Fix the
+     source, never a generated file, a version, or a CHANGELOG: edit `evals/` or
+     the generator and regenerate. If the same problem exists in the other SDK,
+     fix both, so the review doesn't open a parity gap. If the fix touches a
+     spec-bound surface, re-run the Step 3 parity review.
+   - *Not valid* (contradicts the contract, the spec, a repo convention, or the
+     sibling evaluator the change follows): don't change the code.
+   - *Valid but out of scope* (pre-existing, or beyond the new evaluator):
+     don't fix it; call it out in the PR description, as in Step 3.
+4. **Re-verify, then push**: run that SDK's suite from Step 1.7 / Step 2.6, plus
+   the affected live test if the fix can change a verdict, and
+   `scripts/check.py --fix`. Commit with a conventional message and push.
+5. **Reply on every thread.** Say what changed, with the commit, or why you
+   declined. Resolve the threads you fixed
+   (`resolveReviewThread(input: {threadId: ...})`). Leave declined and
+   out-of-scope ones unresolved, so a human makes the final call. Follow any
+   comment-attribution rules the user or repo has.
+6. **Re-request and repeat.** The ruleset doesn't review on push, so request a
+   new Balanced review after each round of fixes. Stop when a round returns no
+   new valid comments, or after three rounds, and report what's left.
+
+Summarise each PR's review rounds for the user: comments fixed, declined (and
+why), and out of scope.
+
 ## Troubleshooting
 
 - **Git worktrees and the Python venv.** A shared `sdks/python/.venv` whose
