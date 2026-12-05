@@ -6,6 +6,7 @@ import { VocabularyComplexityEvaluator } from './text-complexity/ela-reading/voc
 import { SentenceStructureEvaluator } from './text-complexity/ela-reading/sentence-structure.js';
 import { GradeLevelAppropriatenessEvaluator } from './text-complexity/ela-reading/grade-level-appropriateness.js';
 import { BackgroundKnowledgeDemandsEvaluator } from './text-complexity/ela-reading/background-knowledge-demands.js';
+import { MeaningComplexityEvaluator } from './text-complexity/ela-reading/meaning-complexity.js';
 import { MeaningDirectnessEvaluator } from './text-complexity/ela-reading/meaning-directness.js';
 import { PurposeClarityEvaluator } from './text-complexity/ela-reading/purpose-clarity.js';
 import { ReferenceKnowledgeDemandsEvaluator } from './text-complexity/ela-reading/reference-knowledge-demands.js';
@@ -66,6 +67,7 @@ const EVALUATORS: readonly RegisteredEvaluator[] = Object.freeze([
   WithholdingAnswersEvaluator,
   BackgroundKnowledgeDemandsEvaluator,
   GradeLevelAppropriatenessEvaluator,
+  MeaningComplexityEvaluator,
   MeaningDirectnessEvaluator,
   OrganizationalStructureEvaluator,
   PurposeClarityEvaluator,

@@ -79,6 +79,9 @@ export type { VocabularyComplexityResult } from './schemas/text-complexity/ela-r
 // Background Knowledge Demands exports
 export type { BackgroundKnowledgeDemandsResult } from './schemas/text-complexity/ela-reading/background-knowledge-demands.js';
 
+// Meaning Complexity exports
+export type { MeaningComplexityResult } from './schemas/text-complexity/ela-reading/meaning-complexity.js';
+
 // Meaning Directness exports
 export type { MeaningDirectnessResult } from './schemas/text-complexity/ela-reading/meaning-directness.js';
 
@@ -87,6 +90,7 @@ export type { GradeLevelAppropriatenessResult } from './schemas/text-complexity/
 
 export { GradeLevelAppropriatenessOutputSchema } from './schemas/text-complexity/ela-reading/grade-level-appropriateness.js';
 export { BackgroundKnowledgeDemandsOutputSchema } from './schemas/text-complexity/ela-reading/background-knowledge-demands.js';
+export { MeaningComplexityOutputSchema } from './schemas/text-complexity/ela-reading/meaning-complexity.js';
 export { MeaningDirectnessOutputSchema } from './schemas/text-complexity/ela-reading/meaning-directness.js';
 export { OrganizationalStructureOutputSchema } from './schemas/text-complexity/ela-reading/organizational-structure.js';
 export { PurposeClarityOutputSchema } from './schemas/text-complexity/ela-reading/purpose-clarity.js';
@@ -134,6 +138,7 @@ export {
   type CriticalThinkingInput,
   type MathStandardsAlignmentInput,
   type MathStandardsAlignmentUuidInput,
+  type MeaningComplexityInput,
   type MeaningDirectnessInput,
   type OrganizationalStructureInput,
   type PurposeClarityInput,
@@ -151,6 +156,8 @@ export {
   evaluateSentenceStructure,
   BackgroundKnowledgeDemandsEvaluator,
   evaluateBackgroundKnowledgeDemands,
+  MeaningComplexityEvaluator,
+  evaluateMeaningComplexity,
   MeaningDirectnessEvaluator,
   evaluateMeaningDirectness,
   GradeLevelAppropriatenessEvaluator,

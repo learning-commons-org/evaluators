@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  evaluateMeaningComplexity,
   evaluateMeaningDirectness,
   evaluateGradeLevelAppropriateness,
   evaluateReferenceKnowledgeDemands,
@@ -135,6 +136,16 @@ describe('functional API wrappers', () => {
       .mock.calls.flatMap((call) => call[0].messages.map((m) => m.content))
       .join('\n');
     expect(prompts).toContain(GRADE_LEVEL);
+  });
+
+  // Grades 4-5 only, so it cannot share the grade-10 table above.
+  it('evaluateMeaningComplexity forwards its inputs and returns a result', async () => {
+    const result = await evaluateMeaningComplexity({ text: TEXT, grade_level: '4' }, CONFIG);
+
+    expect(result.result.complexity_score).toBe('very_complex');
+    const [call] = vi.mocked(mockProvider.generateStructured).mock.calls;
+    expect(call[0].messages[1].content).toContain(TEXT);
+    expect(call[0].messages[1].content).toContain('Grade: 4');
   });
 
   // Grade-free by design: it decides the grade level rather than being told one.
