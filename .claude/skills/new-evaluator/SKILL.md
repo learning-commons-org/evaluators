@@ -287,7 +287,7 @@ the review. Then, for each PR (the two can run in parallel):
    a review by `copilot-pull-request-reviewer[bot]` whose body ends with
    `Review effort: Balanced`. Poll
    `gh api repos/{owner}/{repo}/pulls/<number>/reviews` every couple of minutes
-   for a review submitted after your request. Give up after ~30 minutes and say so.
+   for a review submitted after your request. Give up after 20 minutes and say so.
 2. **Read the unresolved threads** Copilot opened:
 
    ```shell
