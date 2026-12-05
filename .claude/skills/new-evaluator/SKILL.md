@@ -246,7 +246,76 @@ uneven, so check it directly:
      - No event carries the evaluated text.
    - Delete the throwaway tests, and confirm `git status` is clean before
      committing.
-3. **Act on what you find.** A difference this change causes is a defect in this
+3. **Live delivery to the collector (required).** The captures above never leave
+   the process, and the live suites in Step 5 run with telemetry off. So run one
+   real evaluation per SDK with telemetry **on** (the default), and confirm the
+   production collector accepted an event naming the new evaluator. Both SDKs
+   send fire-and-forget and swallow delivery errors, so wrap the HTTP call to see
+   the response. The wrapper passes the request through unchanged and records the
+   collector's reply. Use throwaway scripts kept outside the repo, with keys
+   exported from `evals/.env` and
+   `NO_PROXY=api.learningcommons.org no_proxy=api.learningcommons.org` (the
+   collector shares the Knowledge Graph's host, so a local re-signing proxy
+   breaks it too).
+   - Python (run from `sdks/python/` with `PYTHONPATH=src`, and not with
+     `python -I`, which ignores it):
+
+     ```python
+     import asyncio, json, os, httpx
+     from learning_commons_evaluators import <Name>Evaluator
+     from learning_commons_evaluators.telemetry import client as telemetry_client
+
+     seen, _post = [], httpx.Client.post
+     def post(self, url, *a, **kw):
+         response = _post(self, url, *a, **kw)  # the real request still goes out
+         if "evaluators-telemetry" in str(url):
+             body = json.loads(kw.get("content") or "{}")
+             seen.append((response.status_code, body.get("evaluator_type"), body.get("status")))
+         return response
+     httpx.Client.post = post
+
+     evaluator = <Name>Evaluator(<provider>_api_key=os.environ["<PROVIDER>_API_KEY"])
+     asyncio.run(evaluator.evaluate(**<one fixture's input>))
+     telemetry_client.flush(10)
+     print(telemetry_client.COLLECTOR_ENDPOINT, seen)
+     ```
+
+   - TypeScript, against a fresh `npm run build`. Wrap `fetch` before importing
+     the SDK:
+
+     ```js
+     const seen = [], pending = [], realFetch = globalThis.fetch;
+     globalThis.fetch = (input, init) => {
+       const url = String(input?.url ?? input), p = realFetch(input, init);
+       if (url.includes('evaluators-telemetry')) {
+         const body = JSON.parse(init?.body ?? '{}');
+         pending.push(p.then((r) => seen.push([r.status, body.evaluator_type, body.status])));
+       }
+       return p;
+     };
+     const { <Name>Evaluator } = await import('<repo>/sdks/typescript/dist/index.js');
+     await new <Name>Evaluator({ <provider>ApiKey: process.env.<PROVIDER>_API_KEY }).evaluate(<one fixture's input>);
+     await new Promise((r) => setTimeout(r, 500));
+     await Promise.all(pending);
+     console.log(seen);
+     ```
+
+   - **Pass:** each SDK made exactly one POST to
+     `https://api.learningcommons.org/evaluators-telemetry/v1/events`, the
+     collector answered 2xx (it returns 204 only after validating the event and
+     forwarding it to Segment), and the body carried the canonical id as
+     `evaluator_type` with `status: "success"`. Before trusting the result,
+     check the printed endpoint is that committed URL: a stray local edit
+     pointing it elsewhere, such as a port-forwarded dev collector, would pass
+     while proving nothing.
+   - **Fail:** no POST at all, a non-2xx reply (report the status), or the wrong
+     `evaluator_type`. A missing key or an unreachable collector means the check
+     was **not run**, and you should say so, not that it passed.
+   - This is one real event per SDK in production analytics, which is the point
+     of the check. Don't loop it. A 2xx doesn't prove every field survived,
+     because the collector silently strips keys it doesn't know. The field-level
+     diff in item 2 covers that.
+4. **Act on what you find.** A difference this change causes is a defect in this
    change. Fix the side that departs from the TypeScript events, which are the
    oracle's reference. A difference that predates the change is an existing
    parity issue: call it out as in Step 3. Add a case to the oracle only when the
@@ -280,7 +349,9 @@ If the evaluator depends on the Knowledge Graph, also set
 `NO_PROXY=api.learningcommons.org` (a local system proxy re-signs KG TLS and
 breaks the calls). Run the live tests on **both** sides and report the actual
 results — a skipped suite is not a pass; if a key is missing from `evals/.env`,
-say so rather than skipping silently. Read a failure before acting on it:
+say so rather than skipping silently. These suites run with telemetry off, so
+they don't cover delivery to the collector; Step 4.3 does. Read a failure
+before acting on it:
 `Test timed out in …ms` means the budget was too small for the model (re-run
 that case with a longer timeout), not that the evaluator gave the wrong
 verdict.
