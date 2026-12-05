@@ -270,14 +270,14 @@ uneven, so check it directly:
          response = _post(self, url, *a, **kw)  # the real request still goes out
          if "evaluators-telemetry" in str(url):
              body = json.loads(kw.get("content") or "{}")
-             seen.append((response.status_code, body.get("evaluator_type"), body.get("status")))
+             seen.append({"status": response.status_code, "payload": body})
          return response
      httpx.Client.post = post
 
      evaluator = <Name>Evaluator(<provider>_api_key=os.environ["<PROVIDER>_API_KEY"])
      asyncio.run(evaluator.evaluate(**<one fixture's input>))
      telemetry_client.flush(10)
-     print(telemetry_client.COLLECTOR_ENDPOINT, seen)
+     print(telemetry_client.COLLECTOR_ENDPOINT, json.dumps(seen, indent=2))
      ```
 
    - TypeScript, against a fresh `npm run build`. Wrap `fetch` before importing
@@ -289,7 +289,7 @@ uneven, so check it directly:
        const url = String(input?.url ?? input), p = realFetch(input, init);
        if (url.includes('evaluators-telemetry')) {
          const body = JSON.parse(init?.body ?? '{}');
-         pending.push(p.then((r) => seen.push([r.status, body.evaluator_type, body.status])));
+         pending.push(p.then((r) => seen.push({ status: r.status, payload: body })));
        }
        return p;
      };
@@ -297,7 +297,7 @@ uneven, so check it directly:
      await new <Name>Evaluator({ <provider>ApiKey: process.env.<PROVIDER>_API_KEY }).evaluate(<one fixture's input>);
      await new Promise((r) => setTimeout(r, 500));
      await Promise.all(pending);
-     console.log(seen);
+     console.log(JSON.stringify(seen, null, 2));
      ```
 
    - **Pass:** each SDK made exactly one POST to
@@ -311,6 +311,20 @@ uneven, so check it directly:
    - **Fail:** no POST at all, a non-2xx reply (report the status), or the wrong
      `evaluator_type`. A missing key or an unreachable collector means the check
      was **not run**, and you should say so, not that it passed.
+   - **Comment the payload on each SDK's PR.** Once the check passes, post on
+     the Python PR what the Python run sent, and on the TS PR what the TS run
+     sent. Include:
+     - the collector URL and the HTTP status it returned;
+     - the commit SHA the run used and when it ran;
+     - the request body, verbatim, as a `json` code block.
+
+     Post the body only, **never the request headers**: `X-Client-ID`
+     identifies the machine and `X-API-Key` is a credential. Before posting,
+     confirm the body has no input text in it. It never should, so if it does,
+     don't post: stop and report it as a privacy defect. Follow any
+     comment-attribution rules the user or repo has. If a later commit changes
+     what the event carries, re-run the check and post a new comment rather
+     than editing the old one.
    - This is one real event per SDK in production analytics, which is the point
      of the check. Don't loop it. A 2xx doesn't prove every field survived,
      because the collector silently strips keys it doesn't know. The field-level
