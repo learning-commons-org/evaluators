@@ -58,6 +58,7 @@ from learning_commons_evaluators.evaluators import (
     LearningComponentResult,
     MathStandardsAlignmentEvaluator,
     MathStandardsAlignmentResult,
+    MeaningComplexityEvaluator,
     MeaningDirectnessEvaluator,
     MultiStepEvaluator,
     OrganizationalStructureEvaluator,
@@ -156,6 +157,10 @@ from learning_commons_evaluators.schemas.text_complexity.ela_reading.grade_level
     GradeLevelAppropriatenessInput,
     GradeLevelAppropriatenessOutput,
 )
+from learning_commons_evaluators.schemas.text_complexity.ela_reading.meaning_complexity import (
+    MeaningComplexityInput,
+    MeaningComplexityOutput,
+)
 from learning_commons_evaluators.schemas.text_complexity.ela_reading.meaning_directness import (
     MeaningDirectnessInput,
     MeaningDirectnessOutput,
@@ -230,6 +235,9 @@ __all__ = [
     "Logger",
     "MathStandardsAlignmentEvaluator",
     "MathStandardsAlignmentResult",
+    "MeaningComplexityEvaluator",
+    "MeaningComplexityInput",
+    "MeaningComplexityOutput",
     "MeaningDirectnessEvaluator",
     "MeaningDirectnessInput",
     "MeaningDirectnessOutput",

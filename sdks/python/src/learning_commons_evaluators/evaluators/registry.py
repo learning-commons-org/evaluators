@@ -44,6 +44,9 @@ from learning_commons_evaluators.evaluators.text_complexity.ela_reading.backgrou
 from learning_commons_evaluators.evaluators.text_complexity.ela_reading.grade_level_appropriateness import (
     GradeLevelAppropriatenessEvaluator,
 )
+from learning_commons_evaluators.evaluators.text_complexity.ela_reading.meaning_complexity import (
+    MeaningComplexityEvaluator,
+)
 from learning_commons_evaluators.evaluators.text_complexity.ela_reading.meaning_directness import (
     MeaningDirectnessEvaluator,
 )
@@ -80,6 +83,7 @@ EVALUATORS: tuple[type[BaseEvaluator], ...] = (
     GraphicsAccuracyEvaluator,
     BackgroundKnowledgeDemandsEvaluator,
     GradeLevelAppropriatenessEvaluator,
+    MeaningComplexityEvaluator,
     MeaningDirectnessEvaluator,
     OrganizationalStructureEvaluator,
     PurposeClarityEvaluator,
