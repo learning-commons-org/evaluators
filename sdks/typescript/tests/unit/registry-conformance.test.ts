@@ -359,6 +359,7 @@ const INVOKE: Record<string, (E: EvaluatorClass, text: string) => Promise<unknow
     construct(E).evaluate({ text, grade_level: '5', image_paths: [FIXTURE_IMAGE] }),
   [GLA_ID]: (E, text) => construct(E).evaluate({ text }),
   [BKD_ID]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
+  [MeaningComplexityEvaluator.metadata.id]: (E, text) => construct(E).evaluate({ text, grade_level: '4' }),
   [MD_ID]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
   [OrganizationalStructureEvaluator.metadata.id]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
   [PurposeClarityEvaluator.metadata.id]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
@@ -411,6 +412,17 @@ function construct(E: EvaluatorClass): any {
 }
 
 const invocableCases = cases.filter(({ E }) => INVOKE[E.metadata.id]);
+
+describe('the INVOKE map', () => {
+  it('covers every evaluator except Math Standards Alignment', () => {
+    // An evaluator missing from INVOKE silently drops out of every runtime contract
+    // check below (preprocessing, temperature, requested and returned fields), so
+    // fail here instead. Math Standards Alignment takes items and a jurisdiction
+    // rather than one text, and is covered by its own suites.
+    const missing = cases.filter(({ E }) => !INVOKE[E.metadata.id] && E.metadata.id !== MATH_ID);
+    expect(missing.map(({ name }) => name)).toEqual([]);
+  });
+});
 const singleStepCases = invocableCases.filter(({ E }) => !MULTI_STEP.has(E.metadata.id));
 
 describe('every evaluator has a contract at the derived path', () => {
