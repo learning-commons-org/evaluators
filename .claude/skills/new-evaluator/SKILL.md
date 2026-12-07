@@ -380,28 +380,76 @@ one exists.
 
 ```python
 # Python (from sdks/python/, with evals/.env exported)
-import json
+import json, os
 from learning_commons_evaluators import <Name>Evaluator
 
 fixtures = json.load(open("<contract dir>/fixtures.json"))
 fixture = next(f for f in fixtures if f["id"] == "<fixture id>")
-result = <Name>Evaluator().evaluate_sync(**fixture["input"])
+# Credentials are never read from the environment implicitly: pass each key the
+# contract's provider needs. Telemetry off: Step 4.3 already sent the live event.
+evaluator = <Name>Evaluator(google_api_key=os.environ["GOOGLE_API_KEY"], telemetry=False)
+result = evaluator.evaluate_sync(**fixture["input"])
 print(result.model_dump_json(indent=2))
 ```
 
 ```ts
-// TypeScript (from sdks/typescript/, with evals/.env exported; run with npx tsx)
-import { <Name>Evaluator } from './src/index.js';
+// TypeScript (from sdks/typescript/, after `npm run build`, with evals/.env
+// exported; run with npx tsx). Import from dist/: src/ loads prompt .txt files
+// through the bundler, so plain tsx can't run it.
+import { <Name>Evaluator } from './dist/index.js';
 
 import fixtures from '<contract dir>/fixtures.json' with { type: 'json' };
 
 const fixture = fixtures.find((f) => f.id === '<fixture id>')!; // the same case
-const result = await new <Name>Evaluator({ /* provider keys from env */ }).evaluate(fixture.input);
+const evaluator = new <Name>Evaluator({ googleApiKey: process.env.GOOGLE_API_KEY!, telemetry: false });
+const result = await evaluator.evaluate(fixture.input);
 console.log(JSON.stringify(result, null, 2));
 ```
 
 Match the evaluator's real constructor options, since the sketches above are
-only an outline. Then post one comment per PR that includes:
+only an outline. Save both outputs to files: the QA below works from them.
+
+**QA the output before posting it.** A label that matches doesn't prove the
+output is right. Check each output, and compare the two, with a script rather
+than by eye where you can:
+
+1. **Schema.** Validate `result` against the contract's `output_schema.json`
+   with a JSON Schema validator. Zero errors is the only pass. Also confirm
+   `evaluator` is the canonical id and `metadata.model` is the contract's
+   `provider:model`.
+2. **Label.** Compare it with the fixture's expected label and apply the
+   contract's tolerance (`fixtures.tolerance` in `config.json`, including any
+   labels it excludes from adjacency).
+3. **Prompt rules.** Re-read the prompt for rules that tie output fields to the
+   label, such as "`adjustment_and_scaffolding` is `[]` at
+   `slightly_complex`", or a required number of items. Check the output follows
+   each one.
+4. **Grounding.** Pull every quoted phrase out of the string values (walk the
+   parsed JSON, don't regex the serialized text) and check each one appears
+   verbatim in the input. Normalize curly quotes and whitespace first. A quote
+   that isn't in the input is a hallucination and a finding. Spot-check that
+   the facts the output names are in the input too.
+5. **Reasoning against the rubric.** Read the reasoning against the prompt's
+   decision rules for the chosen level and the neighbouring ones. Flag it if
+   the output's own descriptions match a profile the rubric assigns to a
+   different level, even when the label is right. That points to an ambiguous
+   rubric, and it goes to the prompt owners, not into an SDK fix.
+6. **Contract coverage.** Check every enum value in `output_schema.json` is
+   explained in the prompt, and every preprocessing value bound into the prompt
+   (such as `{fk_score}`) comes with an instruction for how to use it. A label
+   that appears only in the schema, or a feature with no instruction, is a
+   contract question to raise, not something to fix here.
+7. **Cross-SDK comparison.** The label and the result's shape should match. The
+   reasoning text can differ, because the model isn't deterministic. For any
+   metadata gap, find the cause in the code before naming one. A difference
+   from an input feature (recompute it in both SDKs' libraries) or from token
+   accounting (which provider fields each SDK sums, such as whether thinking
+   tokens count as output) is an existing parity issue to call out as in
+   Step 3. Don't guess: if you can't pin the cause, say it's unexplained.
+
+Report the QA results to the user. A schema failure, a hallucinated quote, or
+a broken prompt rule is a defect: fix it if this change caused it, and otherwise
+report it, before posting. Then post one comment per PR that includes:
 
 - the fixture's id and its expected label, linking `fixtures.json` instead of
   pasting the input text (passages can be long or licensed);
@@ -409,14 +457,18 @@ only an outline. Then post one comment per PR that includes:
 - the full returned envelope, verbatim, as a `json` code block: `evaluator`,
   `result` (the model's output exactly as `output_schema.json` declares it), and
   `metadata` (model, latency, token usage). Don't trim fields: the point is to
-  show the real shape.
+  show the real shape;
+- a short QA summary: schema result, quotes verified (for example "11/11
+  verbatim"), prompt rules checked, and any cross-SDK differences with their
+  causes.
 
 Say whether the label matched the fixture's expected label. A miss inside the
 contract's tolerance is fine, but say so. Never include API keys or request
 headers. Follow any comment-attribution rules the user or repo has. The model
 isn't deterministic, so a different label on a re-run isn't a regression. If a
 later commit changes the output shape, post a new comment rather than editing
-the old one.
+the old one. After posting, read the comment back and check it says what you
+meant to post. A failed edit to the body file can silently drop content.
 
 ## Step 6 — Repo harness and PRs
 
