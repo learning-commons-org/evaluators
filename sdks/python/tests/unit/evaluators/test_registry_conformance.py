@@ -37,7 +37,7 @@ from learning_commons_evaluators.evaluators.single_step import SingleStepEvaluat
 from learning_commons_evaluators.schemas.academic_standards_alignment.mathematics.math_standards_alignment import (
     MathStandardsAlignmentOutput,
 )
-from tests.unit.conftest import ProviderFactory, resolve_attached_paths
+from tests.unit.conftest import ProviderFactory, registry_configs, resolve_attached_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 EVALS_ROOT = REPO_ROOT / "evals"
@@ -55,7 +55,7 @@ EXPORTED: list[type[BaseEvaluator]] = sorted(
     key=lambda e: e.metadata.id,
 )
 
-CONTRACT_DIRS = sorted(p.parent for p in EVALS_ROOT.glob("*/*/*/config.json"))
+CONTRACT_DIRS = sorted(p.parent for p in registry_configs(EVALS_ROOT))
 
 
 def steps_run_by(evaluator: type[BaseEvaluator], inputs: Mapping[str, object]) -> list[Step]:

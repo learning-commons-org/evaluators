@@ -468,19 +468,19 @@ describe('discovery', () => {
 
   it('finds every contract in the repo, and only contracts', () => {
     // Compared against an independent walk rather than a count: the wrong set of paths
-    // with the right length would otherwise pass. A contract is
-    // evals/<domain>/<modality>/<evaluator>/config.json, the layout the Python generator
-    // globs for too, so a config.json at any other depth fails this.
-    const subdirs = (dir: string) =>
+    // with the right length would otherwise pass. A contract is any directory under evals/
+    // holding a config.json: evals/<family>/<subject>/<evaluator>/, or
+    // evals/<family>/<evaluator>/ for one spanning subjects. Directories starting with `_`
+    // (shared schemas) or `.` hold none, the rule the Python generator bundles by too.
+    const contractsUnder = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => join(dir, entry.name));
-    const expected = subdirs(join(REPO_ROOT, 'evals'))
-      .flatMap(subdirs)
-      .flatMap(subdirs)
-      .map((dir) => join(dir, 'config.json'))
-      .filter((path) => existsSync(path))
-      .sort();
+        .filter((entry) => entry.isDirectory() && !/^[_.]/.test(entry.name))
+        .flatMap((entry) => {
+          const child = join(dir, entry.name);
+          const config = join(child, 'config.json');
+          return [...(existsSync(config) ? [config] : []), ...contractsUnder(child)];
+        });
+    const expected = contractsUnder(join(REPO_ROOT, 'evals')).sort();
 
     expect(discoverContracts()).toEqual(expected);
   });

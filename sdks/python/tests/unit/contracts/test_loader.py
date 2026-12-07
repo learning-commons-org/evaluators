@@ -17,6 +17,7 @@ from learning_commons_evaluators.contracts import (
     load_contract,
 )
 from learning_commons_evaluators.providers import Provider
+from tests.unit.conftest import registry_configs
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 EVALS_ROOT = REPO_ROOT / "evals"
@@ -38,7 +39,7 @@ SENTENCE_STRUCTURE = "text_complexity.ela_reading.sentence_structure"
 def registry_ids() -> list[str]:
     return sorted(
         json.loads(path.read_text(encoding="utf-8"))["evaluator"]["id"]
-        for path in EVALS_ROOT.glob("*/*/*/config.json")
+        for path in registry_configs(EVALS_ROOT)
     )
 
 
@@ -56,7 +57,7 @@ class TestBundleMatchesTheRegistry:
         segments = contract.evaluator.id.split(".")
         source = next(
             p
-            for p in EVALS_ROOT.glob("*/*/*/config.json")
+            for p in registry_configs(EVALS_ROOT)
             if json.loads(p.read_text(encoding="utf-8"))["evaluator"]["id"] == contract.evaluator.id
         )
         bundled = contract_path(contract.evaluator.id) / "config.json"
@@ -90,7 +91,8 @@ class TestBundleMatchesTheRegistry:
 
 class TestContractShape:
     def test_identity_fields(self, contract: Contract) -> None:
-        assert contract.evaluator.id.count(".") == 2
+        # <family>.<subject>.<evaluator>, or <family>.<evaluator> when it spans subjects.
+        assert contract.evaluator.id.count(".") in (1, 2)
         assert re.fullmatch(r"[0-9a-fA-F-]{36}", contract.evaluator.stable_id)
         assert contract.evaluator.name.endswith("Evaluator")
         assert contract.evaluator.supported_grades

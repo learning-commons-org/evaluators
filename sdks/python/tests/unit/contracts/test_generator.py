@@ -457,8 +457,30 @@ class TestEmitter:
 class TestBundling:
     def test_discovers_every_bundled_contract(self) -> None:
         paths = generator.discover_contracts()
-        assert len(paths) == len(list(generator._BUNDLE_ROOT.glob("*/*/*/config.json")))
+        assert len(paths) == len(list(generator._BUNDLE_ROOT.rglob("config.json")))
         assert paths == sorted(paths)
+
+    def test_discovers_a_contract_with_no_subject_directory(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # A multi-subject evaluator sits at <family>/<evaluator>/; shared and editor
+        # directories hold no contracts even when a config.json lands in one.
+        evals_root, bundle_root = tmp_path / "evals", tmp_path / "bundle"
+        schemas = {
+            "input_schema": {"type": "object", "properties": {}},
+            "output_schema": {"type": "object", "properties": {}},
+        }
+        two_level = _write_contract(evals_root / "a" / "c", evaluator_id="a.c", **schemas)
+        three_level = _write_contract(evals_root / "a" / "b" / "c", evaluator_id="a.b.c", **schemas)
+        _write_contract(evals_root / "_shared" / "x", evaluator_id="_shared.x", **schemas)
+        _write_contract(evals_root / "a" / ".ipynb_checkpoints", evaluator_id="a.y", **schemas)
+        assert generator.registry_configs(evals_root) == sorted([two_level, three_level])
+
+        monkeypatch.setattr(generator, "_BUNDLE_ROOT", bundle_root)
+        for segments in (("a", "c"), ("a", "b", "c")):
+            bundle_root.joinpath(*segments).mkdir(parents=True)
+            bundle_root.joinpath(*segments, "config.json").write_text("{}")
+        assert generator.discover_contracts(evals_root) == sorted([two_level, three_level])
 
     def test_a_renamed_contract_stays_bundled(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
