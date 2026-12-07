@@ -449,7 +449,26 @@ than by eye where you can:
 
 Report the QA results to the user. A schema failure, a hallucinated quote, or
 a broken prompt rule is a defect: fix it if this change caused it, and otherwise
-report it, before posting. Then post one comment per PR that includes:
+report it, before posting.
+
+**Trace each finding to the PR that introduced it.** For any finding this
+change didn't cause, find where it came from before calling it "existing":
+
+1. **Pin the line.** Name the file and line responsible: a prompt rule in
+   `system.txt`, an enum in `output_schema.json`, a provider adapter, a
+   preprocessing library call.
+2. **Walk the stack first.** If this work is stacked, check each PR below it,
+   nearest first: `gh pr view <n> --json baseRefName,headRefName` gives the
+   chain, and `gh pr diff <n>` shows whether a PR added or changed that line.
+   The contract PR is the usual source of prompt and schema findings.
+3. **Then look at history.** If no open PR in the stack touched it, run
+   `git log -L <start>,<end>:<file>` or `git blame` on the base branch to
+   find the commit, then `gh pr list --search <sha> --state merged` for the
+   merged PR.
+
+Record the finding against that PR, with the line and a link. Re-running the
+evaluator to confirm a finding is fine. Don't change another PR's code to fix
+it. Then post one comment per PR that includes:
 
 - the fixture's id and its expected label, linking `fixtures.json` instead of
   pasting the input text (passages can be long or licensed);
@@ -561,6 +580,31 @@ the review. Then, for each PR (the two can run in parallel):
 
 Summarise each PR's review rounds for the user: comments fixed, declined (and
 why), and out of scope.
+
+## Step 8 — Offer review comments on the PRs that caused QA findings
+
+When everything else is done, list the QA findings from Step 5 that trace to
+another PR, grouped by PR. For each one, give the file and line, what's wrong,
+and the evidence, such as the output excerpt or the code. Then **offer** to
+leave review comments. Don't post them unasked: they land on someone else's PR.
+
+If the user agrees:
+
+- **Open PR in the stack:** post an inline review comment on the responsible
+  line, with `gh api repos/{owner}/{repo}/pulls/<n>/reviews`, `event:
+  "COMMENT"`, and a `comments[]` entry with `path`, `line` and `side: "RIGHT"`.
+  The line must be in that PR's diff; if it isn't, put the comment in the
+  review body instead and name the file and line. Use `COMMENT`, never
+  `REQUEST_CHANGES`.
+- **Merged PR:** don't comment on it. Offer a ticket or issue instead, linking
+  the PR and the line.
+
+Keep each comment to what's wrong, the evidence, and a suggested fix if there
+is one. Link the example output comment where it helps. Say whether the
+finding blocks this evaluator (for example, a schema it fails) or is only worth
+a look (for example, an ambiguous rubric rule). Follow any comment-attribution
+rules the user or repo has, then read the posted review back to check it
+landed on the right lines.
 
 ## Troubleshooting
 
