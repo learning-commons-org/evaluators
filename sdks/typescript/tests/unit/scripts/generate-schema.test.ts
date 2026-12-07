@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -483,6 +483,26 @@ describe('discovery', () => {
     const expected = contractsUnder(join(REPO_ROOT, 'evals')).sort();
 
     expect(discoverContracts()).toEqual(expected);
+  });
+
+  it('finds contracts with or without a subject directory, and skips _ and . directories', () => {
+    // A multi-subject evaluator sits at <family>/<evaluator>/. Shared and checkpoint
+    // directories hold no contracts even when a config.json lands in one, and only a file
+    // named exactly config.json is a contract.
+    const root = mkdtempSync(join(tmpdir(), 'discover-contracts-'));
+    const write = (...segments: string[]) => {
+      const path = join(root, ...segments);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, '{}');
+      return path;
+    };
+    const twoLevel = write('family', 'evaluator', 'config.json');
+    const threeLevel = write('family', 'subject', 'evaluator', 'config.json');
+    write('_shared', 'x', 'config.json');
+    write('family', '.ipynb_checkpoints', 'config.json');
+    write('family', 'other', 'my-config.json');
+
+    expect(discoverContracts(root)).toEqual([twoLevel, threeLevel].sort());
   });
 
   it('selects exactly the modules carrying the generated marker', () => {

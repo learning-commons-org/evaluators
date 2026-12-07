@@ -284,14 +284,21 @@ export function generateSchemaFile(configPath: string): GeneratedSchema {
 }
 
 /**
- * Every evaluator contract in the repo. Sorted so console output and the order files are
- * written stay stable across platforms, whatever order the directory walk returns.
+ * Every evaluator contract under `evalsRoot`: each `config.json` at any depth, so both
+ * `<family>/<subject>/<evaluator>/` and `<family>/<evaluator>/` (an evaluator spanning
+ * subjects) are found. Directories starting with `_` (shared schemas) or `.` (editor and
+ * notebook checkpoints) hold no contracts — the rule the Python generator bundles by too.
+ * Sorted so console output and the order files are written stay stable across platforms,
+ * whatever order the directory walk returns.
  */
-export function discoverContracts(): string[] {
-  return readdirSync(EVALS_ROOT, { recursive: true, encoding: 'utf-8' })
-    .filter((entry) => entry.endsWith('config.json'))
-    .map((entry) => join(EVALS_ROOT, entry))
-    .sort();
+export function discoverContracts(evalsRoot: string = EVALS_ROOT): string[] {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return /^[_.]/.test(entry.name) ? [] : walk(path);
+      return entry.name === 'config.json' ? [path] : [];
+    });
+  return walk(evalsRoot).sort();
 }
 
 /**
