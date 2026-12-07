@@ -370,6 +370,54 @@ before acting on it:
 that case with a longer timeout), not that the evaluator gave the wrong
 verdict.
 
+**Comment an example output on each SDK's PR.** Reviewers should see what a
+caller actually gets back, not just a pass count. Once the live tests pass, run
+one fixture through each SDK's **public API**, not through the test harness or
+the raw prompt. Import the evaluator from the package root, construct it, and
+call `evaluate`. Use the **same fixture on both sides**, so the two comments
+can be compared. Pick one whose expected label isn't the most common one, if
+one exists.
+
+```python
+# Python (from sdks/python/, with evals/.env exported)
+import json
+from learning_commons_evaluators import <Name>Evaluator
+
+fixtures = json.load(open("<contract dir>/fixtures.json"))
+fixture = next(f for f in fixtures if f["id"] == "<fixture id>")
+result = <Name>Evaluator().evaluate_sync(**fixture["input"])
+print(result.model_dump_json(indent=2))
+```
+
+```ts
+// TypeScript (from sdks/typescript/, with evals/.env exported; run with npx tsx)
+import { <Name>Evaluator } from './src/index.js';
+
+import fixtures from '<contract dir>/fixtures.json' with { type: 'json' };
+
+const fixture = fixtures.find((f) => f.id === '<fixture id>')!; // the same case
+const result = await new <Name>Evaluator({ /* provider keys from env */ }).evaluate(fixture.input);
+console.log(JSON.stringify(result, null, 2));
+```
+
+Match the evaluator's real constructor options, since the sketches above are
+only an outline. Then post one comment per PR that includes:
+
+- the fixture's id and its expected label, linking `fixtures.json` instead of
+  pasting the input text (passages can be long or licensed);
+- the commit SHA the run used, and when it ran;
+- the full returned envelope, verbatim, as a `json` code block: `evaluator`,
+  `result` (the model's output exactly as `output_schema.json` declares it), and
+  `metadata` (model, latency, token usage). Don't trim fields: the point is to
+  show the real shape.
+
+Say whether the label matched the fixture's expected label. A miss inside the
+contract's tolerance is fine, but say so. Never include API keys or request
+headers. Follow any comment-attribution rules the user or repo has. The model
+isn't deterministic, so a different label on a re-run isn't a regression. If a
+later commit changes the output shape, post a new comment rather than editing
+the old one.
+
 ## Step 6 — Repo harness and PRs
 
 - Run `python3 scripts/check.py --fix` from the repo root before committing
