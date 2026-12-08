@@ -1,4 +1,4 @@
-# Teacher Usability
+# Classroom Readiness
 
 Rates an AI-generated classroom resource (PDF, with answer key) on the Classroom Readiness rubric dimensions.
 

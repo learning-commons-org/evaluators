@@ -1,9 +1,9 @@
 {
   "$schema": "../../../_schemas/config.schema.json",
   "evaluator": {
-    "id": "instructional_materials.multisubject.teacher_usability",
+    "id": "instructional_materials.multisubject.classroom_readiness",
     "stable_id": "d0e9fedd-cc67-4159-b900-240f3c10f687",
-    "name": "Teacher Usability Evaluator",
+    "name": "Classroom Readiness Evaluator",
     "description": "Rates an AI-generated classroom resource on the Classroom Readiness rubric dimensions. Subject (math, ela, science) is an input and selects the dimensions applied.",
     "supported_subjects": [
       "math",
@@ -16,7 +16,7 @@
   },
   "steps": [
     {
-      "id": "evaluate_teacher_usability",
+      "id": "evaluate_classroom_readiness",
       "type": "llm",
       "description": "Single-call LLM step that rates every dimension for the subject.",
       "prompt": {
