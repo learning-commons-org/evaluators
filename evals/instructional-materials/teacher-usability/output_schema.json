@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "output_schema.json",
+  "title": "EvaluatorOutput",
+  "description": "Per-dimension ratings for the Teacher Usability evaluator.",
+  "type": "object",
+  "required": [
+    "dimension_ratings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "dimension_ratings": {
+      "type": "array",
+      "description": "One rating per dimension of the matching subject section, in rubric order.",
+      "items": {
+        "$ref": "#/$defs/DimensionRating"
+      }
+    }
+  },
+  "$defs": {
+    "DimensionRating": {
+      "type": "object",
+      "required": [
+        "dimension",
+        "essential",
+        "explanation",
+        "label",
+        "score"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "description": "Exact dimension name from the rubric."
+        },
+        "essential": {
+          "type": "boolean"
+        },
+        "explanation": {
+          "type": "string",
+          "description": "1-3 sentences naming the item or passage relied on and the deciding rule."
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL",
+            "N/A"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            1,
+            0,
+            null
+          ],
+          "description": "1 for PASS, 0 for FAIL, null for N/A."
+        }
+      }
+    }
+  }
+}
