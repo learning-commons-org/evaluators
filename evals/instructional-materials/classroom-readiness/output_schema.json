@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "output_schema.json",
   "title": "EvaluatorOutput",
-  "description": "Per-dimension ratings for the Teacher Usability evaluator.",
+  "description": "Per-dimension ratings for the Classroom Readiness evaluator.",
   "type": "object",
   "required": [
     "dimension_ratings"

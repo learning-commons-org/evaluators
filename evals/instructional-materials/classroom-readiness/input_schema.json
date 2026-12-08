@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "input_schema.json",
   "title": "EvaluatorInput",
-  "description": "Runtime inputs for the Teacher Usability evaluator.",
+  "description": "Runtime inputs for the Classroom Readiness evaluator.",
   "type": "object",
   "required": [
     "resource_pdf",
