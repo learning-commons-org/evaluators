@@ -51,7 +51,7 @@
           {
             "role": "system",
             "source_path": "system.txt",
-            "sha256": "f90540aec4eb75ec477bc6d56beabe9800a26d1a1310cf42bd50ebc7983aa306"
+            "sha256": "7c93dc63c5b4cbee7b37e42e37311da61601b3985749a159b06d33ca06781f22"
           },
           {
             "role": "user",
