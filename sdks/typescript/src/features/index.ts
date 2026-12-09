@@ -14,3 +14,4 @@ export {
 } from './preprocessing.js';
 
 export { loadImage, inspectImage, type ImageBounds } from './image-source.js';
+export { loadPdf, inspectPdf, type PdfBounds } from './pdf-source.js';

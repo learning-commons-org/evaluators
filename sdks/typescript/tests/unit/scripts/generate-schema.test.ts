@@ -276,6 +276,49 @@ describe('renderInputDeclarations', () => {
     expect(code).toContain('"figure_labels"?: string | null;');
   });
 
+  it('types a root oneOf as a union with one member per alternative', () => {
+    const code = renderInputDeclarations(
+      {
+        type: 'object',
+        required: ['subject'],
+        oneOf: [{ required: ['resource_pdf_paths'] }, { required: ['image_paths'] }],
+        properties: {
+          subject: { type: 'string', enum: ['math', 'ela'] },
+          resource_pdf_paths: { type: 'array', items: { type: 'string' }, description: 'One PDF.' },
+          image_paths: { type: 'array', items: { type: 'string' } },
+        },
+      },
+      'Example',
+    );
+
+    expect(code).toBe(
+      [
+        'export type ExampleInput = {',
+        '  "subject": "math" | "ela";',
+        '} & (',
+        '  | {',
+        '  /** One PDF. */',
+        '  "resource_pdf_paths": string[];',
+        '  "image_paths"?: null;',
+        '}',
+        '  | {',
+        '  "resource_pdf_paths"?: null;',
+        '  "image_paths": string[];',
+        '}',
+        ');',
+      ].join('\n'),
+    );
+  });
+
+  it('throws on a oneOf alternative that does not name exactly one property', () => {
+    expect(() =>
+      renderInputDeclarations(
+        { properties: { a: { type: 'string' }, b: { type: 'string' } }, oneOf: [{ required: ['a', 'b'] }, { required: ['b'] }] },
+        'Example',
+      ),
+    ).toThrow('must be { "required": [<one property>] }');
+  });
+
   it.each(['ExampleInput', 'ExampleResult'])('throws when a $defs key collides with %s', (name) => {
     expect(() =>
       renderInputDeclarations(

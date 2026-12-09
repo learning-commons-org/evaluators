@@ -1,6 +1,7 @@
 import { ZodObject, type ZodType } from 'zod';
-import type { AttachmentPosition, ImageAttachment, ImageMediaType, LLMProvider } from '../providers/index.js';
+import type { Attachment, AttachmentPosition, ImageMediaType, LLMProvider, PdfMediaType } from '../providers/index.js';
 import { loadImage, type ImageBounds } from '../features/image-source.js';
+import { loadPdf, type PdfBounds } from '../features/pdf-source.js';
 import type { EvaluationResult } from '../schemas/index.js';
 import type { StageDetail } from '../telemetry/index.js';
 import { ConfigurationError, EvaluatorError, wrapProviderError } from '../errors.js';
@@ -81,52 +82,83 @@ const SUPPORTED_FORMATS: Record<ImageMediaType, true> = { 'image/png': true, 'im
 /** Keyed by the union for the same reason. */
 const SUPPORTED_POSITIONS: Record<AttachmentPosition, true> = { before_text: true, after_text: true };
 
+/** What each attachment kind needs on its input's items: the block's name, formats and bounds. */
+const KINDS = {
+  image: {
+    block: 'x-image',
+    formats: SUPPORTED_FORMATS as Record<string, true>,
+    pairs: [['min_bytes', 'max_bytes'], ['min_edge', 'max_edge']],
+  },
+  pdf: {
+    block: 'x-pdf',
+    formats: { 'application/pdf': true } satisfies Record<PdfMediaType, true> as Record<string, true>,
+    pairs: [['min_bytes', 'max_bytes'], ['min_pages', 'max_pages']],
+  },
+} as const;
+
+/** An attached input as the contract declares it, with the bounds its kind's block gives. */
+export type DeclaredAttachment = { input: string; position: AttachmentPosition } & (
+  | { kind: 'image'; bounds: ImageBounds }
+  | { kind: 'pdf'; bounds: PdfBounds }
+);
+
 /**
- * The step's attached inputs, each paired with the `x-image` bounds on its items.
+ * The step's attached inputs, each paired with the bounds its kind declares on its items:
+ * `x-image` for an image, `x-pdf` for a PDF.
  *
  * Read from the contract, and refused at module load if a declaration cannot be honoured:
  * an attached input without complete bounds, or of a kind this SDK cannot send, would
  * otherwise reach the model unchecked or not at all. A missing or misspelled bound would
  * compare against `undefined` and silently pass, so every field is checked here.
+ *
+ * An attached input is `required`, or one alternative of the input schema's root `oneOf`,
+ * which `validateInputs` holds to exactly one present: a PDF or images, say. Anything else
+ * optional would let a request through with no file at all.
  */
 export function attachmentsOf(
   step: SingleStepContract['steps'][number],
   inputSchema: DeclaredInputSchema,
   evaluatorName: string,
-): Array<{ input: string; position: AttachmentPosition; bounds: ImageBounds }> {
+): DeclaredAttachment[] {
   return (step.attachments ?? []).map(({ input, kind, position }) => {
     // Annotated on the binding, not the arrow, so a call narrows like a `throw`.
     const refuse: (why: string) => never = (why) => {
       throw new Error(`${evaluatorName} config.json attaches "${input}": ${why}`);
     };
-    if (kind !== 'image') refuse(`kind "${kind}" is not supported; this SDK sends only images.`);
+    if (!Object.hasOwn(KINDS, kind)) {
+      refuse(`kind "${kind}" is not supported; expected ${Object.keys(KINDS).join(' or ')}.`);
+    }
+    const { block, formats: accepted, pairs } = KINDS[kind as keyof typeof KINDS];
     if (!Object.hasOwn(SUPPORTED_POSITIONS, position)) {
       refuse(`position "${position}" is not supported; expected ${Object.keys(SUPPORTED_POSITIONS).join(' or ')}.`);
     }
     const spec = inputSchema.properties[input];
-    // Optional or non-array, a request could omit the images and be sent without them.
+    // Non-array, or optional outside a `oneOf`, a request could omit the files and be sent without them.
     if (spec?.type !== 'array') refuse('it must be an array input.');
-    if (!(inputSchema.required ?? []).includes(input)) refuse('it must be listed in `required`.');
+    const alternative = (inputSchema.oneOf ?? []).some((alt) => alt.required.length === 1 && alt.required[0] === input);
+    if (!(inputSchema.required ?? []).includes(input) && !alternative) {
+      refuse("it must be listed in `required`, or be an alternative of the input schema's root `oneOf`.");
+    }
     if (typeof spec.minItems !== 'number' || spec.minItems < 1) refuse('it must declare `minItems` of at least 1.');
     if (typeof spec.maxItems !== 'number' || spec.maxItems < spec.minItems) {
       refuse('it must declare `maxItems` of at least `minItems`.');
     }
     if (spec.items?.type !== 'string') refuse('its items must be strings (file paths).');
-    const declared = spec.items['x-image'] as Partial<ImageBounds> | undefined;
-    if (!declared) refuse('its items need an `x-image` block.');
+    const declared = spec.items[block] as Record<string, unknown> | undefined;
+    if (!declared) refuse(`its items need an \`${block}\` block.`);
     const { formats, detect } = declared;
-    if (!Array.isArray(formats) || formats.length === 0 || !formats.every((f) => Object.hasOwn(SUPPORTED_FORMATS, f))) {
-      refuse(`\`x-image.formats\` must be a non-empty list drawn from ${Object.keys(SUPPORTED_FORMATS).join(', ')}.`);
+    if (!Array.isArray(formats) || formats.length === 0 || !formats.every((f) => Object.hasOwn(accepted, f))) {
+      refuse(`\`${block}.formats\` must be a non-empty list drawn from ${Object.keys(accepted).join(', ')}.`);
     }
-    if (detect !== 'signature') refuse('`x-image.detect` must be "signature".');
-    for (const key of ['min_bytes', 'max_bytes', 'min_edge', 'max_edge'] as const) {
-      if (typeof declared[key] !== 'number') refuse(`\`x-image.${key}\` must be a number.`);
+    if (detect !== 'signature') refuse(`\`${block}.detect\` must be "signature".`);
+    for (const [lo, hi] of pairs) {
+      for (const key of [lo, hi]) {
+        if (typeof declared[key] !== 'number') refuse(`\`${block}.${key}\` must be a number.`);
+      }
+      if ((declared[lo] as number) > (declared[hi] as number)) refuse(`\`${block}.${lo}\` exceeds \`${hi}\`.`);
     }
-    // The loop above checked every bound; TypeScript cannot narrow through it.
-    const bounds = declared as ImageBounds;
-    if (bounds.min_bytes > bounds.max_bytes) refuse('`x-image.min_bytes` exceeds `max_bytes`.');
-    if (bounds.min_edge > bounds.max_edge) refuse('`x-image.min_edge` exceeds `max_edge`.');
-    return { input, position: position as AttachmentPosition, bounds };
+    // Every bound was checked above; TypeScript cannot narrow through the loop.
+    return { input, position: position as AttachmentPosition, kind, bounds: declared as unknown } as DeclaredAttachment;
   });
 }
 
@@ -283,6 +315,12 @@ export function defineSingleStepEvaluator<
     Object.keys(STEP.prompt.placeholders),
   );
 
+  // A required attached input is sent with every request; a `oneOf` alternative only when chosen.
+  const attaches = (kind: DeclaredAttachment['kind'], files: string) =>
+    ATTACHMENTS.some((a) => a.kind === kind && (inputSchema.required ?? []).includes(a.input))
+      ? `attaches ${files} to each request`
+      : `can attach ${files} to a request`;
+
   // The contract names every evaluator "<Thing> Evaluator"; logs read as "<Thing>".
   const LABEL = contract.evaluator.name.replace(/ Evaluator$/, '');
 
@@ -311,11 +349,17 @@ export function defineSingleStepEvaluator<
       super(config);
       this.provider = this.createConfiguredProvider(VENDOR, STEP.model.name, this.keyFor(VENDOR, config));
       // Refused here, not at call time: a provider that ignores attachments would otherwise
-      // judge the claim with no image and return a confident verdict about nothing.
-      if (ATTACHMENTS.length > 0 && !this.provider.supportsAttachments) {
+      // judge the claim with no file and return a confident verdict about nothing.
+      if (ATTACHMENTS.some((a) => a.kind === 'image') && !this.provider.supportsAttachments) {
         throw new ConfigurationError(
-          `${LABEL} attaches images to each request, and the configured provider ` +
+          `${LABEL} ${attaches('image', 'images')}, and the configured provider ` +
             `"${this.provider.label}" does not declare support for attachments.`,
+        );
+      }
+      if (ATTACHMENTS.some((a) => a.kind === 'pdf') && !this.provider.supportsPdfAttachments) {
+        throw new ConfigurationError(
+          `${LABEL} ${attaches('pdf', 'PDFs')}, and the configured provider ` +
+            `"${this.provider.label}" does not declare support for PDF attachments.`,
         );
       }
     }
@@ -396,12 +440,19 @@ export function defineSingleStepEvaluator<
         }
 
         // Attached files are read here, in array order, after validation and before any
-        // paid call; the provider places each before or after the text as declared.
-        const attachments: ImageAttachment[] = [];
-        for (const { input: name, position, bounds } of ATTACHMENTS) {
-          const paths = all[name] as string[];
-          for (const [i, path] of paths.entries()) {
-            attachments.push({ ...(await loadImage(`${name}[${i}]`, path, bounds)), position });
+        // paid call; the provider places each before or after the text as declared. An
+        // input absent here is a `oneOf` alternative the caller did not choose.
+        const attachments: Attachment[] = [];
+        for (const attachment of ATTACHMENTS) {
+          const { input: name, position } = attachment;
+          const paths = all[name] as string[] | null | undefined;
+          for (const [i, path] of (paths ?? []).entries()) {
+            const field = `${name}[${i}]`;
+            const file =
+              attachment.kind === 'pdf'
+                ? await loadPdf(field, path, attachment.bounds)
+                : await loadImage(field, path, attachment.bounds);
+            attachments.push({ ...file, position });
           }
         }
 

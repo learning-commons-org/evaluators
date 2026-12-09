@@ -24,14 +24,20 @@ export interface DeclaredFieldSchema {
   required?: string[];
   properties?: Record<string, DeclaredFieldSchema>;
   items?: DeclaredFieldSchema;
-  /** An attached item's bounds, read by the image loader rather than by validation. */
+  /** An attached item's bounds, read by the file loaders rather than by validation. */
   'x-image'?: unknown;
+  'x-pdf'?: unknown;
 }
 
 /** The shape of an `input_schema.json`, as much of it as validation reads. */
 export interface DeclaredInputSchema {
   properties: Record<string, DeclaredFieldSchema>;
   required?: string[];
+  /**
+   * Inputs of which a caller sends exactly one, as `{ required: [name] }` alternatives:
+   * a PDF or images, say. Each named property is otherwise optional.
+   */
+  oneOf?: ReadonlyArray<{ required: readonly string[] }>;
   $defs?: Record<string, DeclaredFieldSchema>;
 }
 
@@ -52,7 +58,11 @@ export type InputsOf<S extends { properties: object }> = Record<keyof S['propert
  * properties — so a caller passing two bad inputs always gets the same message, in
  * this SDK and in any other reading the same schema.
  *
- * @throws {InputValidationError} On an unknown key, a missing field, a whitespace-only
+ * Unknown keys are refused first, then a root `oneOf` is checked: exactly one of its
+ * alternatives must be present.
+ *
+ * @throws {InputValidationError} On an unknown key, none or several of a `oneOf`'s
+ * alternatives, a missing field, a whitespace-only
  * or out-of-bounds string, a non-integer or out-of-bounds integer, a value outside a
  * declared `enum`, or an array input with a count outside `minItems`/`maxItems` or an
  * item that fails its own declaration.
@@ -78,6 +88,16 @@ export function validateInputs(
     if (!declared.includes(key)) {
       throw new InputValidationError(
         `Unknown input "${key}". This evaluator accepts: ${declared.join(', ')}.`,
+      );
+    }
+  }
+
+  if (schema.oneOf) {
+    const alternatives = schema.oneOf.flatMap((alt) => alt.required);
+    const present = alternatives.filter((name) => inputs[name] !== undefined && inputs[name] !== null);
+    if (present.length !== 1) {
+      throw new InputValidationError(
+        `Provide exactly one of ${alternatives.join(', ')}; received ${present.length ? present.join(', ') : 'none'}.`,
       );
     }
   }

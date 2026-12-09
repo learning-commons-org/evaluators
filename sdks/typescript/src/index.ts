@@ -49,8 +49,11 @@ export { LogLevel } from './logger.js';
 export type {
   LLMProvider,
   LLMRequest,
+  Attachment,
   ImageAttachment,
   ImageMediaType,
+  PdfAttachment,
+  PdfMediaType,
   AttachmentPosition,
   LLMResponse,
   TextGenerationResponse,

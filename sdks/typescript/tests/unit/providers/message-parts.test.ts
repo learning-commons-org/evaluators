@@ -2,9 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 
 /**
- * A request may carry image attachments. These tests pin how the provider hands them to the
+ * A request may carry image and PDF attachments. These tests pin how the provider hands them to the
  * AI SDK: text-only requests unchanged; attachments placed on the final user turn before or
- * after its text, as each one's `position` says, as `{ type: 'file', data, mediaType }` parts (the SDK's `image` part is
+ * after its text, as each one's `position` says, as `{ type: 'file', data, mediaType }` parts, a PDF also named
+ * `attachment-{n}.pdf` (the SDK's `image` part is
  * deprecated); earlier turns untouched.
  */
 
@@ -28,8 +29,48 @@ describe('VercelAIProvider with attachments', () => {
     return createProvider({ type: 'google', model: 'gemini-3.6-flash', apiKey: 'k' });
   }
 
-  it('declares attachment support', async () => {
+  it('declares attachment support, for images and PDFs', async () => {
     expect((await provider()).supportsAttachments).toBe(true);
+    expect((await provider()).supportsPdfAttachments).toBe(true);
+  });
+
+  it('sends a PDF as a file part with its media type, beside images in array order', async () => {
+    const PDF = new TextEncoder().encode('%PDF-1.7');
+    const p = await provider();
+    await p.generateStructured({
+      messages: [{ role: 'user', content: 'Evaluate the attached resource.' }],
+      schema: SCHEMA,
+      attachments: [
+        { type: 'pdf', data: PDF, mediaType: 'application/pdf', position: 'before_text' },
+        { type: 'image', data: PNG, mediaType: 'image/png', position: 'after_text' },
+      ],
+    });
+    expect(generateText.mock.calls[0][0].messages[0].content).toEqual([
+      { type: 'file', data: PDF, mediaType: 'application/pdf', filename: 'attachment-1.pdf' },
+      { type: 'text', text: 'Evaluate the attached resource.' },
+      { type: 'file', data: PNG, mediaType: 'image/png' },
+    ]);
+  });
+
+  it('names PDFs attachment-1.pdf, attachment-2.pdf, … in the order sent, whatever their positions', async () => {
+    const PDF = new TextEncoder().encode('%PDF-1.7');
+    const p = await provider();
+    await p.generateStructured({
+      messages: [{ role: 'user', content: 'Compare.' }],
+      schema: SCHEMA,
+      attachments: [
+        { type: 'pdf', data: PDF, mediaType: 'application/pdf', position: 'after_text' },
+        { type: 'image', data: PNG, mediaType: 'image/png', position: 'before_text' },
+        { type: 'pdf', data: PDF, mediaType: 'application/pdf', position: 'before_text' },
+      ],
+    });
+    const content = generateText.mock.calls[0][0].messages[0].content;
+    expect(content.map((part: { filename?: string; type: string }) => part.filename ?? part.type)).toEqual([
+      'file',
+      'attachment-1.pdf',
+      'text',
+      'attachment-2.pdf',
+    ]);
   });
 
   it('places attachments on the last user turn, ahead of its text, as file parts', async () => {

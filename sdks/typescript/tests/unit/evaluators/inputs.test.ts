@@ -335,3 +335,42 @@ describe('validateInputs — arrays of objects', () => {
     ).toThrow('Unknown input "passages[0].note"');
   });
 });
+
+describe('validateInputs with a root oneOf', () => {
+  const EITHER: DeclaredInputSchema = {
+    properties: {
+      text: { type: 'string', minLength: 1 },
+      resource_pdf_paths: { type: 'array', minItems: 1, maxItems: 1, items: { type: 'string', minLength: 1 } },
+      image_paths: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', minLength: 1 } },
+    },
+    required: ['text'],
+    oneOf: [{ required: ['resource_pdf_paths'] }, { required: ['image_paths'] }],
+  };
+
+  it('accepts exactly one alternative, and treats a null alternative as absent', () => {
+    expect(() => validateInputs({ text: 't', resource_pdf_paths: ['a.pdf'] }, EITHER)).not.toThrow();
+    expect(() => validateInputs({ text: 't', image_paths: ['a.png', 'b.png'], resource_pdf_paths: null }, EITHER)).not.toThrow();
+  });
+
+  it('refuses none, and both', () => {
+    expect(() => validateInputs({ text: 't' }, EITHER)).toThrow(
+      new InputValidationError('Provide exactly one of resource_pdf_paths, image_paths; received none.'),
+    );
+    expect(() => validateInputs({ text: 't', resource_pdf_paths: ['a.pdf'], image_paths: ['a.png'] }, EITHER)).toThrow(
+      new InputValidationError('Provide exactly one of resource_pdf_paths, image_paths; received resource_pdf_paths, image_paths.'),
+    );
+  });
+
+  it('checks unknown keys first, then the oneOf, then each field', () => {
+    expect(() => validateInputs({ extra: 1 }, EITHER)).toThrow(/Unknown input "extra"/);
+    expect(() => validateInputs({}, EITHER)).toThrow(/Provide exactly one of/);
+    expect(() => validateInputs({ resource_pdf_paths: ['a.pdf'] }, EITHER)).toThrow('text is required.');
+  });
+
+  it('still bounds the chosen alternative', () => {
+    expect(() => validateInputs({ text: 't', resource_pdf_paths: ['a.pdf', 'b.pdf'] }, EITHER)).toThrow(
+      'resource_pdf_paths accepts at most 1 item; received 2.',
+    );
+    expect(() => validateInputs({ text: 't', image_paths: [] }, EITHER)).toThrow('image_paths needs at least 1 item; received 0.');
+  });
+});
