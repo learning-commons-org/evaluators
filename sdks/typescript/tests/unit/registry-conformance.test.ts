@@ -7,6 +7,7 @@ import * as packageRoot from '../../src/index.js';
 import {
   GradeLevelAppropriatenessEvaluator,
   BackgroundKnowledgeDemandsEvaluator,
+  MeaningComplexityEvaluator,
   MeaningDirectnessEvaluator,
   OrganizationalStructureEvaluator,
   PurposeClarityEvaluator,
@@ -42,6 +43,7 @@ import { runPreprocessingStep } from '../../src/features/preprocessing.js';
 import type { EvaluationResult } from '../../src/schemas/index.js';
 import { BackgroundKnowledgeDemandsOutputSchema } from '../../src/schemas/text-complexity/ela-reading/background-knowledge-demands.js';
 import { GradeLevelAppropriatenessOutputSchema } from '../../src/schemas/text-complexity/ela-reading/grade-level-appropriateness.js';
+import { MeaningComplexityOutputSchema } from '../../src/schemas/text-complexity/ela-reading/meaning-complexity.js';
 import { MeaningDirectnessOutputSchema } from '../../src/schemas/text-complexity/ela-reading/meaning-directness.js';
 import { OrganizationalStructureOutputSchema } from '../../src/schemas/text-complexity/ela-reading/organizational-structure.js';
 import { PurposeClarityOutputSchema } from '../../src/schemas/text-complexity/ela-reading/purpose-clarity.js';
@@ -251,6 +253,7 @@ const SDK_OUTPUT_SCHEMAS: Record<string, { shape: Record<string, unknown> }> = {
   [CriticalThinkingEvaluator.metadata.id]: CriticalThinkingOutputSchema,
   [BackgroundKnowledgeDemandsEvaluator.metadata.id]: BackgroundKnowledgeDemandsOutputSchema,
   [GradeLevelAppropriatenessEvaluator.metadata.id]: GradeLevelAppropriatenessOutputSchema,
+  [MeaningComplexityEvaluator.metadata.id]: MeaningComplexityOutputSchema,
   [MeaningDirectnessEvaluator.metadata.id]: MeaningDirectnessOutputSchema,
   [OrganizationalStructureEvaluator.metadata.id]: OrganizationalStructureOutputSchema,
   [PurposeClarityEvaluator.metadata.id]: PurposeClarityOutputSchema,
@@ -356,6 +359,7 @@ const INVOKE: Record<string, (E: EvaluatorClass, text: string) => Promise<unknow
     construct(E).evaluate({ text, grade_level: '5', image_paths: [FIXTURE_IMAGE] }),
   [GLA_ID]: (E, text) => construct(E).evaluate({ text }),
   [BKD_ID]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
+  [MeaningComplexityEvaluator.metadata.id]: (E, text) => construct(E).evaluate({ text, grade_level: '4' }),
   [MD_ID]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
   [OrganizationalStructureEvaluator.metadata.id]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
   [PurposeClarityEvaluator.metadata.id]: (E, text) => construct(E).evaluate({ text, grade_level: '5' }),
@@ -408,6 +412,17 @@ function construct(E: EvaluatorClass): any {
 }
 
 const invocableCases = cases.filter(({ E }) => INVOKE[E.metadata.id]);
+
+describe('the INVOKE map', () => {
+  it('covers every evaluator except Math Standards Alignment', () => {
+    // An evaluator missing from INVOKE silently drops out of every runtime contract
+    // check below (preprocessing, temperature, requested and returned fields), so
+    // fail here instead. Math Standards Alignment takes items and a jurisdiction
+    // rather than one text, and is covered by its own suites.
+    const missing = cases.filter(({ E }) => !INVOKE[E.metadata.id] && E.metadata.id !== MATH_ID);
+    expect(missing.map(({ name }) => name)).toEqual([]);
+  });
+});
 const singleStepCases = invocableCases.filter(({ E }) => !MULTI_STEP.has(E.metadata.id));
 
 describe('every evaluator has a contract at the derived path', () => {

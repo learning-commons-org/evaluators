@@ -148,6 +148,7 @@ if __name__ == "__main__":
 |                    | `BackgroundKnowledgeDemandsEvaluator` | `{ text, grade_level }`                              |
 |                    | `VocabularyComplexityEvaluator`       | `{ text, grade_level }`                              |
 |                    | `SentenceStructureEvaluator`          | `{ text, grade_level }`                              |
+|                    | `MeaningComplexityEvaluator`          | `{ text, grade_level }`                              |
 |                    | `MeaningDirectnessEvaluator`          | `{ text, grade_level }`                              |
 |                    | `PurposeClarityEvaluator`             | `{ text, grade_level }`                              |
 |                    | `OrganizationalStructureEvaluator`    | `{ text, grade_level }`                              |

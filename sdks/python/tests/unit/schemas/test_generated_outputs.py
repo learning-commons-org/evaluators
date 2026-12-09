@@ -29,6 +29,9 @@ from learning_commons_evaluators.schemas.text_complexity.ela_reading.grade_level
     GradeLevelAppropriatenessInput,
     GradeLevelAppropriatenessOutput,
 )
+from learning_commons_evaluators.schemas.text_complexity.ela_reading.meaning_complexity import (
+    MeaningComplexityOutput,
+)
 from learning_commons_evaluators.schemas.text_complexity.ela_reading.meaning_directness import (
     MeaningDirectnessOutput,
 )
@@ -311,6 +314,21 @@ class TestStudentFacingTextFamily:
     def test_parses_the_meaning_directness_shape(self) -> None:
         parsed = MeaningDirectnessOutput.model_validate(self.MEANING_PAYLOAD)
         assert parsed.conventionality_features == ['"bound together by a rope of years"']
+
+    def test_meaning_complexity_takes_the_details_shape(self) -> None:
+        parsed = MeaningComplexityOutput.model_validate(self.DETAILS_PAYLOAD)
+        assert parsed.details.recommended_use_cases[0].opportunity == (
+            "Teaching narrative structure"
+        )
+        with pytest.raises(ValidationError):
+            MeaningComplexityOutput.model_validate(self.MEANING_PAYLOAD)
+
+    def test_meaning_complexity_accepts_more_context_needed(self) -> None:
+        payload = {**self.DETAILS_PAYLOAD, "complexity_score": "more_context_needed"}
+        assert (
+            MeaningComplexityOutput.model_validate(payload).complexity_score
+            == "more_context_needed"
+        )
 
     def test_a_payload_of_another_shape_in_the_family_is_rejected(self) -> None:
         with pytest.raises(ValidationError):
