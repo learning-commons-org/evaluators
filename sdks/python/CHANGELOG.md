@@ -2,6 +2,24 @@
 
 All notable changes to the `learning-commons-evaluators` Python SDK will be documented in this file.
 
+## [1.4.0](https://github.com/learning-commons-org/evaluators/compare/sdks-python-v1.3.0...sdks-python-v1.4.0) (2026-12-09)
+
+
+### Features
+
+* **python-sdk:** add the Meaning Complexity evaluator ([#475](https://github.com/learning-commons-org/evaluators/issues/475)) ([a93fbed](https://github.com/learning-commons-org/evaluators/commit/a93fbed09d0c582394b1d6af3758adaf32b6f156))
+
+
+### Bug Fixes
+
+* **sdks:** say a retired bundled model may need an SDK upgrade ([#473](https://github.com/learning-commons-org/evaluators/issues/473)) ([9bc0d2f](https://github.com/learning-commons-org/evaluators/commit/9bc0d2f92f1c06cd1f9765cc9a291f1f8f07e041))
+
+
+### Documentation
+
+* Add Meaning Complexity docs ([#488](https://github.com/learning-commons-org/evaluators/issues/488)) ([54d386f](https://github.com/learning-commons-org/evaluators/commit/54d386fda5c34f1ac75ed244a656e733d4f6320f))
+* Enhance input_paths description in Graphics Complexity evaluator's input_schema.json ([#469](https://github.com/learning-commons-org/evaluators/issues/469)) ([0ff28bf](https://github.com/learning-commons-org/evaluators/commit/0ff28bf501b54267f16621264347589f4122099e))
+
 ## [1.3.0](https://github.com/learning-commons-org/evaluators/compare/sdks-python-v1.2.0...sdks-python-v1.3.0) (2026-11-24)
 
 
