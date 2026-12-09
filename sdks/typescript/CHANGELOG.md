@@ -2,6 +2,24 @@
 
 All notable changes to the `@learning-commons/evaluators` TypeScript SDK will be documented in this file.
 
+## [1.5.0](https://github.com/learning-commons-org/evaluators/compare/sdks-typescript-v1.4.0...sdks-typescript-v1.5.0) (2026-12-09)
+
+
+### Features
+
+* **ts-sdk:** add the Meaning Complexity evaluator ([#476](https://github.com/learning-commons-org/evaluators/issues/476)) ([d61768a](https://github.com/learning-commons-org/evaluators/commit/d61768aedfd46bc9aea01335453bcaacbca72b8c))
+
+
+### Bug Fixes
+
+* **sdks:** say a retired bundled model may need an SDK upgrade ([#473](https://github.com/learning-commons-org/evaluators/issues/473)) ([9bc0d2f](https://github.com/learning-commons-org/evaluators/commit/9bc0d2f92f1c06cd1f9765cc9a291f1f8f07e041))
+
+
+### Documentation
+
+* Add Meaning Complexity docs ([#488](https://github.com/learning-commons-org/evaluators/issues/488)) ([54d386f](https://github.com/learning-commons-org/evaluators/commit/54d386fda5c34f1ac75ed244a656e733d4f6320f))
+* Enhance input_paths description in Graphics Complexity evaluator's input_schema.json ([#469](https://github.com/learning-commons-org/evaluators/issues/469)) ([0ff28bf](https://github.com/learning-commons-org/evaluators/commit/0ff28bf501b54267f16621264347589f4122099e))
+
 ## [1.4.0](https://github.com/learning-commons-org/evaluators/compare/sdks-typescript-v1.3.0...sdks-typescript-v1.4.0) (2026-11-24)
 
 
