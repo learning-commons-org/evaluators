@@ -163,6 +163,7 @@ await evaluateGradeLevelAppropriateness(
 |                    | `BackgroundKnowledgeDemandsEvaluator` | `evaluateBackgroundKnowledgeDemands` | `{ text, grade_level }`                              |
 |                    | `VocabularyComplexityEvaluator`       | `evaluateVocabularyComplexity`       | `{ text, grade_level }`                              |
 |                    | `SentenceStructureEvaluator`          | `evaluateSentenceStructure`          | `{ text, grade_level }`                              |
+|                    | `MeaningComplexityEvaluator`          | `evaluateMeaningComplexity`          | `{ text, grade_level }`                              |
 |                    | `MeaningDirectnessEvaluator`          | `evaluateMeaningDirectness`          | `{ text, grade_level }`                              |
 |                    | `PurposeClarityEvaluator`             | `evaluatePurposeClarity`             | `{ text, grade_level }`                              |
 |                    | `OrganizationalStructureEvaluator`    | `evaluateOrganizationalStructure`    | `{ text, grade_level }`                              |

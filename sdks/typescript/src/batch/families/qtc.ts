@@ -31,6 +31,9 @@ import {
  */
 type SimpleEvaluator = InstanceType<RegisteredEvaluator>;
 
+// TODO: Add MeaningComplexityEvaluator to this family. It supports grades 4-5 only,
+// so rows outside that range need handling. Deferred until the batch utility gets
+// broader cleanup. Tracked in DSCR-2764.
 const MEMBERS = [
   { id: GradeLevelAppropriatenessEvaluator.metadata.id, name: GradeLevelAppropriatenessEvaluator.metadata.name },
   { id: BackgroundKnowledgeDemandsEvaluator.metadata.id, name: BackgroundKnowledgeDemandsEvaluator.metadata.name },

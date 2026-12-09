@@ -47,6 +47,12 @@ export {
 } from './text-complexity/ela-reading/background-knowledge-demands.js';
 
 export {
+  MeaningComplexityEvaluator,
+  evaluateMeaningComplexity,
+  type MeaningComplexityInput,
+} from './text-complexity/ela-reading/meaning-complexity.js';
+
+export {
   MeaningDirectnessEvaluator,
   evaluateMeaningDirectness,
   type MeaningDirectnessInput,
