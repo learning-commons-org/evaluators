@@ -51,6 +51,7 @@ Meaning Complexity judges the interpretive demand of a literary text's meaning: 
 ### 4. Exceedingly Complex (`exceedingly_complex`): Competing, hard-to-separate layers and genuine thematic ambiguity
 - Multiple competing levels of meaning that are difficult to separate and interpret, with an ambiguous theme supporting truly competing, equally valid interpretations across the whole text. This level is virtually absent in Grades 4–5; never assign it without quoting explicit textual evidence showing why competing readings remain unresolved and equally valid.
 
+### 5. More Context Needed (`more_context_needed`): More information needed to make a decision. This should only be used if none of the other levels fit.
 ---
 
 ## Tie-Breakers & Calibration Rules
