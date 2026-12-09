@@ -7,6 +7,7 @@ Measures qualitative text complexity across dimensions like sentence structure, 
 - [Vocabulary Complexity](./ela-reading/vocabulary-complexity/)
 - [Sentence Structure](./ela-reading/sentence-structure/)
 - [Meaning Directness](./ela-reading/meaning-directness/)
+- [Meaning Complexity](./ela-reading/meaning-complexity/)
 - [Purpose Clarity](./ela-reading/purpose-clarity/)
 - [Organizational Structure](./ela-reading/organizational-structure/)
 - [Reference Knowledge Demands](./ela-reading/reference-knowledge-demands/)
