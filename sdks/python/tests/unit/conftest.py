@@ -203,6 +203,22 @@ def sample_for(schema: type[BaseModel]) -> BaseModel:
     return schema.model_validate(sample(json_schema, json_schema.get("$defs", {})))
 
 
+def registry_configs(evals_root: Path) -> list[Path]:
+    """Every evaluator ``config.json`` under ``evals/``, whatever its depth.
+
+    A multi-subject evaluator has no subject directory, so contracts sit both at
+    ``<family>/<subject>/<evaluator>/`` and at ``<family>/<evaluator>/``. Mirrors the rule
+    ``scripts/generate_contracts.py`` bundles by.
+    """
+    return sorted(
+        path
+        for path in evals_root.rglob("config.json")
+        if not any(
+            part.startswith(("_", ".")) for part in path.parent.relative_to(evals_root).parts
+        )
+    )
+
+
 def resolve_attached_paths(
     contract: Contract, directory: Path, inputs: Mapping[str, Any]
 ) -> dict[str, Any]:

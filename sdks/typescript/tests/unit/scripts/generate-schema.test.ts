@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -468,21 +468,41 @@ describe('discovery', () => {
 
   it('finds every contract in the repo, and only contracts', () => {
     // Compared against an independent walk rather than a count: the wrong set of paths
-    // with the right length would otherwise pass. A contract is
-    // evals/<domain>/<modality>/<evaluator>/config.json, the layout the Python generator
-    // globs for too, so a config.json at any other depth fails this.
-    const subdirs = (dir: string) =>
+    // with the right length would otherwise pass. A contract is any directory under evals/
+    // holding a config.json: evals/<family>/<subject>/<evaluator>/, or
+    // evals/<family>/<evaluator>/ for one spanning subjects. Directories starting with `_`
+    // (shared schemas) or `.` hold none, the rule the Python generator bundles by too.
+    const contractsUnder = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => join(dir, entry.name));
-    const expected = subdirs(join(REPO_ROOT, 'evals'))
-      .flatMap(subdirs)
-      .flatMap(subdirs)
-      .map((dir) => join(dir, 'config.json'))
-      .filter((path) => existsSync(path))
-      .sort();
+        .filter((entry) => entry.isDirectory() && !/^[_.]/.test(entry.name))
+        .flatMap((entry) => {
+          const child = join(dir, entry.name);
+          const config = join(child, 'config.json');
+          return [...(existsSync(config) ? [config] : []), ...contractsUnder(child)];
+        });
+    const expected = contractsUnder(join(REPO_ROOT, 'evals')).sort();
 
     expect(discoverContracts()).toEqual(expected);
+  });
+
+  it('finds contracts with or without a subject directory, and skips _ and . directories', () => {
+    // A multi-subject evaluator sits at <family>/<evaluator>/. Shared and checkpoint
+    // directories hold no contracts even when a config.json lands in one, and only a file
+    // named exactly config.json is a contract.
+    const root = mkdtempSync(join(tmpdir(), 'discover-contracts-'));
+    const write = (...segments: string[]) => {
+      const path = join(root, ...segments);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, '{}');
+      return path;
+    };
+    const twoLevel = write('family', 'evaluator', 'config.json');
+    const threeLevel = write('family', 'subject', 'evaluator', 'config.json');
+    write('_shared', 'x', 'config.json');
+    write('family', '.ipynb_checkpoints', 'config.json');
+    write('family', 'other', 'my-config.json');
+
+    expect(discoverContracts(root)).toEqual([twoLevel, threeLevel].sort());
   });
 
   it('selects exactly the modules carrying the generated marker', () => {

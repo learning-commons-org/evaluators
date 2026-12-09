@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Bundle the ``evals/`` registry into the package and generate its schema modules (D1).
 
-Each ``evals/<family>/<subject>/<evaluator>/config.json`` is one evaluator contract. For
-every contract the package bundles this script:
+Each ``config.json`` under ``evals/`` is one evaluator contract, at
+``evals/<family>/<subject>/<evaluator>/`` or, for an evaluator spanning subjects,
+``evals/<family>/<evaluator>/``. For every contract the package bundles this script:
 
 1. Copies the contract into ``src/learning_commons_evaluators/contracts/_generated/`` —
    ``config.json``, the input and output schemas it references, and every prompt or rubric
    file it names — byte for byte, after checking each file against the sha256 the config
    declares for it. A mismatch fails the build: text reaching the model must not drift
    unnoticed.
-2. Writes ``src/learning_commons_evaluators/schemas/<family>/<subject>/<evaluator>.py`` with
+2. Writes ``src/learning_commons_evaluators/schemas/<family>[/<subject>]/<evaluator>.py`` with
    a pydantic ``<Class>Input`` model built from ``input_schema.json`` and a ``<Class>Output``
    model built from ``output_schema.json``. When the output schema marks properties
    ``x-model-only``, ``<Class>Response`` is what the model is asked for and ``<Class>Output``
@@ -66,12 +67,22 @@ def discover_contracts(evals_root: Path = _EVALS_ROOT) -> list[Path]:
     Contracts land in ``evals/`` ahead of the SDK, so one is bundled only once it is named on
     the command line; from then on it is regenerated and checked with the rest.
     """
+    return sorted(path for path in registry_configs(evals_root) if _is_bundled(path))
+
+
+def registry_configs(evals_root: Path = _EVALS_ROOT) -> list[Path]:
+    """Every evaluator ``config.json`` under ``evals/``, bundled or not, at any depth.
+
+    Most evaluators sit at ``<family>/<subject>/<evaluator>/``; one that spans subjects sits
+    at ``<family>/<evaluator>/``, so the depth is not fixed. Directories starting with ``_``
+    (shared ``_schemas/``) or ``.`` (``.ipynb_checkpoints/``) hold no evaluators.
+    """
     return sorted(
         path
-        for path in evals_root.glob("*/*/*/config.json")
-        if not path.parent.name.startswith("_")
-        and ".ipynb_checkpoints" not in path.parts
-        and _is_bundled(path)
+        for path in evals_root.rglob("config.json")
+        if not any(
+            part.startswith(("_", ".")) for part in path.parent.relative_to(evals_root).parts
+        )
     )
 
 
@@ -396,7 +407,7 @@ def _grade_tokens_are_ints(values: list[Any]) -> bool:
 
 
 def emit_schema_module(config: dict[str, Any], config_dir: Path) -> str:
-    """The source of ``schemas/<family>/<subject>/<evaluator>.py`` for one contract."""
+    """The source of ``schemas/<family>[/<subject>]/<evaluator>.py`` for one contract."""
     evaluator = config["evaluator"]
     evaluator_id: str = evaluator["id"]
     slug = evaluator_id.rsplit(".", 1)[-1]
