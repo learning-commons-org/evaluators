@@ -135,6 +135,20 @@ class PdfBounds(unittest.TestCase):
         doc["properties"]["resource_pdf_paths"]["items"]["x-pdf"] = "garbage"
         self.assertIn("is not of type 'object'", file_bounds_problems(doc)[0])
 
+    def test_a_min_above_its_max_written_as_floats_is_refused(self) -> None:
+        for prop, block, lo, hi in (
+            ("resource_pdf_paths", "x-pdf", "min_pages", "max_pages"),
+            ("resource_pdf_paths", "x-pdf", "min_bytes", "max_bytes"),
+            ("image_paths", "x-image", "min_edge", "max_edge"),
+        ):
+            with self.subTest(block=block, pair=lo):
+                doc = copy.deepcopy(EITHER)
+                doc["properties"][prop]["items"][block].update({lo: 11.0, hi: 10.0})
+                self.assertEqual(
+                    file_bounds_problems(doc),
+                    [f"properties/{prop}/items.{block}: {lo} (11.0) exceeds {hi} (10.0)"],
+                )
+
     def test_a_nested_block_is_checked(self) -> None:
         doc = copy.deepcopy(EITHER)
         doc["$defs"] = {"Resource": {"type": "string", "x-pdf": {"formats": ["application/pdf"]}}}

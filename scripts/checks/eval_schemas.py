@@ -262,6 +262,11 @@ def keyword_blocks(node: object, where: str, keyword: str):
             yield from keyword_blocks(item, f"{where}/{i}", keyword)
 
 
+def _is_number(value: object) -> bool:
+    """True for JSON numbers, `11.0` included: the schema's `integer` type admits it."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 @functools.cache
 def _bounds_validator(keyword: str) -> Draft202012Validator:
     return Draft202012Validator(load_json(shared_schema_path(f"{keyword}.schema.json")))
@@ -288,7 +293,7 @@ def file_bounds_problems(doc: object) -> list[str]:
                 continue
             for lo, hi in _BOUND_PAIRS[keyword]:
                 a, b = block.get(lo), block.get(hi)
-                if type(a) is int and type(b) is int and a > b:
+                if _is_number(a) and _is_number(b) and a > b:
                     problems.append(f"{name}.{keyword}: {lo} ({a}) exceeds {hi} ({b})")
     return problems
 
