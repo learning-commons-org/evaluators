@@ -286,3 +286,69 @@ class TestArrayInputs:
 
     def test_the_primary_text_is_never_an_array(self) -> None:
         assert primary_text_field(ARRAY_SCHEMA) == "claim"
+
+
+class TestRootOneOf:
+    EITHER: dict[str, Any] = {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+            "text": {"type": "string", "minLength": 1},
+            "resource_pdf_paths": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {"type": "string", "minLength": 1},
+            },
+            "image_paths": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {"type": "string", "minLength": 1},
+            },
+        },
+        "oneOf": [{"required": ["resource_pdf_paths"]}, {"required": ["image_paths"]}],
+    }
+
+    def test_accepts_exactly_one_alternative_and_treats_a_none_alternative_as_absent(
+        self,
+    ) -> None:
+        assert validate_inputs({"text": "t", "resource_pdf_paths": ["a.pdf"]}, self.EITHER) == {
+            "text": "t",
+            "resource_pdf_paths": ("a.pdf",),
+        }
+        values = validate_inputs(
+            {"text": "t", "image_paths": ["a.png", "b.png"], "resource_pdf_paths": None},
+            self.EITHER,
+        )
+        assert values == {"text": "t", "image_paths": ("a.png", "b.png")}
+
+    def test_refuses_none_and_both(self) -> None:
+        with pytest.raises(
+            InputValidationError,
+            match=r"^Provide exactly one of resource_pdf_paths, image_paths; received none\.$",
+        ):
+            validate_inputs({"text": "t"}, self.EITHER)
+        with pytest.raises(
+            InputValidationError,
+            match=r"^Provide exactly one of resource_pdf_paths, image_paths; "
+            r"received resource_pdf_paths, image_paths\.$",
+        ):
+            validate_inputs(
+                {"text": "t", "resource_pdf_paths": ["a.pdf"], "image_paths": ["a.png"]},
+                self.EITHER,
+            )
+
+    def test_checks_unknown_keys_first_then_the_one_of_then_each_field(self) -> None:
+        with pytest.raises(InputValidationError, match='Unknown input "extra"'):
+            validate_inputs({"extra": 1}, self.EITHER)
+        with pytest.raises(InputValidationError, match="Provide exactly one of"):
+            validate_inputs({}, self.EITHER)
+        with pytest.raises(InputValidationError, match=r"^text is required\.$"):
+            validate_inputs({"resource_pdf_paths": ["a.pdf"]}, self.EITHER)
+
+    def test_still_bounds_the_chosen_alternative(self) -> None:
+        with pytest.raises(InputValidationError, match="resource_pdf_paths accepts at most 1"):
+            validate_inputs({"text": "t", "resource_pdf_paths": ["a.pdf", "b.pdf"]}, self.EITHER)
+        with pytest.raises(InputValidationError, match="image_paths needs at least 1"):
+            validate_inputs({"text": "t", "image_paths": []}, self.EITHER)

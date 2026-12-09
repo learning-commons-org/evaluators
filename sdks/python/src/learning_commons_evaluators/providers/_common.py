@@ -15,8 +15,9 @@ from learning_commons_evaluators.errors import (
     LLMRefusalError,
 )
 from learning_commons_evaluators.providers.base import (
-    ImageAttachment,
+    Attachment,
     Message,
+    PdfAttachment,
     Provider,
     ProviderConfig,
 )
@@ -74,19 +75,32 @@ def last_user_turn(messages: Sequence[Message]) -> int:
 
 
 def around_text(
-    text: PartT, attachments: Sequence[ImageAttachment], part: Callable[[ImageAttachment], PartT]
+    text: PartT,
+    attachments: Sequence[Attachment],
+    part: Callable[[Attachment, str | None], PartT],
 ) -> list[PartT]:
     """The final user turn's content: each attachment, in array order, before or after the text
-    part as its ``position`` says. ``part`` spells one image the way the vendor's API takes it.
+    part as its ``position`` says. ``part`` spells one file the way the vendor's API takes it,
+    given its name: ``attachment-{n}.pdf`` for a PDF, ``n`` counting PDFs from 1 in the order
+    sent (spec §4.3), and None for an image. The caller's file name is never sent.
     """
-    return [
-        *(part(a) for a in attachments if a.position == "before_text"),
-        text,
-        *(part(a) for a in attachments if a.position == "after_text"),
-    ]
+    before = [a for a in attachments if a.position == "before_text"]
+    after = [a for a in attachments if a.position == "after_text"]
+    parts: list[PartT] = []
+    pdfs = 0
+    for attachment in [*before, None, *after]:
+        if attachment is None:
+            parts.append(text)
+            continue
+        name = None
+        if isinstance(attachment, PdfAttachment):
+            pdfs += 1
+            name = f"attachment-{pdfs}.pdf"
+        parts.append(part(attachment, name))
+    return parts
 
 
-def base64_data(attachment: ImageAttachment) -> str:
+def base64_data(attachment: Attachment) -> str:
     """The attachment's bytes as base64 text, the inline form every vendor's JSON API takes."""
     return base64.b64encode(attachment.data).decode("ascii")
 

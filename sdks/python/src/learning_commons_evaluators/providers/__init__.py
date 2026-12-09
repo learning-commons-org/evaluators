@@ -6,12 +6,15 @@ structured-output mechanism, and a caller may inject any object satisfying the p
 """
 
 from learning_commons_evaluators.providers.base import (
+    Attachment,
     AttachmentPosition,
     ImageAttachment,
     ImageMediaType,
     LLMProvider,
     LLMResponse,
     Message,
+    PdfAttachment,
+    PdfMediaType,
     Provider,
     ProviderConfig,
     TextGenerationResponse,
@@ -23,12 +26,15 @@ from learning_commons_evaluators.providers.factory import create_provider
 from learning_commons_evaluators.providers.retry import call_with_resampling
 
 __all__ = [
+    "Attachment",
     "AttachmentPosition",
     "ImageAttachment",
     "ImageMediaType",
     "LLMProvider",
     "LLMResponse",
     "Message",
+    "PdfAttachment",
+    "PdfMediaType",
     "Provider",
     "ProviderConfig",
     "TextGenerationResponse",

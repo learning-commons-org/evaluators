@@ -61,6 +61,10 @@ dependencies = [
     # dimensions from its header, without decoding pixels, to enforce the contract's
     # ``x-image`` bounds before any model call. Imported only when an image is loaded.
     "pillow>=10.1.0,<14",
+    # PDF inputs (features/pdf_source.py): counts an attached PDF's pages and detects its
+    # encryption, to enforce the contract's ``x-pdf`` bounds before any model call. Imported
+    # only when a PDF is loaded.
+    "pypdf>=7.0.0,<8",
     # Knowledge Graph client (D9). The OpenAPI-generated transport under
     # dependencies/_generated/ is built on httpx and attrs, so both are unconditional —
     # the client ships with the package rather than behind an extra, so that the math

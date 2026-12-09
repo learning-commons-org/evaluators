@@ -1,11 +1,17 @@
 """Derived prompt inputs (SDK spec §10.4), computed as the contract's ``preprocessing`` declares,
-and the image inputs a contract attaches, read and bounded as its ``x-image`` declares."""
+and the image and PDF inputs a contract attaches, read and bounded as its ``x-image`` and
+``x-pdf`` declare."""
 
 from learning_commons_evaluators.features.image_source import (
     ImageBounds,
     ImageInfo,
     inspect_image,
     load_image,
+)
+from learning_commons_evaluators.features.pdf_source import (
+    PdfBounds,
+    inspect_pdf,
+    load_pdf,
 )
 from learning_commons_evaluators.features.preprocessing import (
     check_implementation,
@@ -28,6 +34,7 @@ __all__ = [
     "FEATURE_COLS",
     "ImageBounds",
     "ImageInfo",
+    "PdfBounds",
     "ReadabilityCounts",
     "add_engineered_features",
     "check_implementation",
@@ -35,7 +42,9 @@ __all__ = [
     "features_to_json",
     "format_number",
     "inspect_image",
+    "inspect_pdf",
     "load_image",
+    "load_pdf",
     "readability_counts",
     "round_half_up",
     "run_preprocessing_step",

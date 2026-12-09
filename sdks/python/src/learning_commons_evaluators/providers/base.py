@@ -62,6 +62,27 @@ class ImageAttachment:
     position: AttachmentPosition
 
 
+#: A PDF's media type.
+PdfMediaType = Literal["application/pdf"]
+
+
+@dataclass(frozen=True)
+class PdfAttachment:
+    """A PDF the model is asked to read alongside the prompt text.
+
+    Passed only to a provider with a ``supports_pdf_attachments = True`` attribute, so one
+    built for images alone is never handed a document it would drop.
+    """
+
+    data: bytes
+    media_type: PdfMediaType
+    position: AttachmentPosition
+
+
+#: A file attached to the final user turn.
+Attachment = ImageAttachment | PdfAttachment
+
+
 @dataclass(frozen=True)
 class TokenUsage:
     """Token counts for one model call."""
@@ -97,14 +118,16 @@ class LLMProvider(Protocol):
     ``temperature`` is sent only when given: ``None`` omits the parameter, for models that
     reject an explicit value (the contract schema's ``generation.temperature: null``).
 
-    Attaching images is an opt-in capability outside this signature, so a text-only
-    implementation conforms unchanged. A provider that has it sets
-    ``supports_attachments = True`` and accepts an ``attachments`` keyword on
-    :meth:`generate_structured`: a sequence of :class:`ImageAttachment`, placed on the final
-    user turn in order, each before or after its text as its ``position`` says. The attribute
-    is optional and absent means no; an evaluator that attaches images refuses such a
-    provider at construction, and passes ``attachments`` only to one that declares it, and
-    only when there are some.
+    Attaching files is an opt-in capability outside this signature, so a text-only
+    implementation conforms unchanged. A provider that attaches images sets
+    ``supports_attachments = True``, and one that also attaches PDFs sets
+    ``supports_pdf_attachments = True``. Either accepts an ``attachments`` keyword on
+    :meth:`generate_structured`: a sequence of :class:`ImageAttachment` and, only for a
+    provider declaring PDF support, :class:`PdfAttachment`, placed on the final user turn in
+    order, each before or after its text as its ``position`` says. Both attributes are
+    optional and absent means no; an evaluator that attaches a kind refuses a provider not
+    declaring it at construction, and passes ``attachments`` only to one that does, and only
+    when there are some.
 
     Reasoning effort is opt-in the same way. The built-in adapters accept a
     ``reasoning_effort`` keyword on :meth:`generate_structured` and :meth:`generate_text`,
@@ -201,9 +224,12 @@ def provider_context(provider: LLMProvider) -> tuple[DependencyId, str]:
 
 
 __all__ = [
+    "Attachment",
     "AttachmentPosition",
     "ImageAttachment",
     "ImageMediaType",
+    "PdfAttachment",
+    "PdfMediaType",
     "LLMProvider",
     "LLMResponse",
     "Message",

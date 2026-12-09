@@ -4,22 +4,18 @@ A contract declares an attached input as an array of local file paths, and bound
 with an ``x-image`` block on the array's items. Each path is read here, in the caller's
 environment, and its bytes leave only as part of the model request. Format and dimensions
 are taken from the file's own bytes, never from its name, so a mislabelled or oversized
-file is caught before a paid call.
-
-The SDK is therefore reading files the caller names. That is the intended posture — the
-caller's own environment, the caller's own images — and callers relaying paths from
-untrusted parties should resolve them to files they control first.
+file is caught before a paid call. Reading the file itself, and its size bounds, are shared
+with every attachment kind in ``file_source``.
 """
 
 from __future__ import annotations
 
 import io
-import os
-import stat
 from dataclasses import dataclass
 from typing import Literal, NamedTuple
 
 from learning_commons_evaluators.errors import InputValidationError
+from learning_commons_evaluators.features.file_source import read_attached_file
 from learning_commons_evaluators.providers.base import (
     AttachmentPosition,
     ImageAttachment,
@@ -85,48 +81,6 @@ def inspect_image(data: bytes) -> ImageInfo | None:
     return ImageInfo(media_type, width, height)
 
 
-def _size(count: int) -> str:
-    """Exact bytes, with MB alongside for readability: a file one byte over must not read as equal."""
-    return f"{count:,} bytes ({count / (1024 * 1024):.2f} MB)"
-
-
-def _read_bounded(path: str, field: str, max_bytes: int) -> bytes:
-    """The file's bytes, refusing anything that is not a regular file within ``max_bytes``.
-
-    One descriptor serves the check and the read, so the file cannot be swapped between
-    them. ``O_NONBLOCK`` keeps a FIFO from blocking the open; it is then refused as not a
-    regular file. At most ``max_bytes + 1`` bytes are read, so a file that grew after the
-    check is cut off rather than read whole and the caller's size check rejects it.
-    """
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
-    try:
-        descriptor = os.open(path, flags)
-        try:
-            info = os.fstat(descriptor)
-            if not stat.S_ISREG(info.st_mode):
-                raise InputValidationError(f'{field}: "{path}" is not a regular file.')
-            if info.st_size > max_bytes:
-                raise InputValidationError(
-                    f'{field}: "{path}" is {_size(info.st_size)}; the maximum is {_size(max_bytes)}.'
-                )
-            chunks: list[bytes] = []
-            remaining = max_bytes + 1
-            while remaining > 0:
-                chunk = os.read(descriptor, remaining)
-                if not chunk:
-                    break
-                chunks.append(chunk)
-                remaining -= len(chunk)
-            return b"".join(chunks)
-        finally:
-            os.close(descriptor)
-    except InputValidationError:
-        raise
-    except (OSError, ValueError) as cause:
-        # ValueError covers a path the OS cannot take at all, such as one with a NUL byte.
-        raise InputValidationError(f'{field}: could not read file "{path}".', cause) from cause
-
-
 def load_image(
     field: str,
     path: str,
@@ -147,16 +101,7 @@ def load_image(
     :raises InputValidationError: if the file cannot be read, is not an accepted format with
         a readable header by its bytes, or falls outside the declared size or edge bounds
     """
-    data = _read_bounded(path, field, bounds.max_bytes)
-
-    if len(data) < bounds.min_bytes:
-        raise InputValidationError(
-            f'{field}: "{path}" is {_size(len(data))}; the minimum is {_size(bounds.min_bytes)}.'
-        )
-    if len(data) > bounds.max_bytes:
-        raise InputValidationError(
-            f'{field}: "{path}" is {_size(len(data))}; the maximum is {_size(bounds.max_bytes)}.'
-        )
+    data = read_attached_file(field, path, min_bytes=bounds.min_bytes, max_bytes=bounds.max_bytes)
 
     resize = f"Resize to {bounds.max_edge} px on the long edge before submitting."
     from PIL import Image
