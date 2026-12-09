@@ -9,7 +9,7 @@
   "properties": {
     "text": {
       "type": "string",
-      "minLength": 1,
+      "minLength": 10,
       "maxLength": 10000,
       "description": "The passage to evaluate for vocabulary complexity."
     },
