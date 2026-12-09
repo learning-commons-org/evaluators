@@ -11,9 +11,9 @@ preference - it forces one evaluator's public surface to differ from its fifteen
 siblings' in every SDK at once. Math Standards Alignment carried four such keys,
 inherited from the Knowledge Graph API's own field names, until they were renamed.
 
-The `items` of an attached array input carry an `x-image` block bounding each image file;
-every block is validated against `_schemas/x-image.schema.json`, since meta-validation
-accepts any value for an extension keyword. For the same reason, `x-model-only` is checked
+The `items` of an attached array input carry a block bounding each file, `x-image` for an
+image or `x-pdf` for a PDF. Every block is validated against `_schemas/<block>.schema.json`,
+since meta-validation accepts any value for an extension keyword. For the same reason, `x-model-only` is checked
 to be `true` and to sit only on a top-level property of an output schema.
 
 An input schema may declare only the shapes the SDKs on this branch validate, type, and
@@ -23,6 +23,7 @@ or by both, without any test noticing; see `input_shape_problems` for the list.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -31,11 +32,13 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from .base import (
+    FILE_BOUNDS,
     Check,
     Result,
     Violation,
     evaluator_configs,
     load_json,
+    one_of_alternatives,
     shared_schema_path,
 )
 
@@ -65,15 +68,21 @@ _ROOT = _ANNOTATIONS | {
     "properties",
     "required",
     "additionalProperties",
+    "oneOf",
 }
 _TOP_LEVEL = {
     "string": _ANNOTATIONS | {"type", "enum", "minLength", "maxLength"},
     "integer": _ANNOTATIONS | {"type", "minimum", "maximum"},
     "array": _ANNOTATIONS | {"type", "items", "minItems", "maxItems"},
 }
-_STRING_ITEM = _ANNOTATIONS | {"type", "minLength", "maxLength", "x-image"}
+_STRING_ITEM = _ANNOTATIONS | {"type", "minLength", "maxLength", *FILE_BOUNDS.values()}
 _DEF_OBJECT = _ANNOTATIONS | {"type", "properties", "required", "additionalProperties"}
 _DEF_FIELD = _ANNOTATIONS | {"type", "minLength", "maxLength"}
+# The min/max pairs in each bounds block, each checked as min <= max.
+_BOUND_PAIRS = {
+    "x-image": (("min_bytes", "max_bytes"), ("min_edge", "max_edge")),
+    "x-pdf": (("min_bytes", "max_bytes"), ("min_pages", "max_pages")),
+}
 _DEF_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 
 
@@ -85,17 +94,20 @@ def input_shape_problems(doc: object) -> list[str]:
     - a top-level `string`, with `enum`, `minLength`, or `maxLength`;
     - a top-level `integer`, with `minimum` or `maximum`;
     - a top-level `array` of strings, or of a `$ref` to a `$defs` object, with
-      `minItems` and `maxItems`. String items may set `minLength`, `maxLength`, or
-      `x-image`.
+      `minItems` and `maxItems`. String items may set `minLength`, `maxLength`,
+      `x-image`, or `x-pdf`.
 
     A property may be omitted from `required`; both SDKs treat that as optional.
+    A root `oneOf` may list two or more `{"required": [<property>]}` alternatives, each
+    naming a different property outside `required`, so a caller sends exactly one of them.
+    eval-config checks that each is an attached input.
     The root and each `$defs` object set `additionalProperties` to false, and every
     `required` entry names a property.
     A `$defs` name is a PascalCase identifier. Its fields are strings with `minLength`
     or `maxLength`.
 
-    `title` and `description` are allowed anywhere. `x-image` is not walked into; the
-    x-image rule validates it.
+    `title` and `description` are allowed anywhere. `x-image` and `x-pdf` are not walked
+    into; the file-bounds rule validates them.
     """
     if not isinstance(doc, dict):
         return ["(root): an input schema must be an object schema"]
@@ -118,6 +130,8 @@ def input_shape_problems(doc: object) -> list[str]:
         problems.extend(
             _required_problems("(root)", properties, doc.get("required", []))
         )
+        if "oneOf" in doc:
+            problems.extend(_one_of_problems(doc, properties))
 
     defs = doc.get("$defs", {})
     for name, spec in properties.items() if isinstance(properties, dict) else []:
@@ -178,6 +192,27 @@ def _required_problems(where: str, properties: dict, required: object) -> list[s
     ]
 
 
+def _one_of_problems(doc: dict, properties: dict) -> list[str]:
+    """A root `oneOf` must be the exactly-one-of-these-inputs shape, over optional properties."""
+    alternatives = one_of_alternatives(doc)
+    if alternatives is None:
+        return [
+            "(root): oneOf must list two or more distinct "
+            '{"required": [<one property>]} alternatives'
+        ]
+    required = doc.get("required", [])
+    problems: list[str] = []
+    for name in alternatives:
+        if name not in properties:
+            problems.append(f"(root): oneOf alternative {name!r} is not a property")
+        elif isinstance(required, list) and name in required:
+            problems.append(
+                f"(root): oneOf alternative {name!r} is also required, so no caller can send "
+                "only the other"
+            )
+    return problems
+
+
 def _item_problems(where: str, items: object, defs: dict) -> list[str]:
     if not isinstance(items, dict):
         return [f"{where}: an array input must declare its items"]
@@ -205,6 +240,59 @@ def _item_problems(where: str, items: object, defs: dict) -> list[str]:
     ]
 
 
+def keyword_blocks(node: object, where: str, keyword: str):
+    """Yield (location, value) for every `keyword` in the schema `node`.
+
+    Walks schema positions only. Instance-valued keywords (`examples`, `default`, ...)
+    are not entered, and under `properties`/`$defs` the keys are names, not keywords,
+    so a property called `default` or `x-image` is walked as the schema it names.
+    """
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{where}/{key}" if where else key
+            if key == keyword:
+                yield where or "(root)", value
+            elif key in _NAMED_SUBSCHEMAS and isinstance(value, dict):
+                for name, sub in value.items():
+                    yield from keyword_blocks(sub, f"{here}/{name}", keyword)
+            elif key not in _INSTANCE_KEYWORDS:
+                yield from keyword_blocks(value, here, keyword)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from keyword_blocks(item, f"{where}/{i}", keyword)
+
+
+@functools.cache
+def _bounds_validator(keyword: str) -> Draft202012Validator:
+    return Draft202012Validator(load_json(shared_schema_path(f"{keyword}.schema.json")))
+
+
+def file_bounds_problems(doc: object) -> list[str]:
+    """Every `x-image`/`x-pdf` block that does not match its `_schemas/` schema, or has min > max.
+
+    A bounds block bounds the file an input string points at; it normally sits on the
+    `items` of an array input. It is an extension keyword, so Draft 2020-12 meta-validation
+    accepts any value for it -- including `"garbage"` -- and the SDKs would then have
+    nothing consistent to enforce. Blocks are found at any depth, so a nested one is checked
+    as strictly as a top-level one.
+    """
+    problems: list[str] = []
+    for keyword in FILE_BOUNDS.values():
+        for name, block in keyword_blocks(doc, "", keyword):
+            for err in sorted(
+                _bounds_validator(keyword).iter_errors(block), key=lambda e: list(e.path)
+            ):
+                loc = "/".join(str(p) for p in err.path) or "(root)"
+                problems.append(f"{name}.{keyword}: {loc}: {err.message}")
+            if not isinstance(block, dict):
+                continue
+            for lo, hi in _BOUND_PAIRS[keyword]:
+                a, b = block.get(lo), block.get(hi)
+                if type(a) is int and type(b) is int and a > b:
+                    problems.append(f"{name}.{keyword}: {lo} ({a}) exceeds {hi} ({b})")
+    return problems
+
+
 class EvalSchemas(Check):
     name = "eval-schemas"
     description = (
@@ -213,9 +301,6 @@ class EvalSchemas(Check):
 
     def run(self, fix: bool) -> Result:
         result = Result(self.name)
-        self._x_image_validator = Draft202012Validator(
-            load_json(shared_schema_path("x-image.schema.json"))
-        )
         for cfg_path in evaluator_configs():
             base = os.path.dirname(cfg_path)
             try:
@@ -248,7 +333,7 @@ class EvalSchemas(Check):
             )
             return
         self._check_key_casing(doc, path, result)
-        self._check_x_image(doc, path, result)
+        self._check_file_bounds(doc, path, result)
         self._check_model_only(doc, key, path, result)
         if key == "input_schema":
             result.violations.extend(
@@ -269,7 +354,7 @@ class EvalSchemas(Check):
         top = doc.get("properties", {}) if key == "output_schema" else {}
         required = doc.get("required", []) if key == "output_schema" else []
         top_paths = {f"properties/{name}": name for name in top}
-        for where, value in self._keyword_blocks(doc, "", "x-model-only"):
+        for where, value in keyword_blocks(doc, "", "x-model-only"):
             if where not in top_paths:
                 message = (
                     "x-model-only belongs only on a top-level output_schema property"
@@ -282,53 +367,8 @@ class EvalSchemas(Check):
                 continue
             result.violations.append(Violation(path, f"{where}: {message}"))
 
-    def _check_x_image(self, doc: dict, path: str, result: Result) -> None:
-        """Every `x-image` block must match `_schemas/x-image.schema.json`, with max >= min.
-
-        `x-image` bounds the file an input string points at; it normally sits on the `items`
-        of an array input. It is an extension keyword, so Draft 2020-12 meta-validation
-        accepts any value for it -- including `"garbage"` -- and the SDKs would then have
-        nothing consistent to enforce. Blocks are found at any depth, so a nested one is
-        checked as strictly as a top-level one.
-        """
-        for name, block in self._keyword_blocks(doc, "", "x-image"):
-            for err in sorted(
-                self._x_image_validator.iter_errors(block), key=lambda e: list(e.path)
-            ):
-                loc = "/".join(str(p) for p in err.path) or "(root)"
-                result.violations.append(
-                    Violation(path, f"{name}.x-image: {loc}: {err.message}")
-                )
-            if isinstance(block, dict):
-                for lo, hi in (("min_bytes", "max_bytes"), ("min_edge", "max_edge")):
-                    a, b = block.get(lo), block.get(hi)
-                    if type(a) is int and type(b) is int and a > b:
-                        result.violations.append(
-                            Violation(
-                                path, f"{name}.x-image: {lo} ({a}) exceeds {hi} ({b})"
-                            )
-                        )
-
-    def _keyword_blocks(self, node: object, where: str, keyword: str):
-        """Yield (location, value) for every `keyword` in the schema `node`.
-
-        Walks schema positions only. Instance-valued keywords (`examples`, `default`, ...)
-        are not entered, and under `properties`/`$defs` the keys are names, not keywords,
-        so a property called `default` or `x-image` is walked as the schema it names.
-        """
-        if isinstance(node, dict):
-            for key, value in node.items():
-                here = f"{where}/{key}" if where else key
-                if key == keyword:
-                    yield where or "(root)", value
-                elif key in _NAMED_SUBSCHEMAS and isinstance(value, dict):
-                    for name, sub in value.items():
-                        yield from self._keyword_blocks(sub, f"{here}/{name}", keyword)
-                elif key not in _INSTANCE_KEYWORDS:
-                    yield from self._keyword_blocks(value, here, keyword)
-        elif isinstance(node, list):
-            for i, item in enumerate(node):
-                yield from self._keyword_blocks(item, f"{where}/{i}", keyword)
+    def _check_file_bounds(self, doc: dict, path: str, result: Result) -> None:
+        result.violations.extend(Violation(path, m) for m in file_bounds_problems(doc))
 
     def _check_key_casing(self, doc: dict, path: str, result: Result) -> None:
         for name in sorted(self._property_names(doc)):
