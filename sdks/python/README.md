@@ -45,11 +45,11 @@ pip install "learning-commons-evaluators[openai,google]"   # several
 pip install "learning-commons-evaluators[all]"             # every provider
 ```
 
-| Extra       | Installs       | Evaluators that need it by default                                                                                                                                                                                   |
-| ----------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `openai`    | `openai`       | Revision Accuracy, Revision Actionability, Revision Manageability, Sentence Structure, Strength Acknowledgment, Student Response Specificity, Tone Appropriateness, Vocabulary Complexity, Withholding Answers       |
-| `google`    | `google-genai` | Background Knowledge Demands, Grade Level Appropriateness, Graphics Accuracy, Graphics Complexity, Meaning Directness, Organizational Structure, Purpose Clarity, Reference Knowledge Demands, Vocabulary Complexity |
-| `anthropic` | `anthropic`    | Critical Thinking, Math Standards Alignment                                                                                                                                                                          |
+| Extra       | Installs       | Evaluators that need it by default                                                                                                                                                                                                       |
+| ----------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openai`    | `openai`       | Revision Accuracy, Revision Actionability, Revision Manageability, Sentence Structure, Strength Acknowledgment, Student Response Specificity, Tone Appropriateness, Vocabulary Complexity, Withholding Answers                           |
+| `google`    | `google-genai` | Background Knowledge Demands, Grade Level Appropriateness, Graphics Accuracy, Graphics Complexity, Meaning Complexity, Meaning Directness, Organizational Structure, Purpose Clarity, Reference Knowledge Demands, Vocabulary Complexity |
+| `anthropic` | `anthropic`    | Critical Thinking, Math Standards Alignment                                                                                                                                                                                              |
 
 A `model_override` needs the extra for its provider instead. An evaluator whose provider's SDK is not installed raises `ConfigurationError` at construction, naming the extra to add.
 
