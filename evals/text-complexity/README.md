@@ -1,6 +1,8 @@
 # [Text Complexity](https://docs.learningcommons.org/evaluators/text-complexity-evaluators/introduction)
 
-Measures qualitative text complexity across dimensions like sentence structure, vocabulary, and grade-level fit.
+Measures qualitative text complexity across dimensions like sentence structure, vocabulary, meaning, and grade-level fit.
+
+Meaning Complexity evaluates literary text; the others evaluate informational text.
 
 - [Grade Level Appropriateness](./ela-reading/grade-level-appropriateness/)
 - [Background Knowledge Demands](./ela-reading/background-knowledge-demands/)

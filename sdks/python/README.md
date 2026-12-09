@@ -166,7 +166,7 @@ if __name__ == "__main__":
 
 Every call returns an `EvaluationResult`: `evaluator` (the registry id), `result` (that evaluator's output model, keys unchanged), and `metadata` (`model`, `processing_time_ms`, `token_usage`). `metadata.model` is `"provider:model"`, joined with `+` when several models ran. An evaluator whose contract declares several steps sums token usage across them.
 
-`grade_level` on the text-complexity and graphics-complexity evaluators is an `int` (`3`–`12`). Vocabulary Complexity takes a different model branch for grades 3–4 than for 5–12, and construction validates the union of keys those branches need, so it requires both `openai_api_key` and `google_api_key` at every grade.
+`grade_level` on the text-complexity and graphics-complexity evaluators is an `int` (`4` or `5` for Meaning Complexity, `3`–`12` for all others). Vocabulary Complexity takes a different model branch for grades 3–4 than for 5–12, and construction validates the union of keys those branches need, so it requires both `openai_api_key` and `google_api_key` at every grade.
 
 Each graphics path is a local file, read in your process. The SDK checks format, size, and edge limits before any model call. A file outside those limits raises `InputValidationError`. For a question with its expected answer, build the claim with `compose_graphics_accuracy_claim(question, answer)`, which produces the text the evaluator was measured with:
 
