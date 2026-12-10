@@ -9,7 +9,7 @@
   "properties": {
     "reasoning": {
       "type": "string",
-      "description": "Numbered bullet points for each of the 3 analysis steps (quantitative, qualitative, background knowledge), followed by a 4th bullet point called 'synthesis'."
+      "description": "A short summary of the evidence for the grade band: one numbered point each for the quantitative, qualitative and background knowledge factors, then a fourth point called 'synthesis'."
     },
     "grade_band": {
       "$ref": "#/$defs/GradeBand",

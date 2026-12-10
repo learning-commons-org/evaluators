@@ -30,7 +30,7 @@ class GradeLevelAppropriatenessOutput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    reasoning: str = Field(description="Numbered bullet points for each of the 3 analysis steps (quantitative, qualitative, background knowledge), followed by a 4th bullet point called 'synthesis'.")
+    reasoning: str = Field(description="A short summary of the evidence for the grade band: one numbered point each for the quantitative, qualitative and background knowledge factors, then a fourth point called 'synthesis'.")
     grade_band: GradeBand = Field(description="Target grade band for the text at independent reading.")
     alternative_grade_band: GradeBand = Field(description="A second grade band that could read and comprehend the text with the scaffolding named in scaffolding_needed, or as a read-aloud.")
     scaffolding_needed: str = Field(description="The types of scaffolding (picture, graph, additional context, vocabulary pre-teaching, ...) that make the text accessible at alternative_grade_band.")
