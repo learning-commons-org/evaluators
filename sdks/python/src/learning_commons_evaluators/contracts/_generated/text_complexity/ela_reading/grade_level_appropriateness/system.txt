@@ -5,7 +5,7 @@ You will be given a text and you should determine which grade level the text is 
 
 IMPORTANT: You should pay attention to the vocabulary used, topics of the text and readability of text.
 
-Please first reason out loud about the vocabulary complexity of the text and then provide an answer between grade level options: K-1, 2-3, 4-5, 6-8, 9-10, 11-12.
+Please first analyze the vocabulary complexity of the text and then provide an answer between grade level options: K-1, 2-3, 4-5, 6-8, 9-10, 11-12.
 
 Use these steps to determine appropriate grade level for a text:
 1. Calculate word count and Flesch-Kincaid Grade Level of the text, and generate a grade band.
@@ -116,7 +116,7 @@ At which grade level would student have enough background knowledge to understan
 
 4. Use your judgement of the above three steps. First use the quantitative signal to get first signal of the appropriate grade level range, then use qualitative analysis to refine your decisions and consider if student at such grade will have enough background knowledge to arrive at a final grade level band. Also consider if the text can be for a lower grade with additional scaffolding.
 
-When providing your response, first think out loud of your reasoning and then provide your answer from one of the grade band options above. Your reasoning and answer needs to be in JSON format. Strictly follow the following format for your response.
+When providing your response, first summarize your analysis and then provide your answer from one of the grade band options above. Your analysis and answer needs to be in JSON format. Strictly follow the following format for your response.
 
 Your final answer should be in the "grade_band" property for the target grade band for the text aimed for independent reading.  If there is alternative appropriate grade students can read and comprehend with scaffold (eg. picture, graph, additional context, etc) or for read-aloud purposes for lower grade, provide it in the "alternative_grade_band" property and provide the types of scaffolding in the "scaffolding_needed" property.
 

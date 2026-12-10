@@ -22,7 +22,7 @@
           {
             "role": "system",
             "source_path": "system.txt",
-            "sha256": "9253690863f8e7605eda4dcb7f906d4384e5b407d8237298362c9f8585bffc8a"
+            "sha256": "71a19375eff110d9a532266b7c74e047c95b211c863beb2b5c46b389bea0ea96"
           },
           {
             "role": "user",
