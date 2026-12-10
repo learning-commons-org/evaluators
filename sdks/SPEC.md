@@ -1,6 +1,6 @@
 # Evaluator SDK Specification
 
-**Spec version:** 0.1.0 · **Changelog:** [Appendix B](#appendix-b-spec-changelog)
+**Spec version:** 0.2.0 · **Changelog:** [Appendix B](#appendix-b-spec-changelog)
 
 This document is the normative blueprint for all Learning Commons Evaluator SDKs — current (TypeScript, Python) and future. It defines **what** every SDK must do, not how. Implementation details (retry libraries, async patterns, type systems) are left to each language's idioms.
 
@@ -183,6 +183,36 @@ Fields are visited in the schema's declared order (`required` first), so a calle
 
 - `grade_level` MUST be within the evaluator's declared supported range (§10) → otherwise `InputValidationError`.
 - Grade validation exists **iff** grade is an input: grade-free evaluators (e.g. GLA) have no grade restrictions and MUST NOT silently consume a supplied grade. Grade-ranged *outputs* (e.g. GLA's bands) are fine and declared in the payload shape.
+
+### 4.3 Attached PDFs
+
+An input attached with `kind: "pdf"` (§10.1) is an array of local file paths, each bounded by the `x-pdf` block on the array's items. SDKs MUST check each file, in array order, before any LLM call; nothing about a refused file is sent anywhere. `{field}` below is the input's name and index (e.g. `resource_pdf_paths[0]`) and `{path}` the path as the caller passed it.
+
+Checks run in this order, and the first to fail decides the outcome:
+
+1. **Size.** A path that cannot be read, or is not a regular file, is refused. The file's size is checked against `max_bytes` before it is read in full, and against `min_bytes` once read.
+2. **Header.** The bytes `%PDF-` MUST lie wholly within the first 1024 bytes; otherwise the file is *unreadable*. The file's name is never consulted.
+3. **Trailer.** The last 1024 bytes MUST hold `startxref` followed by `%%EOF`; otherwise the file is *unreadable*, whether or not a library could rebuild it.
+4. **Parse.** The document is parsed by the SDK's PDF library. A document whose trailer `/Encrypt` resolves to a dictionary is *encrypted*, whatever its password or permissions; a `null` or missing `/Encrypt` object is not encryption. Any other parse failure makes the document *unreadable*.
+5. **Pages.** Pages are counted from the page tree's `/Page` leaves, not read from `/Count`; `{pages}` below is that count. A document with no pages is *unreadable*.
+
+Canonical messages:
+
+| Outcome | Message |
+|---|---|
+| Path unreadable | `{field}: could not read file "{path}".` |
+| Not a regular file | `{field}: "{path}" is not a regular file.` |
+| Too large | `{field}: "{path}" is {size}; the maximum is {max_bytes}.` |
+| Too small | `{field}: "{path}" is {size}; the minimum is {min_bytes}.` |
+| Unreadable | `{field}: "{path}" is not a readable PDF, judged by its bytes, not its name.` |
+| Encrypted | `{field}: "{path}" is encrypted; send the PDF without a password or permission restrictions.` |
+| Pages | `{field}: "{path}" has {pages} page(s); it must have {min_pages} to {max_pages}.` (`page` when one) |
+
+Byte counts read `N bytes (M MB)`: `N` with comma thousands separators, `M` the count in MiB to two decimals.
+
+Where a provider's request names a file, each PDF is named `attachment-{n}.pdf`, `n` counting the request's PDFs from 1 in the order they are sent. The caller's path and file name are never sent.
+
+The cases in [`sdks/conformance/pdf/`](conformance/pdf/) are the executable form of this section (§11.3).
 
 ---
 
@@ -449,7 +479,7 @@ A new SDK claims conformance by satisfying the checklist and passing the shared 
 
 ### 11.3 Contract fixtures — the executable spec
 
-Cross-SDK behavior is verified by shared, language-neutral fixture files (per-evaluator cases plus spec-level fixtures for cross-cutting rules), executed by a per-language harness in each SDK's CI. Fixtures live in the registry alongside each evaluator's definition (`fixtures.json`, §10); the shared format for cross-cutting fixtures is not yet defined.
+Cross-SDK behavior is verified by shared, language-neutral fixture files (per-evaluator cases plus spec-level fixtures for cross-cutting rules), executed by a per-language harness in each SDK's CI. Fixtures live in the registry alongside each evaluator's definition (`fixtures.json`, §10). Cross-cutting fixtures live under `sdks/conformance/<rule>/`, each a `cases.json` naming its inputs and the outcome every SDK must produce: so far, attached PDFs (§4.3).
 
 - Every SDK MUST run the fixtures for each evaluator and capability it implements; a fixture failure is a conformance failure.
 - A spec change that alters observable behavior MUST land with fixtures expressing it. Prose without fixtures is a **SHOULD**, not a MUST, until fixtures exist.
@@ -508,4 +538,5 @@ Resolved questions are removed once their resolution is codified in the spec bod
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.2.0 | 2026-12-09 | Attached PDFs (§4.3): check order, trailer, encryption, page counting, canonical messages, file names; cross-cutting conformance fixtures under `sdks/conformance/` (§11.3) |
 | 0.1.0 | 2026-10-19 | Initial specification: design principles; naming and canonical value forms; configuration and purpose-scoped credentials; input validation; the `evaluate()` contract and result envelope; fault-domain error taxonomy with retry strategy and trust boundaries; logging; telemetry; optional capabilities; the evaluator registry; contract fixtures and conformance; lifecycle, versioning, and compatibility policy |

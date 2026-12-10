@@ -41,3 +41,8 @@ sdks/typescript/src/schemas/text-complexity/ela-reading/purpose-clarity.ts lingu
 sdks/typescript/src/schemas/text-complexity/ela-reading/reference-knowledge-demands.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/sentence-structure.ts linguist-generated=true
 sdks/typescript/src/schemas/text-complexity/ela-reading/vocabulary-complexity.ts linguist-generated=true
+
+# PDF conformance files: exact bytes matter (one case is about where the header starts),
+# so they are never line-ending normalized, and diff as binary.
+#   sdks/conformance/pdf/files/**  →  sdks/conformance/pdf/generate.py
+sdks/conformance/pdf/files/** binary linguist-generated=true

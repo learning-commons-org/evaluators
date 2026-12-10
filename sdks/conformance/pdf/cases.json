@@ -1,0 +1,121 @@
+{
+  "description": "PDF attachment conformance cases (SDK spec §4.3). Each SDK loads every file with these bounds as the input named by field, and must accept it with the given page count or refuse it with exactly the given message. {field} and {path} stand for the field and the path passed in. Regenerate the files with generate.py.",
+  "field": "resource_pdf_paths[0]",
+  "bounds": {
+    "formats": [
+      "application/pdf"
+    ],
+    "detect": "signature",
+    "min_bytes": 64,
+    "max_bytes": 262144,
+    "min_pages": 1,
+    "max_pages": 3
+  },
+  "cases": [
+    {
+      "file": "one-page.pdf",
+      "why": "A one-page PDF.",
+      "pages": 1
+    },
+    {
+      "file": "three-pages.pdf",
+      "why": "A PDF at max_pages.",
+      "pages": 3
+    },
+    {
+      "file": "object-streams.pdf",
+      "why": "The page tree inside a compressed object stream, indexed by a cross-reference stream (PDF 1.5+).",
+      "pages": 2
+    },
+    {
+      "file": "header-at-1019.pdf",
+      "why": "The %PDF- header as late as it may start: it must end within the first 1024 bytes.",
+      "pages": 1
+    },
+    {
+      "file": "lying-count.pdf",
+      "why": "/Count says 1 but the tree holds 2 pages: pages are counted from the tree, not read from /Count.",
+      "pages": 2
+    },
+    {
+      "file": "trailer-at-1024-from-end.pdf",
+      "why": "Bytes after %%EOF, with startxref as early as it may start: it must lie within the last 1024 bytes.",
+      "pages": 1
+    },
+    {
+      "file": "encrypt-null.pdf",
+      "why": "The trailer's /Encrypt is null, which is not an encryption dictionary.",
+      "pages": 1
+    },
+    {
+      "file": "encrypt-missing-object.pdf",
+      "why": "The trailer's /Encrypt names an object the file does not hold, which is not an encryption dictionary.",
+      "pages": 1
+    },
+    {
+      "file": "too-small.pdf",
+      "why": "Under min_bytes; refused before its bytes are inspected.",
+      "error": "{field}: \"{path}\" is 15 bytes (0.00 MB); the minimum is 64 bytes (0.00 MB)."
+    },
+    {
+      "file": "too-large.pdf",
+      "why": "Over max_bytes; refused before it is read in full.",
+      "error": "{field}: \"{path}\" is 262,146 bytes (0.25 MB); the maximum is 262,144 bytes (0.25 MB)."
+    },
+    {
+      "file": "four-pages.pdf",
+      "why": "Over max_pages.",
+      "error": "{field}: \"{path}\" has 4 pages; it must have 1 to 3."
+    },
+    {
+      "file": "no-pages.pdf",
+      "why": "An empty page tree.",
+      "error": "{field}: \"{path}\" is not a readable PDF, judged by its bytes, not its name."
+    },
+    {
+      "file": "header-at-1020.pdf",
+      "why": "The header ends past the first 1024 bytes.",
+      "error": "{field}: \"{path}\" is not a readable PDF, judged by its bytes, not its name."
+    },
+    {
+      "file": "image-named-pdf.pdf",
+      "why": "A PNG named .pdf.",
+      "error": "{field}: \"{path}\" is not a readable PDF, judged by its bytes, not its name."
+    },
+    {
+      "file": "bare-header.pdf",
+      "why": "A header and nothing else.",
+      "error": "{field}: \"{path}\" is not a readable PDF, judged by its bytes, not its name."
+    },
+    {
+      "file": "trailer-at-1025-from-end.pdf",
+      "why": "startxref starts outside the last 1024 bytes.",
+      "error": "{field}: \"{path}\" is not a readable PDF, judged by its bytes, not its name."
+    },
+    {
+      "file": "truncated.pdf",
+      "why": "Cut off before its cross-reference table and trailer: refused, though a library could rebuild it.",
+      "error": "{field}: \"{path}\" is not a readable PDF, judged by its bytes, not its name."
+    },
+    {
+      "file": "encrypted-rc4-no-password.pdf",
+      "why": "RC4 encryption with an empty user password: any encryption is refused.",
+      "error": "{field}: \"{path}\" is encrypted; send the PDF without a password or permission restrictions."
+    },
+    {
+      "file": "encrypted-aes-no-password.pdf",
+      "why": "AES-256 encryption with an empty user password.",
+      "error": "{field}: \"{path}\" is encrypted; send the PDF without a password or permission restrictions."
+    },
+    {
+      "file": "encrypted-aes-with-password.pdf",
+      "why": "AES-128 encryption with a user password.",
+      "error": "{field}: \"{path}\" is encrypted; send the PDF without a password or permission restrictions."
+    },
+    {
+      "file": "encrypted-certificate.pdf",
+      "why": "Encrypted for certificate holders (/Adobe.PubSec), a handler PDF libraries may not be able to set up: still refused as encrypted.",
+      "error": "{field}: \"{path}\" is encrypted; send the PDF without a password or permission restrictions."
+    }
+  ]
+}
