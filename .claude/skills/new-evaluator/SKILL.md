@@ -281,7 +281,11 @@ subagent, so the review isn't anchored on your reading of the code. Give it:
   registry, and outcome wiring;
 - the drift-check commands (`make check-generated` in `sdks/python/`,
   `npm run generate:schemas:check` in `sdks/typescript/`), plus any environment
-  notes from the Troubleshooting section that apply.
+  notes from the Troubleshooting section that apply;
+- every prompt variant the contract can send, if there are any. That means each
+  `variants` file, keyed by input value (e.g. each `subject`), and each conditional
+  step's prompts (e.g. a grade band). Ask for every variant to be compared, not a
+  sample.
 
 The reviewer is read-only. Then:
 
@@ -301,6 +305,23 @@ The reviewer is read-only. Then:
 If the agent definition isn't in your checkout, say so and do the same
 three-leg comparison yourself: the `evals/` contract against each SDK's
 implementation and generated mirror.
+
+**Compare every prompt variant's request, whatever the reviewer covered.** When
+the evaluator sends a different prompt depending on an input (`variants`, or
+conditional steps), run each variant through both SDKs' public APIs with a stub
+provider. That needs no model calls: a `llmProvider` / `llm_provider` that records
+the request, or Python's `ProviderFactory` from `tests/unit/conftest.py`. Use one
+input per variant: each `subject`, each grade band. For each variant, check:
+
+- the system and user prompts each SDK sends are byte-identical to each other;
+- each prompt's SHA-256 matches the `sha256` the contract declares for it;
+- the request around them matches: attachments, temperature and model.
+
+Report it as a table, one row per variant. Compare requests, not responses: model
+output varies between runs even within one SDK, so explanations can't be compared
+across SDKs. The deterministic part of parity is what each SDK sends. Given
+identical requests, the per-variant live results in Step 5 are the evidence that
+each variant works in both SDKs.
 
 ## Step 4 — Telemetry check
 
@@ -476,7 +497,22 @@ If the evaluator depends on the Knowledge Graph, also set
 `NO_PROXY=api.learningcommons.org` (a local system proxy re-signs KG TLS and
 breaks the calls). Run the live tests on **both** sides and report the actual
 results — a skipped suite is not a pass; if a key is missing from `evals/.env`,
-say so rather than skipping silently. These suites run with telemetry off, so
+say so rather than skipping silently.
+
+**Check that every prompt was exercised live.** List every prompt file the contract
+can send: each step's messages, each `variants` file, and the prompts of each
+conditional step. Then map each fixture case to the files it uses: the variant its
+input selects, and the steps whose `condition` holds for it. Every file must be
+used by at least one live case in each SDK.
+
+- **Report per file:** how many cases used it, and the results for those cases,
+  so a variant that only passes in some subjects or grade bands is visible.
+- **A file the fixtures don't reach:** run one live case for it in each SDK, e.g.
+  a fixture from a sibling variant with the selecting input changed, and say
+  that's what you did. If that isn't possible, report the file as **not covered
+  live**. Don't let a passing suite imply coverage it didn't have.
+- **Optional inputs:** note any that every fixture sets, since the path where
+  they're omitted was never run live. These suites run with telemetry off, so
 they don't cover delivery to the collector; Step 4.3 does. Read a failure
 before acting on it:
 `Test timed out in …ms` means the budget was too small for the model (re-run
