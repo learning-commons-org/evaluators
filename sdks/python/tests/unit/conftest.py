@@ -25,7 +25,7 @@ from learning_commons_evaluators.evaluators.academic_standards_alignment.mathema
     LCEvaluation,
 )
 from learning_commons_evaluators.providers import (
-    ImageAttachment,
+    Attachment,
     LLMResponse,
     Message,
     ProviderConfig,
@@ -59,6 +59,8 @@ class FakeProvider:
     #: Stands in for the built-in adapters, which all attach images; without it an image
     #: evaluator refuses the fake at construction.
     supports_attachments: bool = True
+    #: Likewise for PDFs, which every built-in adapter also attaches.
+    supports_pdf_attachments: bool = True
 
     def _record(self, call: dict[str, Any]) -> None:
         self.calls.append(call)
@@ -75,7 +77,7 @@ class FakeProvider:
         *,
         temperature: float | None = None,
         max_tokens: Any = NOT_PASSED,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: Any = NOT_PASSED,
     ) -> LLMResponse[Any]:
         self._record(

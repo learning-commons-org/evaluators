@@ -35,7 +35,11 @@ def validate_inputs(inputs: Any, schema: Mapping[str, Any]) -> dict[str, InputVa
     its items, each checked against the array's ``items``: a string, or an object in
     ``$defs``.
 
-    :raises InputValidationError: On a non-mapping, an unknown key, a missing field, a
+    Unknown keys are refused first, then a root ``oneOf`` is checked: exactly one of its
+    alternatives must be present.
+
+    :raises InputValidationError: On a non-mapping, an unknown key, none or several of a
+        ``oneOf``'s alternatives, a missing field, a
         wrongly typed value, a whitespace-only or out-of-bounds string, a value outside
         a declared ``enum``, or an array input with a count outside
         ``minItems``/``maxItems`` or an item that fails its own declaration.
@@ -54,6 +58,17 @@ def validate_inputs(inputs: Any, schema: Mapping[str, Any]) -> dict[str, InputVa
         if key not in declared:
             raise InputValidationError(
                 f'Unknown input "{key}". This evaluator accepts: {", ".join(declared)}.'
+            )
+
+    # A root ``oneOf`` of ``{required: [name]}`` alternatives: inputs of which a caller
+    # sends exactly one, a PDF or images, say. Each named property is otherwise optional.
+    if "oneOf" in schema:
+        alternatives = [name for alt in schema["oneOf"] for name in alt["required"]]
+        present = [name for name in alternatives if inputs.get(name) is not None]
+        if len(present) != 1:
+            raise InputValidationError(
+                f"Provide exactly one of {', '.join(alternatives)}; "
+                f"received {', '.join(present) or 'none'}."
             )
 
     required = list(schema.get("required", []))

@@ -6,6 +6,7 @@ import asyncio
 import copy
 import io
 import logging
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,7 @@ import pytest
 import textstat
 from PIL import Image
 from pydantic import BaseModel, Field
+from pypdf import PdfWriter
 
 from learning_commons_evaluators import (
     AuthenticationError,
@@ -36,7 +38,14 @@ from learning_commons_evaluators.evaluators.single_step import (
 )
 from learning_commons_evaluators.features import image_source
 from learning_commons_evaluators.features.image_source import ImageBounds
-from learning_commons_evaluators.providers import LLMResponse, ProviderConfig, TokenUsage
+from learning_commons_evaluators.features.pdf_source import PdfBounds, load_pdf
+from learning_commons_evaluators.providers import (
+    ImageAttachment,
+    LLMResponse,
+    PdfAttachment,
+    ProviderConfig,
+    TokenUsage,
+)
 from tests.unit.conftest import NOT_PASSED, FakeProvider, ProviderFactory
 
 STABLE_ID = "11111111-1111-1111-1111-111111111111"
@@ -861,6 +870,309 @@ class TestAttachesImages:
         with patch("learning_commons_evaluators.evaluators.base.create_provider", TextOnly):
             evaluation = await define()(google_api_key="k").evaluate(**INPUT)
         assert evaluation.result.verdict == "clear"
+
+
+# --- PDFs, and an either-or of PDF or images ------------------------------------------
+
+X_PDF: dict[str, Any] = {
+    "formats": ["application/pdf"],
+    "detect": "signature",
+    "min_bytes": 64,
+    "max_bytes": 1048576,
+    "min_pages": 1,
+    "max_pages": 3,
+}
+
+EITHER_INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["text"],
+    "additionalProperties": False,
+    "properties": {
+        "resource_pdf_paths": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {"type": "string", "minLength": 1, "x-pdf": X_PDF},
+        },
+        "image_paths": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {"type": "string", "minLength": 1, "x-image": X_IMAGE},
+        },
+        "text": {"type": "string", "minLength": 1},
+    },
+    "oneOf": [{"required": ["resource_pdf_paths"]}, {"required": ["image_paths"]}],
+}
+
+ATTACH_EITHER = [
+    {"input": "resource_pdf_paths", "kind": "pdf", "position": "before_text"},
+    {"input": "image_paths", "kind": "image", "position": "before_text"},
+]
+
+
+def pdf(path: Path, pages: int) -> bytes:
+    """A real PDF of ``pages`` blank pages written to ``path``."""
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(100, 100)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    path.write_bytes(buffer.getvalue())
+    return buffer.getvalue()
+
+
+class EitherInput(BaseModel):
+    resource_pdf_paths: list[str] | None = None
+    image_paths: list[str] | None = None
+    text: str
+
+
+def define_either(
+    input_schema: dict[str, Any] = EITHER_INPUT_SCHEMA, attachments: Any = ATTACH_EITHER
+) -> type[SingleStepEvaluator[EitherInput, ThingOutput]]:
+    class EitherEvaluator(SingleStepEvaluator[EitherInput, ThingOutput]):
+        contract = image_contract(input_schema, attachments)
+        input_model = EitherInput
+        output_model = ThingOutput
+
+    return EitherEvaluator
+
+
+class TestAttachmentsOfWithPdfsAndEitherOrInputs:
+    ONE = [{"input": "docs", "kind": "pdf", "position": "after_text"}]
+
+    def pdf_only(self, x_pdf: Any, required: list[str] | None = None) -> dict[str, Any]:
+        items: dict[str, Any] = {"type": "string"}
+        if x_pdf is not None:
+            items["x-pdf"] = x_pdf
+        return {
+            "properties": {"docs": {"type": "array", "minItems": 1, "maxItems": 1, "items": items}},
+            "required": ["docs"] if required is None else required,
+        }
+
+    def declare(self, schema: dict[str, Any], attachments: Any = ONE) -> Any:
+        step = image_contract(IMAGE_INPUT_SCHEMA, attachments).steps[0]
+        return attachments_of(step, schema, "Thing Evaluator")
+
+    def test_accepts_a_complete_pdf_declaration(self) -> None:
+        [attached] = self.declare(self.pdf_only(X_PDF))
+        assert (attached.input, attached.kind, attached.position) == ("docs", "pdf", "after_text")
+        assert attached.bounds == PdfBounds(
+            formats=("application/pdf",),
+            detect="signature",
+            min_bytes=64,
+            max_bytes=1048576,
+            min_pages=1,
+            max_pages=3,
+        )
+
+    def test_loads_a_pdf_with_whole_number_bounds_written_as_floats(self, tmp_path: Path) -> None:
+        as_floats = {
+            k: float(v) if k.endswith(("_bytes", "_pages")) else v for k, v in X_PDF.items()
+        }
+        [attached] = self.declare(self.pdf_only(as_floats))
+        data = pdf(tmp_path / "w.pdf", 3)
+        loaded = load_pdf(
+            "docs[0]", str(tmp_path / "w.pdf"), attached.bounds, position="after_text"
+        )
+        assert loaded.data == data
+
+    def test_accepts_each_alternative_of_a_root_one_of_though_neither_is_required(self) -> None:
+        attached = self.declare(EITHER_INPUT_SCHEMA, ATTACH_EITHER)
+        assert [(a.input, a.kind, type(a.bounds)) for a in attached] == [
+            ("resource_pdf_paths", "pdf", PdfBounds),
+            ("image_paths", "image", ImageBounds),
+        ]
+
+    def test_refuses_an_optional_attached_input_that_is_not_a_one_of_alternative(self) -> None:
+        message = (
+            "must be listed in `required`, or be an alternative of the input schema's root `oneOf`"
+        )
+        with pytest.raises(ValueError, match=message):
+            self.declare(self.pdf_only(X_PDF, []))
+        with pytest.raises(ValueError, match=message):
+            self.declare({**self.pdf_only(X_PDF, []), "oneOf": [{"required": ["docs", "other"]}]})
+
+    def test_refuses_a_pdf_input_whose_items_carry_no_x_pdf_even_with_an_images_bounds(
+        self,
+    ) -> None:
+        with pytest.raises(ValueError, match="need an `x-pdf` block"):
+            self.declare(self.pdf_only(None))
+        image_bounds = self.pdf_only(None)
+        image_bounds["properties"]["docs"]["items"]["x-image"] = X_IMAGE
+        with pytest.raises(ValueError, match="need an `x-pdf` block"):
+            self.declare(image_bounds)
+
+    def test_refuses_a_missing_or_misspelled_pdf_bound_a_non_pdf_format_and_inverted_bounds(
+        self,
+    ) -> None:
+        no_max_pages = {k: v for k, v in X_PDF.items() if k != "max_pages"}
+        with pytest.raises(ValueError, match="`x-pdf.max_pages` must be a number"):
+            self.declare(self.pdf_only(no_max_pages))
+        with pytest.raises(ValueError, match="`x-pdf.min_pages` must be a number"):
+            self.declare(self.pdf_only({**X_PDF, "min_pages": True}))
+        with pytest.raises(
+            ValueError, match="`x-pdf.formats` must be a non-empty list drawn from application/pdf"
+        ):
+            self.declare(self.pdf_only({**X_PDF, "formats": ["image/png"]}))
+        with pytest.raises(ValueError, match='`x-pdf.detect` must be "signature"'):
+            self.declare(self.pdf_only({**X_PDF, "detect": "extension"}))
+        with pytest.raises(ValueError, match="`x-pdf.min_pages` exceeds `max_pages`"):
+            self.declare(self.pdf_only({**X_PDF, "min_pages": 4}))
+        with pytest.raises(ValueError, match="`x-pdf.min_bytes` exceeds `max_bytes`"):
+            self.declare(self.pdf_only({**X_PDF, "min_bytes": 9e9}))
+
+    def test_names_both_kinds_when_it_refuses_another(self) -> None:
+        with pytest.raises(
+            ValueError, match='kind "video" is not supported; expected image or pdf'
+        ):
+            self.declare(
+                self.pdf_only(X_PDF),
+                [{"input": "docs", "kind": "video", "position": "before_text"}],
+            )
+
+
+class TestAttachesAPdfOrImagesAsTheCallerChooses:
+    async def test_sends_the_pdf_and_no_images_when_the_caller_passes_a_pdf(
+        self, providers: ProviderFactory, tmp_path: Path
+    ) -> None:
+        data = pdf(tmp_path / "worksheet.pdf", 3)
+        await define_either()(google_api_key="k").evaluate(
+            resource_pdf_paths=[str(tmp_path / "worksheet.pdf")], text="A worksheet."
+        )
+        [call] = providers.calls
+        assert [(type(a), a.media_type, a.data) for a in call["attachments"]] == [
+            (PdfAttachment, "application/pdf", data)
+        ]
+        assert call["messages"][1]["content"] == "user: A worksheet."
+
+    async def test_sends_the_images_and_no_pdf_when_the_caller_passes_images(
+        self, providers: ProviderFactory, tmp_path: Path
+    ) -> None:
+        a = png(tmp_path / "a.png", 100, 50)
+        b = png(tmp_path / "b.png", 60, 90)
+        await define_either()(google_api_key="k").evaluate(
+            EitherInput(
+                image_paths=[str(tmp_path / "a.png"), str(tmp_path / "b.png")], text="Two pages."
+            )
+        )
+        assert [(type(p), p.data) for p in providers.calls[0]["attachments"]] == [
+            (ImageAttachment, a),
+            (ImageAttachment, b),
+        ]
+
+    async def test_refuses_neither_or_both_before_any_model_call(
+        self, providers: ProviderFactory, tmp_path: Path
+    ) -> None:
+        pdf(tmp_path / "w.pdf", 1)
+        png(tmp_path / "a.png", 100, 50)
+        evaluator = define_either()(google_api_key="k")
+        with pytest.raises(
+            InputValidationError,
+            match=r"^Provide exactly one of resource_pdf_paths, image_paths; received none\.$",
+        ):
+            await evaluator.evaluate(text="Nothing.")
+        with pytest.raises(
+            InputValidationError,
+            match=r"received resource_pdf_paths, image_paths\.$",
+        ):
+            await evaluator.evaluate(
+                resource_pdf_paths=[str(tmp_path / "w.pdf")],
+                image_paths=[str(tmp_path / "a.png")],
+                text="Both.",
+            )
+        assert providers.calls == []
+
+    async def test_refuses_a_file_that_is_not_a_pdf_sent_as_the_pdf_before_any_model_call(
+        self, providers: ProviderFactory, tmp_path: Path
+    ) -> None:
+        png(tmp_path / "a.png", 100, 50)
+        with pytest.raises(
+            InputValidationError,
+            match=r'^resource_pdf_paths\[0\]: ".*a\.png" is not a readable PDF',
+        ):
+            await define_either()(google_api_key="k").evaluate(
+                resource_pdf_paths=[str(tmp_path / "a.png")], text="An image."
+            )
+        assert providers.calls == []
+
+    async def test_refuses_a_pdf_outside_its_page_bounds_before_any_model_call(
+        self, providers: ProviderFactory, tmp_path: Path
+    ) -> None:
+        pdf(tmp_path / "long.pdf", 4)
+        with pytest.raises(
+            InputValidationError,
+            match=r'^resource_pdf_paths\[0\]: ".*long\.pdf" has 4 pages; it must have 1 to 3\.$',
+        ):
+            await define_either()(google_api_key="k").evaluate(
+                resource_pdf_paths=[str(tmp_path / "long.pdf")], text="Long."
+            )
+        assert providers.calls == []
+
+    @pytest.mark.parametrize(
+        ("images", "pdfs", "message"),
+        [
+            (
+                True,
+                False,
+                "Thing can attach PDFs to a request, and the configured provider "
+                '"google:gemini-3-flash-preview" does not declare support for PDF attachments.',
+            ),
+            (
+                False,
+                True,
+                "Thing can attach images to a request, and the configured provider "
+                '"google:gemini-3-flash-preview" does not declare support for attachments.',
+            ),
+        ],
+    )
+    def test_refuses_a_provider_that_does_not_declare_support_for_a_kind_it_may_attach(
+        self, images: bool, pdfs: bool, message: str
+    ) -> None:
+        def partial(config: ProviderConfig) -> FakeProvider:
+            return FakeProvider(
+                config, _verdict, supports_attachments=images, supports_pdf_attachments=pdfs
+            )
+
+        with (
+            patch("learning_commons_evaluators.evaluators.base.create_provider", partial),
+            pytest.raises(ConfigurationError, match=f"^{re.escape(message)}$"),
+        ):
+            define_either()(google_api_key="k")
+
+    async def test_asks_only_for_pdf_support_when_the_contract_attaches_only_pdfs(
+        self, tmp_path: Path
+    ) -> None:
+        schema = copy.deepcopy(EITHER_INPUT_SCHEMA)
+        del schema["oneOf"], schema["properties"]["image_paths"]
+        schema["required"] = ["resource_pdf_paths", "text"]
+        pdf_only = define_either(schema, ATTACH_EITHER[:1])
+        made: list[FakeProvider] = []
+
+        def pdfs_only(config: ProviderConfig, *, pdfs: bool = True) -> FakeProvider:
+            made.append(
+                FakeProvider(
+                    config, _verdict, supports_attachments=False, supports_pdf_attachments=pdfs
+                )
+            )
+            return made[-1]
+
+        pdf(tmp_path / "w.pdf", 1)
+        with patch("learning_commons_evaluators.evaluators.base.create_provider", pdfs_only):
+            await pdf_only(google_api_key="k").evaluate(
+                resource_pdf_paths=[str(tmp_path / "w.pdf")], text="A worksheet."
+            )
+        assert [type(a) for a in made[0].calls[0]["attachments"]] == [PdfAttachment]
+
+        def no_pdfs(config: ProviderConfig) -> FakeProvider:
+            return pdfs_only(config, pdfs=False)
+
+        with (
+            patch("learning_commons_evaluators.evaluators.base.create_provider", no_pdfs),
+            pytest.raises(ConfigurationError, match="^Thing attaches PDFs to each request, and"),
+        ):
+            pdf_only(google_api_key="k")
 
 
 # --- x-model-only output fields ------------------------------------------------------

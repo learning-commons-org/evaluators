@@ -33,7 +33,7 @@ from learning_commons_evaluators.providers._common import (
     truncated_output,
 )
 from learning_commons_evaluators.providers.base import (
-    ImageAttachment,
+    Attachment,
     LLMResponse,
     Message,
     Provider,
@@ -90,6 +90,7 @@ class GoogleProvider:
     """``LLMProvider`` for Google Gemini models."""
 
     supports_attachments = True
+    supports_pdf_attachments = True
 
     def __init__(self, config: ProviderConfig, *, client: Client | None = None) -> None:
         model, api_key = require_config(config, Provider.GOOGLE)
@@ -136,7 +137,7 @@ class GoogleProvider:
         temperature: float | None,
         max_tokens: int | None,
         schema: type[BaseModel] | None,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: str | None = None,
     ) -> dict[str, Any]:
         from google.genai import types
@@ -162,14 +163,14 @@ class GoogleProvider:
             for m in rest
         ]
         if attachments:
-            # Each image is an inline-data part: the bytes plus their media type.
+            # Each file, image or PDF, is an inline-data part: the bytes plus their media type.
             index = last_user_turn(rest)
             contents[index] = types.Content(
                 role="user",
                 parts=around_text(
                     types.Part.from_text(text=rest[index]["content"]),
                     attachments,
-                    lambda a: types.Part.from_bytes(data=a.data, mime_type=a.media_type),
+                    lambda a, _name: types.Part.from_bytes(data=a.data, mime_type=a.media_type),
                 ),
             )
         return {
@@ -193,7 +194,7 @@ class GoogleProvider:
         *,
         temperature: float | None = None,
         max_tokens: int | None = None,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: str | None = None,
     ) -> LLMResponse[T]:
         start = time.perf_counter()

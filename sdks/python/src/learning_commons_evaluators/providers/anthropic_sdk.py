@@ -37,9 +37,10 @@ from learning_commons_evaluators.providers._common import (
     truncated_output,
 )
 from learning_commons_evaluators.providers.base import (
-    ImageAttachment,
+    Attachment,
     LLMResponse,
     Message,
+    PdfAttachment,
     Provider,
     ProviderConfig,
     TextGenerationResponse,
@@ -62,6 +63,7 @@ class AnthropicProvider:
     """``LLMProvider`` for Anthropic models."""
 
     supports_attachments = True
+    supports_pdf_attachments = True
 
     def __init__(self, config: ProviderConfig, *, client: AsyncAnthropic | None = None) -> None:
         model, api_key = require_config(config, Provider.ANTHROPIC)
@@ -93,7 +95,7 @@ class AnthropicProvider:
         messages: Sequence[Message],
         temperature: float | None,
         max_tokens: int | None,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: str | None = None,
     ) -> dict[str, Any]:
         from anthropic import omit
@@ -101,18 +103,20 @@ class AnthropicProvider:
         system, rest = split_system(messages)
         turns: list[dict[str, Any]] = [{"role": m["role"], "content": m["content"]} for m in rest]
         if attachments:
-            # Each image is an ``image`` block with a base64 source.
+            # Each file is a base64 block: an ``image`` for an image, a ``document`` for a PDF,
+            # titled with its name.
             index = last_user_turn(rest)
             turns[index]["content"] = around_text(
                 {"type": "text", "text": rest[index]["content"]},
                 attachments,
-                lambda a: {
-                    "type": "image",
+                lambda a, name: {
+                    "type": "document" if isinstance(a, PdfAttachment) else "image",
                     "source": {
                         "type": "base64",
                         "media_type": a.media_type,
                         "data": base64_data(a),
                     },
+                    **({"title": name} if name else {}),
                 },
             )
         request: dict[str, Any] = {
@@ -175,7 +179,7 @@ class AnthropicProvider:
         *,
         temperature: float | None = None,
         max_tokens: int | None = None,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: str | None = None,
     ) -> LLMResponse[T]:
         from anthropic import transform_schema

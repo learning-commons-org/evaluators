@@ -1,4 +1,4 @@
-"""Where each adapter puts image attachments: on the final user turn, before or after its text.
+"""Where each adapter puts image and PDF attachments: on the final user turn, before or after its text.
 
 The three vendors spell an inline image three ways — an OpenAI ``input_image`` data URL, an
 Anthropic base64 ``image`` block, a Gemini inline-data part — and every one of them must
@@ -14,7 +14,12 @@ from typing import Any
 
 import pytest
 
-from learning_commons_evaluators.providers import ImageAttachment, Message
+from learning_commons_evaluators.providers import (
+    Attachment,
+    ImageAttachment,
+    Message,
+    PdfAttachment,
+)
 from learning_commons_evaluators.providers._common import around_text, last_user_turn
 from tests.unit.providers import test_anthropic_sdk, test_google_genai, test_openai_sdk
 
@@ -27,8 +32,13 @@ JPEG = ImageAttachment(
 WEBP = ImageAttachment(
     data=b"RIFF third image bytes", media_type="image/webp", position="after_text"
 )
+PDF = PdfAttachment(
+    data=b"%PDF-1.7 document bytes", media_type="application/pdf", position="after_text"
+)
 #: Out of position order, so a test sees array order kept within each side of the text.
 MIXED = [replace(PNG, position="after_text"), JPEG, WEBP]
+#: A PDF after the text listed before one ahead of it: names follow the order sent.
+TWO_PDFS: list[Attachment] = [PDF, PNG, replace(PDF, position="before_text")]
 
 CONVERSATION: list[Message] = [
     {"role": "system", "content": "You are a reviewer."},
@@ -40,7 +50,7 @@ CONVERSATION: list[Message] = [
 SYSTEM_ONLY: list[Message] = [{"role": "system", "content": "You are a reviewer."}]
 
 
-def b64(attachment: ImageAttachment) -> str:
+def b64(attachment: Attachment) -> str:
     return base64.b64encode(attachment.data).decode("ascii")
 
 
@@ -52,11 +62,21 @@ def test_the_last_user_turn_is_found_behind_a_trailing_assistant_turn() -> None:
 
 def test_each_image_goes_before_or_after_the_text_as_its_position_says_in_array_order() -> None:
     # The one rule every adapter places through, as the TypeScript provider orders its parts.
-    assert around_text("text", MIXED, lambda a: a.media_type) == [
+    assert around_text("text", MIXED, lambda a, name: a.media_type) == [
         "image/jpeg",
         "text",
         "image/png",
         "image/webp",
+    ]
+
+
+def test_each_pdf_is_named_by_its_place_among_the_pdfs_sent() -> None:
+    # Images have no name; the caller's file name is never sent (spec §4.3).
+    assert around_text("text", TWO_PDFS, lambda a, name: name or a.media_type) == [
+        "image/png",
+        "attachment-1.pdf",
+        "text",
+        "attachment-2.pdf",
     ]
 
 
@@ -113,6 +133,31 @@ class TestOpenAI:
             "data:image/webp;",
         ]
 
+    def test_declares_pdf_attachment_support(self) -> None:
+        adapter = test_openai_sdk._adapter(test_openai_sdk._client())
+        assert adapter.supports_pdf_attachments is True
+
+    async def test_sends_a_pdf_as_an_input_file_where_its_position_says(self) -> None:
+        kwargs = await self.run(CONVERSATION, attachments=[PNG, PDF])
+        assert kwargs["input"][-1]["content"][1:] == [
+            {"type": "input_text", "text": "second"},
+            {
+                "type": "input_file",
+                "filename": "attachment-1.pdf",
+                "file_data": f"data:application/pdf;base64,{b64(PDF)}",
+            },
+        ]
+
+    async def test_names_pdfs_in_the_order_sent_whatever_their_positions(self) -> None:
+        kwargs = await self.run(CONVERSATION, attachments=TWO_PDFS)
+        content = kwargs["input"][-1]["content"]
+        assert [part.get("filename", part["type"]) for part in content] == [
+            "input_image",
+            "attachment-1.pdf",
+            "input_text",
+            "attachment-2.pdf",
+        ]
+
     async def test_sends_a_text_only_request_exactly_as_before(self) -> None:
         kwargs = await self.run(CONVERSATION)
         assert kwargs["input"][-1] == {"role": "user", "content": "second"}
@@ -166,6 +211,31 @@ class TestAnthropic:
             "image/webp",
         ]
 
+    def test_declares_pdf_attachment_support(self) -> None:
+        adapter = test_anthropic_sdk._adapter(test_anthropic_sdk._client())
+        assert adapter.supports_pdf_attachments is True
+
+    async def test_sends_a_pdf_as_a_document_block_where_its_position_says(self) -> None:
+        kwargs = await self.run(CONVERSATION, attachments=[PNG, PDF])
+        assert kwargs["messages"][-1]["content"][1:] == [
+            {"type": "text", "text": "second"},
+            {
+                "type": "document",
+                "source": {"type": "base64", "media_type": "application/pdf", "data": b64(PDF)},
+                "title": "attachment-1.pdf",
+            },
+        ]
+
+    async def test_titles_pdfs_in_the_order_sent_whatever_their_positions(self) -> None:
+        kwargs = await self.run(CONVERSATION, attachments=TWO_PDFS)
+        content = kwargs["messages"][-1]["content"]
+        assert [part.get("title", part["type"]) for part in content] == [
+            "image",
+            "attachment-1.pdf",
+            "text",
+            "attachment-2.pdf",
+        ]
+
     async def test_sends_a_text_only_request_exactly_as_before(self) -> None:
         kwargs = await self.run(CONVERSATION)
         assert kwargs["messages"][-1] == {"role": "user", "content": "second"}
@@ -211,6 +281,16 @@ class TestGoogle:
             "image/png",
             "image/webp",
         ]
+
+    def test_declares_pdf_attachment_support(self) -> None:
+        adapter = test_google_genai._adapter(test_google_genai._client())
+        assert adapter.supports_pdf_attachments is True
+
+    async def test_sends_a_pdf_as_inline_data_where_its_position_says(self) -> None:
+        kwargs = await self.run(CONVERSATION, attachments=[PNG, PDF])
+        image, text, pdf = kwargs["contents"][-1].parts
+        assert (image.inline_data.mime_type, text.text) == ("image/png", "second")
+        assert (pdf.inline_data.data, pdf.inline_data.mime_type) == (PDF.data, "application/pdf")
 
     async def test_sends_a_text_only_request_exactly_as_before(self) -> None:
         kwargs = await self.run(CONVERSATION)

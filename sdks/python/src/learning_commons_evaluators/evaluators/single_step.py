@@ -23,7 +23,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, ClassVar, Generic, NoReturn, TypeGuard, TypeVar, cast, get_args
+from typing import Any, ClassVar, Generic, Literal, NoReturn, TypeGuard, TypeVar, cast, get_args
 
 from pydantic import BaseModel
 
@@ -41,6 +41,7 @@ from learning_commons_evaluators.evaluators.source_passages import (
     source_passage_fields,
 )
 from learning_commons_evaluators.features.image_source import ImageBounds, load_image
+from learning_commons_evaluators.features.pdf_source import PdfBounds, load_pdf
 from learning_commons_evaluators.features.preprocessing import (
     check_implementation,
     format_number,
@@ -48,11 +49,12 @@ from learning_commons_evaluators.features.preprocessing import (
 )
 from learning_commons_evaluators.prompts.render import render_prompt
 from learning_commons_evaluators.providers import (
+    Attachment,
     AttachmentPosition,
-    ImageAttachment,
     ImageMediaType,
     LLMProvider,
     Message,
+    PdfMediaType,
     Provider,
     call_with_resampling,
 )
@@ -80,50 +82,90 @@ _SUPPORTED_FORMATS: tuple[ImageMediaType, ...] = get_args(ImageMediaType)
 _SUPPORTED_POSITIONS: tuple[AttachmentPosition, ...] = get_args(AttachmentPosition)
 
 
+@dataclass(frozen=True)
+class _Kind:
+    block: str
+    formats: tuple[str, ...]
+    pairs: tuple[tuple[str, str], ...]
+    bounds: type[ImageBounds] | type[PdfBounds]
+
+
+#: Each attachment kind this SDK sends: the block bounding its items, the formats that block
+#: may list, and the bounds that come in min/max pairs.
+_KINDS: Mapping[str, _Kind] = {
+    "image": _Kind(
+        "x-image",
+        _SUPPORTED_FORMATS,
+        (("min_bytes", "max_bytes"), ("min_edge", "max_edge")),
+        ImageBounds,
+    ),
+    "pdf": _Kind(
+        "x-pdf",
+        get_args(PdfMediaType),
+        (("min_bytes", "max_bytes"), ("min_pages", "max_pages")),
+        PdfBounds,
+    ),
+}
+
+
 def _is_number(value: object) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 @dataclass(frozen=True)
 class AttachedInput:
-    """An input whose files the step attaches, where they go, and the ``x-image`` bounds on its items."""
+    """An input whose files the step attaches, where they go, and the bounds its kind declares on its items."""
 
     input: str
+    kind: Literal["image", "pdf"]
     position: AttachmentPosition
-    bounds: ImageBounds
+    bounds: ImageBounds | PdfBounds
 
 
 def attachments_of(
     step: Step, input_schema: Mapping[str, Any], evaluator_name: str
 ) -> tuple[AttachedInput, ...]:
-    """The step's attached inputs, each paired with the ``x-image`` bounds on its items.
+    """The step's attached inputs, each paired with the bounds its kind declares on its items:
+    ``x-image`` for an image, ``x-pdf`` for a PDF.
 
     Read from the contract, and refused at class creation if a declaration cannot be
     honoured: an attached input without complete bounds, or of a kind this SDK cannot send,
     would otherwise reach the model unchecked or not at all. A missing or misspelled bound
     would compare against nothing and silently pass, so every field is checked here.
+
+    An attached input is ``required``, or one alternative of the input schema's root
+    ``oneOf``, which ``validate_inputs`` holds to exactly one present: a PDF or images, say.
+    Anything else optional would let a request through with no file at all.
     """
     properties: Mapping[str, Any] = input_schema.get("properties", {})
     required = input_schema.get("required", [])
+    one_of = input_schema.get("oneOf", [])
     attached: list[AttachedInput] = []
     for entry in step.attachments:
 
         def refuse(why: str, name: str = entry.input) -> NoReturn:
             raise ValueError(f'{evaluator_name} config.json attaches "{name}": {why}')
 
-        if entry.kind != "image":
-            refuse(f'kind "{entry.kind}" is not supported; this SDK sends only images.')
+        kind = _KINDS.get(entry.kind) if isinstance(entry.kind, str) else None
+        if kind is None:
+            refuse(f'kind "{entry.kind}" is not supported; expected {" or ".join(_KINDS)}.')
         if entry.position not in _SUPPORTED_POSITIONS:
             refuse(
                 f'position "{entry.position}" is not supported; '
                 f"expected {' or '.join(_SUPPORTED_POSITIONS)}."
             )
         spec = properties.get(entry.input)
-        # Optional or non-array, a request could omit the images and be sent without them.
+        # Non-array, or optional outside a `oneOf`, a request could omit the files and be sent without them.
         if not isinstance(spec, Mapping) or spec.get("type") != "array":
             refuse("it must be an array input.")
-        if entry.input not in required:
-            refuse("it must be listed in `required`.")
+        alternative = any(
+            isinstance(alt, Mapping) and alt.get("required") == [entry.input] for alt in one_of
+        )
+        if entry.input not in required and not alternative:
+            refuse(
+                "it must be listed in `required`, or be an alternative of the input schema's "
+                "root `oneOf`."
+            )
         least, most = spec.get("minItems"), spec.get("maxItems")
         if not _is_number(least) or least < 1:
             refuse("it must declare `minItems` of at least 1.")
@@ -132,38 +174,40 @@ def attachments_of(
         items = spec.get("items")
         if not isinstance(items, Mapping) or items.get("type") != "string":
             refuse("its items must be strings (file paths).")
-        declared = items.get("x-image")
+        block = kind.block
+        declared = items.get(block)
         if not isinstance(declared, Mapping):
-            refuse("its items need an `x-image` block.")
+            refuse(f"its items need an `{block}` block.")
         formats = declared.get("formats")
         if (
             not isinstance(formats, list)
             or not formats
-            or not all(f in _SUPPORTED_FORMATS for f in formats)
+            or not all(isinstance(f, str) and f in kind.formats for f in formats)
         ):
             refuse(
-                "`x-image.formats` must be a non-empty list drawn from "
-                f"{', '.join(_SUPPORTED_FORMATS)}."
+                f"`{block}.formats` must be a non-empty list drawn from {', '.join(kind.formats)}."
             )
         if declared.get("detect") != "signature":
-            refuse('`x-image.detect` must be "signature".')
-        for key in ("min_bytes", "max_bytes", "min_edge", "max_edge"):
-            if not _is_number(declared.get(key)):
-                refuse(f"`x-image.{key}` must be a number.")
-        bounds = ImageBounds(
+            refuse(f'`{block}.detect` must be "signature".')
+        for lo, hi in kind.pairs:
+            for key in (lo, hi):
+                if not _is_number(declared.get(key)):
+                    refuse(f"`{block}.{key}` must be a number.")
+            if declared[lo] > declared[hi]:
+                refuse(f"`{block}.{lo}` exceeds `{hi}`.")
+        bounds = kind.bounds(
             formats=tuple(formats),
             detect="signature",
-            min_bytes=declared["min_bytes"],
-            max_bytes=declared["max_bytes"],
-            min_edge=declared["min_edge"],
-            max_edge=declared["max_edge"],
+            # Whole numbers may be written as floats (1048576.0); file reads need ints.
+            **{key: int(declared[key]) for pair in kind.pairs for key in pair},
         )
-        if bounds.min_bytes > bounds.max_bytes:
-            refuse("`x-image.min_bytes` exceeds `max_bytes`.")
-        if bounds.min_edge > bounds.max_edge:
-            refuse("`x-image.min_edge` exceeds `max_edge`.")
         attached.append(
-            AttachedInput(entry.input, cast(AttachmentPosition, entry.position), bounds)
+            AttachedInput(
+                entry.input,
+                cast(Literal["image", "pdf"], entry.kind),
+                cast(AttachmentPosition, entry.position),
+                bounds,
+            )
         )
     return tuple(attached)
 
@@ -282,12 +326,28 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
             self._vendor, self._step.model.name
         )
         # Refused here, not at call time: a provider that ignores attachments would otherwise
-        # judge the claim with no image and return a confident verdict about nothing.
-        if self._attachments and not getattr(self.provider, "supports_attachments", False):
+        # judge the claim with no file and return a confident verdict about nothing.
+        if self._attaches("image") and not getattr(self.provider, "supports_attachments", False):
             raise ConfigurationError(
-                f"{self.metadata.label} attaches images to each request, and the configured "
+                f"{self.metadata.label} {self._attaches('image')}, and the configured "
                 f'provider "{self.provider.label}" does not declare support for attachments.'
             )
+        if self._attaches("pdf") and not getattr(self.provider, "supports_pdf_attachments", False):
+            raise ConfigurationError(
+                f"{self.metadata.label} {self._attaches('pdf')}, and the configured "
+                f'provider "{self.provider.label}" does not declare support for PDF attachments.'
+            )
+
+    def _attaches(self, kind: Literal["image", "pdf"]) -> str | None:
+        """How the contract attaches files of ``kind``, for a refusal; ``None`` if it does not."""
+        of_kind = [a for a in self._attachments if a.kind == kind]
+        if not of_kind:
+            return None
+        files = "images" if kind == "image" else "PDFs"
+        required = self.contract.input_schema.get("required", [])
+        if any(a.input in required for a in of_kind):
+            return f"attaches {files} to each request"
+        return f"can attach {files} to a request"
 
     async def evaluate(
         self, input: InputT | None = None, /, **fields: Any
@@ -422,28 +482,31 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
             {name: dumped[name] for name in _wire_names(self.output_model)}
         )
 
-    async def _load_attachments(
-        self, values: Mapping[str, InputValue]
-    ) -> tuple[ImageAttachment, ...]:
+    async def _load_attachments(self, values: Mapping[str, InputValue]) -> tuple[Attachment, ...]:
         """Every attached file, read in array order after validation and before any paid call.
 
         Read once per evaluation, not per resample. The reads are blocking file I/O, so they
-        run off the event loop.
+        run off the event loop. An input left out under the contract's ``oneOf`` attaches
+        nothing.
         """
-        loaded: list[ImageAttachment] = []
+        loaded: list[Attachment] = []
         for attached in self._attachments:
-            paths = values[attached.input]  # required, and validated as an array of strings
+            paths = values.get(attached.input) or ()  # validated as an array of strings
             for index, path in enumerate(paths):
                 assert isinstance(path, str)  # attachments_of refuses any other item type
-                loaded.append(
-                    await asyncio.to_thread(
-                        load_image,
-                        f"{attached.input}[{index}]",
-                        path,
-                        attached.bounds,
-                        position=attached.position,
+                field = f"{attached.input}[{index}]"
+                if isinstance(attached.bounds, PdfBounds):
+                    loaded.append(
+                        await asyncio.to_thread(
+                            load_pdf, field, path, attached.bounds, position=attached.position
+                        )
                     )
-                )
+                else:
+                    loaded.append(
+                        await asyncio.to_thread(
+                            load_image, field, path, attached.bounds, position=attached.position
+                        )
+                    )
         return tuple(loaded)
 
     def _prompt_inputs(

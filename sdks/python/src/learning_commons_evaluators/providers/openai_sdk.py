@@ -30,9 +30,10 @@ from learning_commons_evaluators.providers._common import (
     truncated_output,
 )
 from learning_commons_evaluators.providers.base import (
-    ImageAttachment,
+    Attachment,
     LLMResponse,
     Message,
+    PdfAttachment,
     Provider,
     ProviderConfig,
     TextGenerationResponse,
@@ -46,10 +47,24 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound=BaseModel)
 
 
+def _part(attachment: Attachment, name: str | None) -> dict[str, Any]:
+    """One attachment as a Responses API content part, its bytes inline as a base64 data URL.
+
+    An image is an ``input_image``, with ``detail`` the API's own default, written out because
+    the SDK's type requires it; the TypeScript SDK sends none and so gets the same. A PDF is an
+    ``input_file``, which the API reads as text plus page images; it requires a filename.
+    """
+    data_url = f"data:{attachment.media_type};base64,{base64_data(attachment)}"
+    if isinstance(attachment, PdfAttachment):
+        return {"type": "input_file", "filename": name, "file_data": data_url}
+    return {"type": "input_image", "image_url": data_url, "detail": "auto"}
+
+
 class OpenAIProvider:
     """``LLMProvider`` for OpenAI models."""
 
     supports_attachments = True
+    supports_pdf_attachments = True
 
     def __init__(self, config: ProviderConfig, *, client: AsyncOpenAI | None = None) -> None:
         model, api_key = require_config(config, Provider.OPENAI)
@@ -79,7 +94,7 @@ class OpenAIProvider:
         messages: Sequence[Message],
         temperature: float | None,
         max_tokens: int | None,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: str | None = None,
     ) -> dict[str, Any]:
         from openai import omit
@@ -87,18 +102,9 @@ class OpenAIProvider:
         system, rest = split_system(messages)
         turns: list[dict[str, Any]] = [{"role": m["role"], "content": m["content"]} for m in rest]
         if attachments:
-            # Each image is an ``input_image`` part carrying a base64 data URL. ``detail`` is
-            # the API's own default, written out because the SDK's type requires it; the
-            # TypeScript SDK sends none and so gets the same.
             index = last_user_turn(rest)
             turns[index]["content"] = around_text(
-                {"type": "input_text", "text": rest[index]["content"]},
-                attachments,
-                lambda a: {
-                    "type": "input_image",
-                    "image_url": f"data:{a.media_type};base64,{base64_data(a)}",
-                    "detail": "auto",
-                },
+                {"type": "input_text", "text": rest[index]["content"]}, attachments, _part
             )
         return {
             "model": self._model,
@@ -128,7 +134,7 @@ class OpenAIProvider:
         *,
         temperature: float | None = None,
         max_tokens: int | None = None,
-        attachments: Sequence[ImageAttachment] = (),
+        attachments: Sequence[Attachment] = (),
         reasoning_effort: str | None = None,
     ) -> LLMResponse[T]:
         start = time.perf_counter()

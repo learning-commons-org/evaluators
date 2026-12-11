@@ -88,9 +88,12 @@ from learning_commons_evaluators.logger import (
     get_logger,
 )
 from learning_commons_evaluators.providers import (
+    Attachment,
     AttachmentPosition,
     ImageAttachment,
     ImageMediaType,
+    PdfAttachment,
+    PdfMediaType,
     LLMProvider,
     Provider,
 )
@@ -191,6 +194,7 @@ __all__ = [
     "__version__",
     "AcademicStandard",
     "AcademicSubject",
+    "Attachment",
     "AttachmentPosition",
     "AuthenticationError",
     "BackgroundKnowledgeDemandsEvaluator",
@@ -248,6 +252,8 @@ __all__ = [
     "OrganizationalStructureInput",
     "OrganizationalStructureOutput",
     "Outcome",
+    "PdfAttachment",
+    "PdfMediaType",
     "Provider",
     "PurposeClarityEvaluator",
     "PurposeClarityInput",
