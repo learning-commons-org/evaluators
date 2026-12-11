@@ -2,6 +2,19 @@
 
 All notable changes to the `@learning-commons/evaluators` TypeScript SDK will be documented in this file.
 
+## [1.6.0](https://github.com/learning-commons-org/evaluators/compare/sdks-typescript-v1.5.0...sdks-typescript-v1.6.0) (2026-12-11)
+
+
+### Features
+
+* **sdk:** PDF attachments and either-or attached inputs in the TypeScript SDK ([#491](https://github.com/learning-commons-org/evaluators/issues/491)) ([ddab2d2](https://github.com/learning-commons-org/evaluators/commit/ddab2d2d89cd165030e02f1e4de01c993dd87eef))
+* **sdks:** select a system prompt by an input's value ([#497](https://github.com/learning-commons-org/evaluators/issues/497)) ([662e27a](https://github.com/learning-commons-org/evaluators/commit/662e27a56a6dc3d48e9ebe3e1113a077140378ca))
+
+
+### Bug Fixes
+
+* **grade-level-appropriateness:** reword the prompt and the reasoning field so Claude doesn't refuse it ([#489](https://github.com/learning-commons-org/evaluators/issues/489)) ([5112410](https://github.com/learning-commons-org/evaluators/commit/5112410d96be12c562086162d0781f214bdc8fc6)), closes [#455](https://github.com/learning-commons-org/evaluators/issues/455)
+
 ## [1.5.0](https://github.com/learning-commons-org/evaluators/compare/sdks-typescript-v1.4.0...sdks-typescript-v1.5.0) (2026-12-09)
 
 

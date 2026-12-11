@@ -1,5 +1,5 @@
 {
   "evals": "1.12.0",
   "sdks/python": "1.4.0",
-  "sdks/typescript": "1.5.0"
+  "sdks/typescript": "1.6.0"
 }
