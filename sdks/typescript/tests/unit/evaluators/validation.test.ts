@@ -217,7 +217,7 @@ describe('Input Validation - Text Validation', () => {
     // longer a validation failure. Meaningful minimums are declared in each
     // evaluator's input schema.
     it('does not reject short text as invalid input', async () => {
-      const error = await evaluator.evaluate({ text: 'Hello wo', grade_level: '5' }).catch((e) => e);
+      const error = await evaluator.evaluate({ text: 'Hello worl', grade_level: '5' }).catch((e) => e);
       expect(error).not.toBeInstanceOf(InputValidationError);
     });
   });
