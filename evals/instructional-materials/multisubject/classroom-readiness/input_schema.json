@@ -41,7 +41,12 @@
     },
     "grade_level": {
       "type": "string",
-      "description": "Optional target grade or grade band, for example \"5\" or \"6-8\"."
+      "enum": [
+        "6",
+        "7",
+        "8"
+      ],
+      "description": "Optional target grade: 6, 7 or 8, matching the evaluator's supported grades."
     }
   }
 }

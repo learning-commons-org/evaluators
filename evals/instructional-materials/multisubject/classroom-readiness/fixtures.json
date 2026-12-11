@@ -4,10 +4,9 @@
     "description": "math_task_clarity__fail__Integer Operations: Daily Warm-Ups",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "78796d64-474b-42df-8035-a50d32a29cca",
+      "resource_pdf_paths": ["pdfs/78796d64-474b-42df-8035-a50d32a29cca.pdf"],
       "subject": "math",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/78796d64-474b-42df-8035-a50d32a29cca.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -24,10 +23,9 @@
     "description": "math_task_clarity__pass__Geometric Transformations: Station Rotation",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "00d0a29a-d1b1-4dd0-a77f-18d010e5d2e3",
+      "resource_pdf_paths": ["pdfs/00d0a29a-d1b1-4dd0-a77f-18d010e5d2e3.pdf"],
       "subject": "math",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/00d0a29a-d1b1-4dd0-a77f-18d010e5d2e3.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -44,10 +42,9 @@
     "description": "math_task_clarity__fail__Decimal Operations: Practice Set",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "feb269a1-6107-4c04-8205-cb00fe6dc0a4",
+      "resource_pdf_paths": ["pdfs/feb269a1-6107-4c04-8205-cb00fe6dc0a4.pdf"],
       "subject": "math",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/feb269a1-6107-4c04-8205-cb00fe6dc0a4.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -64,10 +61,9 @@
     "description": "math_task_clarity__pass__Linear Equations: Practice Set",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "a0112870-e675-4a65-b9bc-7adb8b2ddefc",
+      "resource_pdf_paths": ["pdfs/a0112870-e675-4a65-b9bc-7adb8b2ddefc.pdf"],
       "subject": "math",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/a0112870-e675-4a65-b9bc-7adb8b2ddefc.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -84,10 +80,9 @@
     "description": "math_task_clarity__fail__Linear and Constant Functions: Matching Quiz",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "498d6fbe-fe92-4b8c-85a6-26926dbcdf56",
+      "resource_pdf_paths": ["pdfs/498d6fbe-fe92-4b8c-85a6-26926dbcdf56.pdf"],
       "subject": "math",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/498d6fbe-fe92-4b8c-85a6-26926dbcdf56.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -104,10 +99,9 @@
     "description": "math_task_clarity__pass__Algebraic Expressions: Task Cards",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "d61df6ba-617b-4606-9656-69098dab44ce",
+      "resource_pdf_paths": ["pdfs/d61df6ba-617b-4606-9656-69098dab44ce.pdf"],
       "subject": "math",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/d61df6ba-617b-4606-9656-69098dab44ce.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -124,10 +118,9 @@
     "description": "math_task_clarity__pass__Geometric Scaling: Practice Set",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "90569820-b86b-4d88-97f9-6eb44ee68144",
+      "resource_pdf_paths": ["pdfs/90569820-b86b-4d88-97f9-6eb44ee68144.pdf"],
       "subject": "math",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/90569820-b86b-4d88-97f9-6eb44ee68144.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -144,10 +137,9 @@
     "description": "math_task_clarity__pass__Proportional Relationships: Practice Set",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "b557be9b-e36a-4f6d-bfe5-79ad9e6ade64",
+      "resource_pdf_paths": ["pdfs/b557be9b-e36a-4f6d-bfe5-79ad9e6ade64.pdf"],
       "subject": "math",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/b557be9b-e36a-4f6d-bfe5-79ad9e6ade64.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -164,10 +156,9 @@
     "description": "math_task_clarity__pass__Geometric Reflections: Practice Set",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "3e40c4c8-0192-46bb-af12-fee102131a52",
+      "resource_pdf_paths": ["pdfs/3e40c4c8-0192-46bb-af12-fee102131a52.pdf"],
       "subject": "math",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/3e40c4c8-0192-46bb-af12-fee102131a52.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -184,10 +175,9 @@
     "description": "math_task_clarity__pass__One-Variable Equations: Practice Set",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "312c8633-811d-4758-af92-9279726bbd43",
+      "resource_pdf_paths": ["pdfs/312c8633-811d-4758-af92-9279726bbd43.pdf"],
       "subject": "math",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/312c8633-811d-4758-af92-9279726bbd43.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -204,10 +194,9 @@
     "description": "ela_answer_guidance__fail__The Outsiders: Vocabulary Lesson",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "f221d181-13a4-4a99-b781-bfdb57345dee",
+      "resource_pdf_paths": ["pdfs/f221d181-13a4-4a99-b781-bfdb57345dee.pdf"],
       "subject": "ela",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/f221d181-13a4-4a99-b781-bfdb57345dee.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Answer guidance fits open response",
@@ -224,10 +213,9 @@
     "description": "ela_task_clarity__fail__The Outsiders: Character Organizer",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "8d1839c9-7713-44eb-82f7-187829813a2d",
+      "resource_pdf_paths": ["pdfs/8d1839c9-7713-44eb-82f7-187829813a2d.pdf"],
       "subject": "ela",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/8d1839c9-7713-44eb-82f7-187829813a2d.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -244,10 +232,9 @@
     "description": "ela_answer_guidance__pass__Academic Writing Skills: Revised Text",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "3073a958-32ec-49ea-ba37-58456e0f9fdd",
+      "resource_pdf_paths": ["pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"],
       "subject": "ela",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Answer guidance fits open response",
@@ -264,10 +251,9 @@
     "description": "ela_questions_build__pass__Hatchet Survival Stations: Station Rotation",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "8c29e71f-b8b0-4618-b71b-ce1c375b3133",
+      "resource_pdf_paths": ["pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"],
       "subject": "ela",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Questions build toward the whole text",
@@ -284,10 +270,9 @@
     "description": "ela_task_clarity__pass__Character Inferences: Exit Ticket",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "aea999ae-c5af-488a-8bc4-e767ae85cfdc",
+      "resource_pdf_paths": ["pdfs/aea999ae-c5af-488a-8bc4-e767ae85cfdc.pdf"],
       "subject": "ela",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/aea999ae-c5af-488a-8bc4-e767ae85cfdc.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -304,10 +289,9 @@
     "description": "ela_answer_guidance__fail__Vocabulary Assessment: Quiz",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "6ea4f000-0f6e-48fe-ac1e-0a34c8140ea3",
+      "resource_pdf_paths": ["pdfs/6ea4f000-0f6e-48fe-ac1e-0a34c8140ea3.pdf"],
       "subject": "ela",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/6ea4f000-0f6e-48fe-ac1e-0a34c8140ea3.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Answer guidance fits open response",
@@ -324,10 +308,9 @@
     "description": "ela_task_clarity__fail__Hatchet Survival Stations: Station Rotation",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "8c29e71f-b8b0-4618-b71b-ce1c375b3133",
+      "resource_pdf_paths": ["pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"],
       "subject": "ela",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -344,10 +327,9 @@
     "description": "ela_answer_guidance__pass__Deep Trouble: Intro Vocab",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "14a9160a-d091-4424-bf2b-63785cb2e2cf",
+      "resource_pdf_paths": ["pdfs/14a9160a-d091-4424-bf2b-63785cb2e2cf.pdf"],
       "subject": "ela",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/14a9160a-d091-4424-bf2b-63785cb2e2cf.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Answer guidance fits open response",
@@ -364,10 +346,9 @@
     "description": "ela_questions_build__pass__Academic Writing Skills: Revised Text",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "3073a958-32ec-49ea-ba37-58456e0f9fdd",
+      "resource_pdf_paths": ["pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"],
       "subject": "ela",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Questions build toward the whole text",
@@ -384,10 +365,9 @@
     "description": "ela_task_clarity__pass__Indirect Characterization: Reading Lesson",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "b61b3b02-e65f-44bb-974c-a1963a54f87d",
+      "resource_pdf_paths": ["pdfs/b61b3b02-e65f-44bb-974c-a1963a54f87d.pdf"],
       "subject": "ela",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/b61b3b02-e65f-44bb-974c-a1963a54f87d.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -404,10 +384,9 @@
     "description": "science_task_clarity__fail__Chemical Energy Transfer: Guided Practice",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "35434777-4e06-4a5b-9be8-d1130f1bdbad",
+      "resource_pdf_paths": ["pdfs/35434777-4e06-4a5b-9be8-d1130f1bdbad.pdf"],
       "subject": "science",
-      "grade_level": "7",
-      "resource_pdf_path": "pdfs/35434777-4e06-4a5b-9be8-d1130f1bdbad.pdf"
+      "grade_level": "7"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -424,10 +403,9 @@
     "description": "science_task_clarity__pass__Heat Transfer: Reading Lesson",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "1c7cb6c0-b41b-49b9-aa9d-586ebbc7717e",
+      "resource_pdf_paths": ["pdfs/1c7cb6c0-b41b-49b9-aa9d-586ebbc7717e.pdf"],
       "subject": "science",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/1c7cb6c0-b41b-49b9-aa9d-586ebbc7717e.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -444,10 +422,9 @@
     "description": "science_task_clarity__fail__Classifying Matter: Card Sort",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "cf938eef-15cf-4ccd-b4b1-dac2cf456207",
+      "resource_pdf_paths": ["pdfs/cf938eef-15cf-4ccd-b4b1-dac2cf456207.pdf"],
       "subject": "science",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/cf938eef-15cf-4ccd-b4b1-dac2cf456207.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -464,10 +441,9 @@
     "description": "science_task_clarity__pass__Newton's Laws of Motion: Reading and Practice",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "146e10fb-2363-4eaf-9da6-9edab36e57d0",
+      "resource_pdf_paths": ["pdfs/146e10fb-2363-4eaf-9da6-9edab36e57d0.pdf"],
       "subject": "science",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/146e10fb-2363-4eaf-9da6-9edab36e57d0.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -484,10 +460,9 @@
     "description": "science_task_clarity__fail__Introductory Science Puzzles: Station Rotation",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "f21fab4f-40d9-47d1-9e2d-a4e292416a09",
+      "resource_pdf_paths": ["pdfs/f21fab4f-40d9-47d1-9e2d-a4e292416a09.pdf"],
       "subject": "science",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/f21fab4f-40d9-47d1-9e2d-a4e292416a09.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -504,10 +479,9 @@
     "description": "science_task_clarity__pass__Engineering Design Process: Criteria and Constraints",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "d106216a-11d3-4a93-a802-74887bc306f1",
+      "resource_pdf_paths": ["pdfs/d106216a-11d3-4a93-a802-74887bc306f1.pdf"],
       "subject": "science",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/d106216a-11d3-4a93-a802-74887bc306f1.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -524,10 +498,9 @@
     "description": "science_task_clarity__fail__Lunar Phases and Eclipses: Reading and Model",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "a7b48c18-0c98-461c-a641-df22ebe6802e",
+      "resource_pdf_paths": ["pdfs/a7b48c18-0c98-461c-a641-df22ebe6802e.pdf"],
       "subject": "science",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/a7b48c18-0c98-461c-a641-df22ebe6802e.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -544,10 +517,9 @@
     "description": "science_task_clarity__pass__Solar and Lunar Eclipses: Reading and Lab",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "3cfc41a3-1aa5-460a-9980-4acbb03c2962",
+      "resource_pdf_paths": ["pdfs/3cfc41a3-1aa5-460a-9980-4acbb03c2962.pdf"],
       "subject": "science",
-      "grade_level": "6",
-      "resource_pdf_path": "pdfs/3cfc41a3-1aa5-460a-9980-4acbb03c2962.pdf"
+      "grade_level": "6"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -564,10 +536,9 @@
     "description": "science_task_clarity__fail__Planetary Motion: Matching Worksheet",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "415ba50d-343d-45ad-b90c-c39a15bb5de5",
+      "resource_pdf_paths": ["pdfs/415ba50d-343d-45ad-b90c-c39a15bb5de5.pdf"],
       "subject": "science",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/415ba50d-343d-45ad-b90c-c39a15bb5de5.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
@@ -584,10 +555,9 @@
     "description": "science_task_clarity__pass__Energy Transformations: Science Lesson",
     "source": "Sniff test (evaluator label matched human majority)",
     "input": {
-      "worksheet_id": "0d48f4cf-819a-48d2-b62d-0658b97031cc",
+      "resource_pdf_paths": ["pdfs/0d48f4cf-819a-48d2-b62d-0658b97031cc.pdf"],
       "subject": "science",
-      "grade_level": "8",
-      "resource_pdf_path": "pdfs/0d48f4cf-819a-48d2-b62d-0658b97031cc.pdf"
+      "grade_level": "8"
     },
     "expected": {
       "dimension": "Task Clarity",
