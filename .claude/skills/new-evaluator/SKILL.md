@@ -26,8 +26,9 @@ for the rest: a check that skipped an evaluator was not run for it.
   contract PR or share a shape, titled `add the <Name> and <Name> evaluators`.
   Otherwise, run the skill once per evaluator.
 - **Steps 1–2:**
-  - Each evaluator gets its own module, registration, export, generated schema,
-    `.gitattributes` line and README rows.
+  - Each evaluator gets its own module, registration, export, generated schema
+    and `.gitattributes` line. Only the TS README rows that `docs.test.ts` requires
+    belong in the change (see "READMEs" in Step 6).
   - A shared unit-test suite is fine when the contracts share a shape (one suite
     subclassed or parametrized per evaluator), as long as every evaluator runs
     through it.
@@ -166,10 +167,9 @@ Run every command in this step from `sdks/python/`.
    excludes the evaluator (no `outcome`, or attachments), using the
    `conftest.py` helpers (`fixtures_for` / `keys_for`). It must skip cleanly
    when keys are absent.
-6. **README**: add the evaluator to `sdks/python/README.md`: the family table
-   (input and output schema links), the typical-input table, and the provider
-   row for its default provider. Leave out the Docs link until the docs-site page
-   exists: check that it doesn't 404 rather than copying the sibling's.
+6. **README**: don't update `sdks/python/README.md` by default. README changes go
+   in a follow-up docs PR (see "READMEs" in Step 6). No Python test checks the
+   README.
 7. **Verify**: `make verify` (runs check-generated, lint, format-check,
    typecheck, pip-check, and the unit suite).
 
@@ -212,9 +212,10 @@ Run every command in this step from `sdks/typescript/`.
    - `declarations.test.ts`, `scripts/generate-schema.test.ts`, and
      `tests/utils/test-helpers.ts` if it carries per-evaluator fixtures.
    - `docs.test.ts` fails unless `sdks/typescript/README.md` lists every
-     exported evaluator: add it to the family table and the
-     evaluator/functional-API table, with the same Docs-link caution as the
-     Python README.
+     exported evaluator in its evaluator/functional-API table. Add only that one
+     row per evaluator (class, helper, typical input), without re-padding the
+     rest of the table. Leave the family table, prose and Docs links to the
+     follow-up docs PR (see "READMEs" in Step 6).
 5. **Integration test**: `tests/integration/<evaluator>.integration.test.ts`,
    following the skip-without-keys pattern in `tests/README.md`. Import the
    contract's `fixtures.json` directly
@@ -704,6 +705,13 @@ meant to post. A failed edit to the body file can silently drop content.
 - Run `python3 scripts/check.py --fix` from the repo root before committing
   (use the interpreter `scripts/setup.sh` provisioned if bare `python3` lacks
   the harness deps).
+- **READMEs:** don't update the SDK READMEs by default: the family-table entries,
+  typical-input rows, provider rows, notes on new input kinds and Docs links. They
+  land in a follow-up docs PR, which the user may handle separately. The only
+  exception is what a test enforces: today that's TS `docs.test.ts`, which needs a
+  row in the evaluator/functional-API table for every exported evaluator. Add just
+  that. Say in the PR description that README updates are left for the follow-up.
+  Update a README in this change only when the user asks.
 - Ship as **two draft PRs** matching repo history: `feat(ts-sdk): add the <Name>
   evaluator` and `feat(python-sdk): add the <Name> evaluator`. Conventional
   commits are CI-enforced; releases are release-please — never touch versions
