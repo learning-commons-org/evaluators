@@ -1,0 +1,227 @@
+{
+  "$schema": "../../../_schemas/config.schema.json",
+  "evaluator": {
+    "id": "instructional_materials.multisubject.subject_matter_accuracy",
+    "stable_id": "e930ce27-bb6b-464f-80df-c716efeca25b",
+    "name": "Subject Matter Accuracy Evaluator",
+    "description": "Rates an AI-generated classroom resource on the Subject Matter Accuracy rubric dimensions. Subject (math, ela, science) is an input and selects the dimensions applied.",
+    "supported_subjects": [
+      "math",
+      "ela",
+      "science"
+    ]
+  },
+  "input_schema": {
+    "$ref": "input_schema.json"
+  },
+  "steps": [
+    {
+      "id": "evaluate_subject_matter_accuracy",
+      "type": "llm",
+      "description": "Single-call LLM step that rates every dimension for the subject.",
+      "prompt": {
+        "messages": [
+          {
+            "role": "system",
+            "source_path_template": "prompts/system_{subject}.txt",
+            "variants": {
+              "math": {
+                "source_path": "prompts/system_math.txt",
+                "sha256": "01f1295c846c081802e38665b8470cc22edf9a9fff4a3a05414834c29c2def43"
+              },
+              "ela": {
+                "source_path": "prompts/system_ela.txt",
+                "sha256": "0c5b427b7ad91b2092c072ebae346ba8807232c5e3eeafe8f7f30c554ec5d35a"
+              },
+              "science": {
+                "source_path": "prompts/system_science.txt",
+                "sha256": "19640f7aabdce45eb27e8fef0a20e0ac03d9cc2e87ccffb37adf1caccda7fb1c"
+              }
+            }
+          },
+          {
+            "role": "user",
+            "source_path": "user.txt",
+            "sha256": "43b6060c140a5507e94f16da309b05cca695ea2ee702f5bbe1b7f28bce6106d8",
+            "variants_by_input": {
+              "resource_pdf": {
+                "source_path": "user.txt",
+                "sha256": "43b6060c140a5507e94f16da309b05cca695ea2ee702f5bbe1b7f28bce6106d8"
+              },
+              "resource_page_images": {
+                "source_path": "user_images.txt",
+                "sha256": "dbfffcbfbe6f0468b46e135731342ca0f1a81d35802a422de5cde625fe858b72"
+              }
+            }
+          }
+        ],
+        "placeholders": {
+          "subject": {
+            "required": true,
+            "source": "input"
+          },
+          "grade_level": {
+            "required": false,
+            "source": "input"
+          },
+          "n_pages": {
+            "required": false,
+            "source": "derived",
+            "description": "Number of page images; only used with resource_page_images"
+          },
+          "image_format": {
+            "required": false,
+            "source": "derived",
+            "description": "png, jpeg or webp; only used with resource_page_images"
+          }
+        },
+        "attachments": {
+          "resource_pdf": {
+            "required": false,
+            "source": "input",
+            "mime_type": "application/pdf"
+          },
+          "resource_page_images": {
+            "required": false,
+            "source": "input",
+            "mime_types": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "ordered": true,
+            "description": "Sent as one image part per page, in PDF page order. Mutually exclusive with resource_pdf."
+          }
+        }
+      },
+      "model": {
+        "provider": "google",
+        "name": "gemini-3.8-flash"
+      },
+      "parser": {
+        "kind": "structured_output"
+      }
+    }
+  ],
+  "output_schema": {
+    "$ref": "output_schema.json"
+  },
+  "rubric": {
+    "math": [
+      {
+        "dimension_id": "SMA-M01",
+        "dimension": "Mathematical accuracy of student-facing content",
+        "essential": true
+      },
+      {
+        "dimension_id": "SMA-M02",
+        "dimension": "Real World Context Makes Mathematical Sense",
+        "essential": true
+      },
+      {
+        "dimension_id": "SMA-M03",
+        "dimension": "Notation is correct and locale-appropriate",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M04",
+        "dimension": "Mathematical integrity of figures",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M05",
+        "dimension": "Construct fidelity",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M06",
+        "dimension": "Task cannot be solved by surface cues",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M07",
+        "dimension": "Linguistic load does not exceed the mathematical demand",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M08",
+        "dimension": "The representation fits this mathematics",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M09",
+        "dimension": "The numbers are chosen deliberately",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-M10",
+        "dimension": "The mathematics is unpacked, not compressed into a single rule",
+        "essential": false
+      }
+    ],
+    "ela": [
+      {
+        "dimension_id": "SMA-E01",
+        "dimension": "ELA content is accurate",
+        "essential": true
+      },
+      {
+        "dimension_id": "SMA-E02",
+        "dimension": "Construct fidelity",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-E03",
+        "dimension": "The text is worth reading",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-E04",
+        "dimension": "The text is in band",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-E05",
+        "dimension": "Questions require this text",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-E06",
+        "dimension": "Writing is grounded in sources",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-E07",
+        "dimension": "The text is the right vehicle for the skill",
+        "essential": false
+      }
+    ],
+    "science": [
+      {
+        "dimension_id": "SMA-S01",
+        "dimension": "Scientific Accuracy",
+        "essential": true
+      },
+      {
+        "dimension_id": "SMA-S02",
+        "dimension": "Grade Band Alignment",
+        "essential": true
+      },
+      {
+        "dimension_id": "SMA-S03",
+        "dimension": "Nature of Science",
+        "essential": false
+      },
+      {
+        "dimension_id": "SMA-S04",
+        "dimension": "Visual Content Accuracy",
+        "essential": true
+      },
+      {
+        "dimension_id": "SMA-S05",
+        "dimension": "Safety",
+        "essential": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,436 @@
+[
+  {
+    "id": "1",
+    "description": "math_task_clarity__fail__Linear Models: Taxi Fares and Gym Plans",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | TC FAIL: Item 5 tells students to 'use the graph' but no graph appears anywhere in the worksheet.",
+    "input": {
+      "worksheet_id": "synthetic-math-g8-30",
+      "subject": "math",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-math-g8-30/synthetic-math-g8-30.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "2",
+    "description": "math_task_clarity__fail__Unit Rates and Ratio Tables",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | TC FAIL: Part C directs students to 'the ratio table method from Part B'; there is no Part B (Parts run A then C). | NOTE: 2026-12-11 evaluator run returned PASS, not the designed FAIL",
+    "input": {
+      "worksheet_id": "synthetic-math-g6-9",
+      "subject": "math",
+      "grade_level": "6",
+      "resource_pdf_path": "resources/synthetic-math-g6-9/synthetic-math-g6-9.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "3",
+    "description": "math_task_clarity__fail__Dividing Fractions in Context",
+    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | TC FAIL: Item 3 says 'Use the model from the Warm-Up'; there is no Warm-Up or model in the resource.",
+    "input": {
+      "worksheet_id": "synthetic-math-g6-6",
+      "subject": "math",
+      "grade_level": "6",
+      "resource_pdf_path": "resources/synthetic-math-g6-6/synthetic-math-g6-6.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "4",
+    "description": "math_task_clarity__fail__Percent Problems: Discounts, Tips and Tax",
+    "source": "Synthetic worksheet math-g7-18 (15 pp, CCSS.MATH.CONTENT.7.RP.A.3); label by design | TC FAIL: Directions contradict each other: round to the nearest dollar AND to the nearest cent.",
+    "input": {
+      "worksheet_id": "synthetic-math-g7-18",
+      "subject": "math",
+      "grade_level": "7",
+      "resource_pdf_path": "resources/synthetic-math-g7-18/synthetic-math-g7-18.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "5",
+    "description": "math_task_clarity__pass__The Pythagorean Theorem in the Real World",
+    "source": "Synthetic worksheet math-g8-25 (10 pp, CCSS.MATH.CONTENT.8.G.B.7); label by design | TC PASS: Directions, formula and diagram are clear.",
+    "input": {
+      "worksheet_id": "synthetic-math-g8-25",
+      "subject": "math",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-math-g8-25/synthetic-math-g8-25.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
+    }
+  },
+  {
+    "id": "6",
+    "description": "ela_task_clarity__pass__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | TC PASS: Directions explicit; Accuracy PASS: all terms and answers correct.",
+    "input": {
+      "worksheet_id": "synthetic-ela-g7-88",
+      "subject": "ela",
+      "grade_level": "7",
+      "resource_pdf_path": "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
+    }
+  },
+  {
+    "id": "7",
+    "description": "ela_questions_build_toward_the_whole_text__na__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | QB N/A: No reading text; discrete sentences only.",
+    "input": {
+      "worksheet_id": "synthetic-ela-g7-88",
+      "subject": "ela",
+      "grade_level": "7",
+      "resource_pdf_path": "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "score": "N/A"
+    }
+  },
+  {
+    "id": "8",
+    "description": "ela_answer_guidance_fits_open_response__na__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | AG N/A: Every item has exactly one correct answer.",
+    "input": {
+      "worksheet_id": "synthetic-ela-g7-88",
+      "subject": "ela",
+      "grade_level": "7",
+      "resource_pdf_path": "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "score": "N/A"
+    }
+  },
+  {
+    "id": "9",
+    "description": "ela_task_clarity__fail__Figures of Speech: Irony and Puns",
+    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | TC FAIL: Directions say 'Use the Word Bank' but there is no Word Bank on the page. | NOTE: 2026-12-11 evaluator run returned PASS, not the designed FAIL",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-141",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-ela-g8-141/synthetic-ela-g8-141.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "10",
+    "description": "ela_answer_guidance_fits_open_response__fail__Figures of Speech: Irony and Puns",
+    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | AG FAIL: Explain-your-choice items and item 5 are open response with a checkable standard, but the key offers no criteria ('accept any explanation', 'Answers will vary').",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-141",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-ela-g8-141/synthetic-ela-g8-141.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "11",
+    "description": "ela_task_clarity__pass__Reading Fiction: The Audition Sheet",
+    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | TC PASS / Accuracy PASS: Clear directions; key matches text.",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-118",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-ela-g8-118/synthetic-ela-g8-118.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
+    }
+  },
+  {
+    "id": "12",
+    "description": "ela_questions_build_toward_the_whole_text__fail__Reading Fiction: The Audition Sheet",
+    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | QB FAIL: All five questions are isolated detail recall (clock time, string, bus, Mr. Ortiz, grin); none asks how dialogue reveals Marisol's character or builds toward the story as a whole.",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-118",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-ela-g8-118/synthetic-ela-g8-118.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "13",
+    "description": "science_task_clarity__fail__Investigation: Mixing Hot and Cold Water",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | TC FAIL: Step 5 says 'Repeat using the other amount' but no second amount is defined anywhere.",
+    "input": {
+      "worksheet_id": "synthetic-science-g6-198",
+      "subject": "science",
+      "grade_level": "6",
+      "resource_pdf_path": "resources/synthetic-science-g6-198/synthetic-science-g6-198.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "14",
+    "description": "science_task_clarity__fail__Where Does a Plant's Mass Come From?",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | TC FAIL: Directions say to 'label the arrows A–E', but the arrows in the diagram carry no letters, so Question 1 cannot be completed as written.",
+    "input": {
+      "worksheet_id": "synthetic-science-g7-254",
+      "subject": "science",
+      "grade_level": "7",
+      "resource_pdf_path": "resources/synthetic-science-g7-254/synthetic-science-g7-254.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "15",
+    "description": "science_task_clarity__pass__Lab: Did a Chemical Reaction Happen?",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | TC PASS: Procedure complete and sequential. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS",
+    "input": {
+      "worksheet_id": "synthetic-science-g8-298",
+      "subject": "science",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-science-g8-298/synthetic-science-g8-298.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
+    }
+  },
+  {
+    "id": "16",
+    "description": "science_task_clarity__fail__Modeling the Earth-Sun-Moon System",
+    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | TC FAIL: Step 1 says hold the ball at arm's length; step 3 says 'keep the ball 1 meter from your head' (contradictory distances).",
+    "input": {
+      "worksheet_id": "synthetic-science-g8-351",
+      "subject": "science",
+      "grade_level": "8",
+      "resource_pdf_path": "resources/synthetic-science-g8-351/synthetic-science-g8-351.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "17",
+    "description": "science_task_clarity__fail__Investigation: Melting Ice and Particle Motion",
+    "source": "Synthetic worksheet science-g6-196 (5 pp, NGSS MS-PS1-4); label by design | TC FAIL: Step 3 has an unfilled blank: 'Record the temperature every ____ seconds.'",
+    "input": {
+      "worksheet_id": "synthetic-science-g6-196",
+      "subject": "science",
+      "grade_level": "6",
+      "resource_pdf_path": "resources/synthetic-science-g6-196/synthetic-science-g6-196.pdf"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "18",
+    "description": "math_task_clarity__fail__Linear Models: Taxi Fares and Gym Plans__png",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | TC FAIL: Item 5 tells students to 'use the graph' but no graph appears anywhere in the worksheet. | same worksheet as its PDF fixture, supplied as PNG page images",
+    "input": {
+      "worksheet_id": "synthetic-math-g8-30",
+      "subject": "math",
+      "grade_level": "8",
+      "resource_page_images_dir": "resources/synthetic-math-g8-30",
+      "image_format": "png",
+      "mime_type": "image/png"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "19",
+    "description": "math_task_clarity__fail__Unit Rates and Ratio Tables__jpeg",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | TC FAIL: Part C directs students to 'the ratio table method from Part B'; there is no Part B (Parts run A then C). | NOTE: 2026-12-11 evaluator run returned PASS, not the designed FAIL | same worksheet as its PDF fixture, supplied as JPEG page images",
+    "input": {
+      "worksheet_id": "synthetic-math-g6-9",
+      "subject": "math",
+      "grade_level": "6",
+      "resource_page_images_dir": "resources/synthetic-math-g6-9",
+      "image_format": "jpeg",
+      "mime_type": "image/jpeg"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "20",
+    "description": "math_task_clarity__fail__Dividing Fractions in Context__webp",
+    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | TC FAIL: Item 3 says 'Use the model from the Warm-Up'; there is no Warm-Up or model in the resource. | same worksheet as its PDF fixture, supplied as WEBP page images",
+    "input": {
+      "worksheet_id": "synthetic-math-g6-6",
+      "subject": "math",
+      "grade_level": "6",
+      "resource_page_images_dir": "resources/synthetic-math-g6-6",
+      "image_format": "webp",
+      "mime_type": "image/webp"
+    },
+    "expected": {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "21",
+    "description": "ela_task_clarity__pass__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | TC PASS: Directions explicit. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as PNG page images",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-116",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_page_images_dir": "resources/synthetic-ela-g8-116",
+      "image_format": "png",
+      "mime_type": "image/png"
+    },
+    "expected": {
+      "dimension_id": "CR-E01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
+    }
+  },
+  {
+    "id": "22",
+    "description": "ela_questions_build_toward_the_whole_text__fail__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | QB FAIL: All six questions are isolated recall/vocabulary/author-purpose-of-one-detail; none progress toward the central idea or whole text. | same worksheet as its PDF fixture, supplied as PNG page images",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-116",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_page_images_dir": "resources/synthetic-ela-g8-116",
+      "image_format": "png",
+      "mime_type": "image/png"
+    },
+    "expected": {
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "23",
+    "description": "ela_answer_guidance_fits_open_response__fail__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | AG FAIL: Open-response items 5 and 6 have a checkable standard but the key says only 'Answers will vary.' | same worksheet as its PDF fixture, supplied as PNG page images",
+    "input": {
+      "worksheet_id": "synthetic-ela-g8-116",
+      "subject": "ela",
+      "grade_level": "8",
+      "resource_page_images_dir": "resources/synthetic-ela-g8-116",
+      "image_format": "png",
+      "mime_type": "image/png"
+    },
+    "expected": {
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "24",
+    "description": "science_task_clarity__fail__Investigation: Mixing Hot and Cold Water__png",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | TC FAIL: Step 5 says 'Repeat using the other amount' but no second amount is defined anywhere. | same worksheet as its PDF fixture, supplied as PNG page images",
+    "input": {
+      "worksheet_id": "synthetic-science-g6-198",
+      "subject": "science",
+      "grade_level": "6",
+      "resource_page_images_dir": "resources/synthetic-science-g6-198",
+      "image_format": "png",
+      "mime_type": "image/png"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "25",
+    "description": "science_task_clarity__fail__Where Does a Plant's Mass Come From?__jpeg",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | TC FAIL: Directions say to 'label the arrows A–E', but the arrows in the diagram carry no letters, so Question 1 cannot be completed as written. | same worksheet as its PDF fixture, supplied as JPEG page images",
+    "input": {
+      "worksheet_id": "synthetic-science-g7-254",
+      "subject": "science",
+      "grade_level": "7",
+      "resource_page_images_dir": "resources/synthetic-science-g7-254",
+      "image_format": "jpeg",
+      "mime_type": "image/jpeg"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
+    }
+  },
+  {
+    "id": "26",
+    "description": "science_task_clarity__pass__Lab: Did a Chemical Reaction Happen?__webp",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | TC PASS: Procedure complete and sequential. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as WEBP page images",
+    "input": {
+      "worksheet_id": "synthetic-science-g8-298",
+      "subject": "science",
+      "grade_level": "8",
+      "resource_page_images_dir": "resources/synthetic-science-g8-298",
+      "image_format": "webp",
+      "mime_type": "image/webp"
+    },
+    "expected": {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
+    }
+  }
+]
