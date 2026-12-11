@@ -34,7 +34,7 @@ function adapterImportError(error: unknown, vendor: string, pkg: string): unknow
     : error;
 }
 import type {
-  ImageAttachment,
+  Attachment,
   LLMProvider,
   LLMRequest,
   LLMResponse,
@@ -139,27 +139,34 @@ function throwIfRefused(
 
 /**
  * Place attachments on the final user turn, before or after its text as each one's
- * `position` says, in array order, as the AI SDK's content parts. Each image travels as a
- * `file` part — bytes plus media type, the one inline form every vendor adapter accepts
- * (the SDK's older `image` part is deprecated). Turns before the last user turn, and all
+ * `position` says, in array order, as the AI SDK's content parts. Each file, image or PDF,
+ * travels as a `file` part — bytes plus media type, the one inline form every vendor adapter
+ * accepts (the SDK's older `image` part is deprecated). Turns before the last user turn, and all
  * text-only requests, pass through unchanged.
  */
-function withAttachments(messages: Message[], attachments: readonly ImageAttachment[] | undefined) {
+function withAttachments(messages: Message[], attachments: readonly Attachment[] | undefined) {
   if (!attachments?.length) return messages;
   const last = messages.map((m) => m.role).lastIndexOf('user');
   if (last === -1) {
     throw new Error('Attachments need a user message to be attached to.');
   }
-  const parts = (position: ImageAttachment['position']) =>
+  // PDFs are numbered in the order sent; the caller's file name is never sent (spec §4.3).
+  // The OpenAI adapter sends `filename` and the Anthropic one sends it as the document title.
+  let pdfs = 0;
+  const parts = (position: Attachment['position']) =>
     attachments
       .filter((a) => a.position === position)
-      .map((a) => ({ type: 'file' as const, data: a.data, mediaType: a.mediaType }));
+      .map((a) => ({
+        type: 'file' as const,
+        data: a.data,
+        mediaType: a.mediaType,
+        ...(a.type === 'pdf' ? { filename: `attachment-${++pdfs}.pdf` } : {}),
+      }));
+  const before = parts('before_text');
+  const after = parts('after_text');
   return messages.map((m, i) =>
     i === last
-      ? {
-          role: 'user' as const,
-          content: [...parts('before_text'), { type: 'text' as const, text: m.content }, ...parts('after_text')],
-        }
+      ? { role: 'user' as const, content: [...before, { type: 'text' as const, text: m.content }, ...after] }
       : m,
   );
 }
@@ -171,6 +178,7 @@ function withAttachments(messages: Message[], attachments: readonly ImageAttachm
 export class VercelAIProvider implements LLMProvider {
   readonly label: string;
   readonly supportsAttachments = true;
+  readonly supportsPdfAttachments = true;
   private readonly model: string;
 
   constructor(private config: ProviderConfig) {

@@ -161,6 +161,10 @@ function assertDefName(name: string, className: string): void {
  * The `$defs` key is the interface name. A property absent from `required` — on the
  * root or on a definition — is optional. The validator treats a missing or null
  * value there as absent.
+ *
+ * A root `oneOf` of `{ required: [name] }` alternatives, which the validator holds to
+ * exactly one present, becomes a union with one member per alternative: that property
+ * required, the others `null` at most. A caller passing both, or neither, fails to compile.
  */
 export function renderInputDeclarations(schema: JsonObject, className: string): string {
   const defs = (schema['$defs'] ?? {}) as Record<string, JsonObject>;
@@ -180,10 +184,28 @@ export function renderInputDeclarations(schema: JsonObject, className: string): 
       return `export interface ${name} {\n${body}\n}`;
     });
 
+  const alternatives = ((schema['oneOf'] ?? []) as JsonObject[]).map((alt) => {
+    const names = alt['required'];
+    if (!Array.isArray(names) || names.length !== 1 || typeof names[0] !== 'string') {
+      throw new Error(`oneOf alternative ${JSON.stringify(alt)} must be { "required": [<one property>] }`);
+    }
+    return names[0];
+  });
   const body = names
+    .filter((name) => !alternatives.includes(name))
     .map((name) => renderInputProperty(name, properties[name], defs, !required.has(name)))
     .join('\n');
-  const input = `export type ${className}Input = {\n${body}\n};`;
+  if (alternatives.length === 0) {
+    return [...interfaces, `export type ${className}Input = {\n${body}\n};`].join('\n\n');
+  }
+  const members = alternatives.map((chosen) => {
+    const lines = alternatives.map((name) =>
+      name === chosen ? renderInputProperty(name, properties[name], defs, false) : `  ${JSON.stringify(name)}?: null;`,
+    );
+    return `{\n${lines.join('\n')}\n}`;
+  });
+  const union = `(\n  | ${members.join('\n  | ')}\n)`;
+  const input = `export type ${className}Input = ${body ? `{\n${body}\n} & ` : ''}${union};`;
   return [...interfaces, input].join('\n\n');
 }
 

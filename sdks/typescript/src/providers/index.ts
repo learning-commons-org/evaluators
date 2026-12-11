@@ -5,8 +5,11 @@ export type {
   TextGenerationResponse,
   TextGenerationOptions,
   Message,
+  Attachment,
   ImageAttachment,
   ImageMediaType,
+  PdfAttachment,
+  PdfMediaType,
   AttachmentPosition,
   ProviderConfig,
 } from './base.js';

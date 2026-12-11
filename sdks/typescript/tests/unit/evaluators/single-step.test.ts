@@ -790,7 +790,7 @@ describe('attachmentsOf refuses a declaration it cannot honour', () => {
 
   it('accepts a complete declaration', () => {
     expect(declare([{ input: 'figures', kind: 'image', position: 'before_text' }], withBounds(X_IMAGE))()).toEqual([
-      { input: 'figures', position: 'before_text', bounds: X_IMAGE },
+      { input: 'figures', position: 'before_text', kind: 'image', bounds: X_IMAGE },
     ]);
   });
 
@@ -974,5 +974,173 @@ describe('defineSingleStepEvaluator tags each image with its declared position',
     });
 
     expect(vi.mocked(provider.generateStructured).mock.calls[0][0].attachments?.map((a) => a.position)).toEqual([position]);
+  });
+});
+
+const X_PDF = {
+  formats: ['application/pdf'],
+  detect: 'signature',
+  min_bytes: 64,
+  max_bytes: 1048576,
+  min_pages: 1,
+  max_pages: 3,
+};
+
+/** A PDF or images, never both: a `oneOf` over two attached inputs. */
+const EITHER_INPUT_SCHEMA = {
+  properties: {
+    resource_pdf_paths: { type: 'array', minItems: 1, maxItems: 1, items: { type: 'string', minLength: 1, 'x-pdf': X_PDF } },
+    image_paths: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', minLength: 1, 'x-image': X_IMAGE } },
+    text: { type: 'string', minLength: 1 },
+  },
+  required: ['text'],
+  oneOf: [{ required: ['resource_pdf_paths'] }, { required: ['image_paths'] }],
+};
+const ATTACH_EITHER = [
+  { input: 'resource_pdf_paths', kind: 'pdf', position: 'before_text' },
+  { input: 'image_paths', kind: 'image', position: 'before_text' },
+];
+
+describe('attachmentsOf with PDFs and either-or inputs', () => {
+  const pdfOnly = (xPdf: unknown, required = ['docs']) => ({
+    properties: { docs: { type: 'array', minItems: 1, maxItems: 1, items: { type: 'string', 'x-pdf': xPdf } } },
+    required,
+  });
+  const declare = (attachments: unknown, schema: unknown) =>
+    () => attachmentsOf(imageStep(attachments) as never, schema as never, 'Thing Evaluator');
+  const one = [{ input: 'docs', kind: 'pdf', position: 'after_text' }];
+
+  it('accepts a complete PDF declaration', () => {
+    expect(declare(one, pdfOnly(X_PDF))()).toEqual([{ input: 'docs', position: 'after_text', kind: 'pdf', bounds: X_PDF }]);
+  });
+
+  it('accepts each alternative of a root oneOf, though neither is required', () => {
+    expect(declare(ATTACH_EITHER, EITHER_INPUT_SCHEMA)().map((a) => [a.input, a.kind])).toEqual([
+      ['resource_pdf_paths', 'pdf'],
+      ['image_paths', 'image'],
+    ]);
+  });
+
+  it('refuses an optional attached input that is not a oneOf alternative', () => {
+    expect(declare(one, pdfOnly(X_PDF, []))).toThrow(/must be listed in `required`, or be an alternative of the input schema's root `oneOf`/);
+    expect(declare(one, { ...pdfOnly(X_PDF, []), oneOf: [{ required: ['docs', 'other'] }] })).toThrow(/must be listed in `required`/);
+  });
+
+  it("refuses a PDF input whose items carry no x-pdf, even with an image's bounds", () => {
+    expect(declare(one, pdfOnly(undefined))).toThrow(/need an `x-pdf` block/);
+    const imageBounds = { properties: { docs: { type: 'array', minItems: 1, maxItems: 1, items: { type: 'string', 'x-image': X_IMAGE } } }, required: ['docs'] };
+    expect(declare(one, imageBounds)).toThrow(/need an `x-pdf` block/);
+  });
+
+  it('refuses a missing or misspelled PDF bound, a non-PDF format, and inverted bounds', () => {
+    const noMaxPages: Record<string, unknown> = { ...X_PDF };
+    delete noMaxPages.max_pages;
+    expect(declare(one, pdfOnly(noMaxPages))).toThrow(/`x-pdf.max_pages` must be a number/);
+    expect(declare(one, pdfOnly({ ...X_PDF, formats: ['image/png'] }))).toThrow(/`x-pdf.formats` must be a non-empty list drawn from application\/pdf/);
+    expect(declare(one, pdfOnly({ ...X_PDF, detect: 'extension' }))).toThrow(/`x-pdf.detect` must be "signature"/);
+    expect(declare(one, pdfOnly({ ...X_PDF, min_pages: 4 }))).toThrow(/`x-pdf.min_pages` exceeds `max_pages`/);
+    expect(declare(one, pdfOnly({ ...X_PDF, min_bytes: 9e9 }))).toThrow(/`x-pdf.min_bytes` exceeds `max_bytes`/);
+  });
+
+  it('names both kinds when it refuses another', () => {
+    expect(declare([{ input: 'docs', kind: 'video', position: 'before_text' }], pdfOnly(X_PDF))).toThrow(
+      /kind "video" is not supported; expected image or pdf/,
+    );
+  });
+});
+
+describe('defineSingleStepEvaluator attaches a PDF or images, as the caller chooses', () => {
+  type In = { resource_pdf_paths?: string[] | null; image_paths?: string[] | null; text: string };
+  const E = defineSingleStepEvaluator<In, Output>({
+    contract: contract({ steps: [imageStep(ATTACH_EITHER)] }) as never,
+    inputSchema: EITHER_INPUT_SCHEMA as never,
+    outputSchema: OUTPUT_SCHEMA,
+    systemPrompt: 'system',
+    userPrompt: 'user: {text}',
+  });
+  const PDF = join(process.cwd(), 'tests/fixtures/pdfs/3-pages.pdf');
+  const PNG = join(process.cwd(), 'tests/fixtures/images/512x256.png');
+  const JPG = join(process.cwd(), 'tests/fixtures/images/512x256.jpg');
+  const capable = () => ({ ...fakeProvider(), supportsAttachments: true, supportsPdfAttachments: true });
+  const sentAttachments = (provider: LLMProvider) =>
+    vi.mocked(provider.generateStructured).mock.calls[0][0].attachments?.map((a) => [a.type, a.mediaType]);
+
+  it('sends the PDF, and no images, when the caller passes a PDF', async () => {
+    const provider = capable();
+    await new E({ llmProvider: provider, telemetry: false }).evaluate({ resource_pdf_paths: [PDF], text: 'A worksheet.' });
+    expect(sentAttachments(provider)).toEqual([['pdf', 'application/pdf']]);
+    expect(vi.mocked(provider.generateStructured).mock.calls[0][0].attachments?.[0].data).toEqual(new Uint8Array(readFileSync(PDF)));
+  });
+
+  it('sends the images, and no PDF, when the caller passes images', async () => {
+    const provider = capable();
+    await new E({ llmProvider: provider, telemetry: false }).evaluate({ image_paths: [PNG, JPG], resource_pdf_paths: null, text: 'Two pages.' });
+    expect(sentAttachments(provider)).toEqual([['image', 'image/png'], ['image', 'image/jpeg']]);
+  });
+
+  it('refuses neither or both before any model call', async () => {
+    const provider = capable();
+    const evaluator = new E({ llmProvider: provider, telemetry: false });
+    await expect(evaluator.evaluate({ text: 'Nothing.' })).rejects.toThrow(
+      'Provide exactly one of resource_pdf_paths, image_paths; received none.',
+    );
+    await expect(evaluator.evaluate({ resource_pdf_paths: [PDF], image_paths: [PNG], text: 'Both.' })).rejects.toThrow(
+      'Provide exactly one of resource_pdf_paths, image_paths; received resource_pdf_paths, image_paths.',
+    );
+    expect(provider.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file that is not a PDF, sent as the PDF, before any model call', async () => {
+    const provider = capable();
+    await expect(new E({ llmProvider: provider, telemetry: false }).evaluate({ resource_pdf_paths: [PNG], text: 'An image.' })).rejects.toThrow(
+      /resource_pdf_paths\[0\]: ".*512x256\.png" is not a readable PDF/,
+    );
+    expect(provider.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it('refuses a PDF outside its page bounds before any model call', async () => {
+    const provider = capable();
+    const tooLong = defineSingleStepEvaluator<In, Output>({
+      contract: contract({ steps: [imageStep(ATTACH_EITHER)] }) as never,
+      inputSchema: {
+        ...EITHER_INPUT_SCHEMA,
+        properties: {
+          ...EITHER_INPUT_SCHEMA.properties,
+          resource_pdf_paths: { ...EITHER_INPUT_SCHEMA.properties.resource_pdf_paths, items: { type: 'string', 'x-pdf': { ...X_PDF, max_pages: 2 } } },
+        },
+      } as never,
+      outputSchema: OUTPUT_SCHEMA,
+      systemPrompt: 'system',
+      userPrompt: 'user: {text}',
+    });
+    await expect(new tooLong({ llmProvider: provider, telemetry: false }).evaluate({ resource_pdf_paths: [PDF], text: 'Long.' })).rejects.toThrow(
+      /resource_pdf_paths\[0\]: ".*" has 3 pages; it must have 1 to 2/,
+    );
+    expect(provider.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it('refuses a provider that does not declare PDF support, even one that takes images', () => {
+    expect(() => new E({ llmProvider: { ...fakeProvider(), supportsAttachments: true }, telemetry: false })).toThrow(
+      'Thing can attach PDFs to a request, and the configured provider "google:gemini-3-flash-preview" does not declare support for PDF attachments.',
+    );
+    expect(() => new E({ llmProvider: { ...fakeProvider(), supportsPdfAttachments: true }, telemetry: false })).toThrow(
+      'Thing can attach images to a request, and the configured provider',
+    );
+  });
+
+  it('asks only for PDF support when the contract attaches only PDFs', async () => {
+    const PdfOnly = defineSingleStepEvaluator<{ resource_pdf_paths: string[]; text: string }, Output>({
+      contract: contract({ steps: [imageStep(ATTACH_EITHER.slice(0, 1))] }) as never,
+      inputSchema: { ...EITHER_INPUT_SCHEMA, properties: { ...EITHER_INPUT_SCHEMA.properties }, required: ['resource_pdf_paths', 'text'], oneOf: undefined } as never,
+      outputSchema: OUTPUT_SCHEMA,
+      systemPrompt: 'system',
+      userPrompt: 'user: {text}',
+    });
+    const provider = { ...fakeProvider(), supportsPdfAttachments: true };
+    await new PdfOnly({ llmProvider: provider, telemetry: false }).evaluate({ resource_pdf_paths: [PDF], text: 'A worksheet.' });
+    expect(sentAttachments(provider)).toEqual([['pdf', 'application/pdf']]);
+    expect(() => new PdfOnly({ llmProvider: fakeProvider(), telemetry: false })).toThrow(
+      'Thing attaches PDFs to each request, and the configured provider',
+    );
   });
 });

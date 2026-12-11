@@ -29,6 +29,24 @@ export interface ImageAttachment {
   position: AttachmentPosition;
 }
 
+/** A PDF's media type. */
+export type PdfMediaType = 'application/pdf';
+
+/**
+ * A PDF the model is asked to read alongside the prompt text. Sent only to a provider that
+ * declares {@link LLMProvider.supportsPdfAttachments}, so one built for images alone is
+ * never handed a document it would drop.
+ */
+export interface PdfAttachment {
+  type: 'pdf';
+  data: Uint8Array;
+  mediaType: PdfMediaType;
+  position: AttachmentPosition;
+}
+
+/** A file attached to the final user turn. */
+export type Attachment = ImageAttachment | PdfAttachment;
+
 /**
  * Request configuration for structured LLM generation
  */
@@ -45,8 +63,8 @@ export interface LLMRequest<T> {
    * is reported as an `LLMOutputProcessingError`, not returned cut off.
    */
   maxTokens?: number;
-  /** Images for the final user turn, in array order, each before or after its text as its `position` says. */
-  attachments?: readonly ImageAttachment[];
+  /** Files for the final user turn, in array order, each before or after its text as its `position` says. */
+  attachments?: readonly Attachment[];
   /**
    * How much the model reasons, in the vendor's own terms: OpenAI's `reasoning.effort`,
    * Anthropic's `effort`, Google's `thinkingLevel`. Absent sends nothing and leaves the
@@ -103,10 +121,17 @@ export interface LLMProvider {
   readonly label: string;
 
   /**
-   * Whether {@link LLMRequest.attachments} are honoured. Absent means no: an evaluator
-   * that needs to attach an image refuses such a provider up front.
+   * Whether image {@link LLMRequest.attachments} are honoured. Absent means no: an
+   * evaluator that needs to attach an image refuses such a provider up front.
    */
   readonly supportsAttachments?: boolean;
+
+  /**
+   * Whether PDF {@link LLMRequest.attachments} are honoured as well. Absent means no: an
+   * evaluator that attaches a PDF refuses such a provider up front, whatever
+   * {@link supportsAttachments} says.
+   */
+  readonly supportsPdfAttachments?: boolean;
 
   /**
    * Generate structured output from LLM using Zod schema
