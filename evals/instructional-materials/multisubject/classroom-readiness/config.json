@@ -5,10 +5,10 @@
     "stable_id": "d0e9fedd-cc67-4159-b900-240f3c10f687",
     "name": "Classroom Readiness Evaluator",
     "description": "Rates an AI-generated classroom resource on the Classroom Readiness rubric dimensions. Subject (math, ela, science) is an input and selects the dimensions applied.",
-    "supported_subjects": [
-      "math",
-      "ela",
-      "science"
+    "supported_grades": [
+      "6",
+      "7",
+      "8"
     ]
   },
   "input_schema": {
@@ -23,19 +23,21 @@
         "messages": [
           {
             "role": "system",
-            "source_path_template": "prompts/system_{subject}.txt",
             "variants": {
-              "math": {
-                "source_path": "prompts/system_math.txt",
-                "sha256": "fcc352b20abdca9e8d5e40992833a7682f1d9ea90e3121730678dfc363cc6a69"
-              },
-              "ela": {
-                "source_path": "prompts/system_ela.txt",
-                "sha256": "858b3018accabedb54ce2e7437fd96e006fccfbf40bb1f78631406f9873b014d"
-              },
-              "science": {
-                "source_path": "prompts/system_science.txt",
-                "sha256": "e52a83b70ae0748447c0d22ba88dccd48f98669abc79adbbb5525e33888d66db"
+              "input": "subject",
+              "files": {
+                "math": {
+                  "source_path": "prompts/system_math.txt",
+                  "sha256": "fcc352b20abdca9e8d5e40992833a7682f1d9ea90e3121730678dfc363cc6a69"
+                },
+                "ela": {
+                  "source_path": "prompts/system_ela.txt",
+                  "sha256": "858b3018accabedb54ce2e7437fd96e006fccfbf40bb1f78631406f9873b014d"
+                },
+                "science": {
+                  "source_path": "prompts/system_science.txt",
+                  "sha256": "e52a83b70ae0748447c0d22ba88dccd48f98669abc79adbbb5525e33888d66db"
+                }
               }
             }
           },
@@ -54,13 +56,6 @@
             "required": false,
             "source": "input"
           }
-        },
-        "attachments": {
-          "resource_pdf": {
-            "required": true,
-            "source": "input",
-            "mime_type": "application/pdf"
-          }
         }
       },
       "model": {
@@ -68,17 +63,21 @@
         "name": "gemini-3.8-flash"
       },
       "generation": {
-        "response_mime_type": "application/json"
+        "temperature": null
       },
       "parser": {
-        "kind": "json"
-      }
+        "kind": "structured_output"
+      },
+      "attachments": [
+        {
+          "input": "resource_pdf_paths",
+          "kind": "pdf",
+          "position": "before_text"
+        }
+      ]
     }
   ],
   "output_schema": {
     "$ref": "output_schema.json"
-  },
-  "outcome": {
-    "score": "dimension_ratings"
   }
 }

@@ -5,16 +5,30 @@
   "description": "Runtime inputs for the Classroom Readiness evaluator.",
   "type": "object",
   "required": [
-    "resource_pdf",
+    "resource_pdf_paths",
     "subject"
   ],
   "additionalProperties": false,
   "properties": {
-    "resource_pdf": {
-      "type": "string",
-      "contentEncoding": "base64",
-      "contentMediaType": "application/pdf",
-      "description": "The classroom resource as a PDF, including any answer key and teacher notes."
+    "resource_pdf_paths": {
+      "type": "array",
+      "description": "Path to the classroom resource as a PDF, including any answer key and teacher notes.",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "x-pdf": {
+          "formats": [
+            "application/pdf"
+          ],
+          "detect": "signature",
+          "min_bytes": 64,
+          "max_bytes": 31457280,
+          "min_pages": 1,
+          "max_pages": 25
+        }
+      }
     },
     "subject": {
       "type": "string",
