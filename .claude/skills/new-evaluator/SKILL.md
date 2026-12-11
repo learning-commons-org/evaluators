@@ -5,13 +5,55 @@ description: >
   implement and register the evaluator in the Python and TypeScript SDKs, and
   verify it with unit tests and live integration tests. Use when adding a new
   evaluator whose contract directory already exists under evals/.
-argument-hint: "<family>/<subject>/<evaluator> (e.g. durable-skills/ela-writing/critical-thinking)"
+argument-hint: "<family>/<subject>/<evaluator> [<more contracts>…] (e.g. durable-skills/ela-writing/critical-thinking)"
 ---
 
 # New evaluator: wire a contract into both SDKs
 
 Takes an evaluator whose **contract already exists** under `evals/` and ships it in
 both SDKs. This skill does not author contracts; it implements them.
+
+## Several evaluators in one change
+
+A contract PR can add more than one evaluator, often siblings with the same shape
+(for example Subject Matter Accuracy and Classroom Readiness, which share one input,
+attachment and output shape). Pass every contract path, and read each step below as
+applying to **every** evaluator. Never do a step for one evaluator and assume it holds
+for the rest: a check that skipped an evaluator was not run for it.
+
+- **Step 0:** check every contract, and report every missing file at once.
+- **PR shape:** ship one PR per SDK that covers all of them when they come from the same
+  contract PR or share a shape, titled `add the <Name> and <Name> evaluators`.
+  Otherwise, run the skill once per evaluator.
+- **Steps 1–2:**
+  - Each evaluator gets its own module, registration, export, generated schema,
+    `.gitattributes` line and README rows.
+  - A shared unit-test suite is fine when the contracts share a shape (one suite
+    subclassed or parametrized per evaluator), as long as every evaluator runs
+    through it.
+  - Update the pinned evaluator counts and lists for all of them.
+- **Step 3:** give the parity reviewer every contract path and canonical id.
+- **Step 4:**
+  - **Item 2:** capture and diff the events of every evaluator.
+  - **Item 3:** send one live event per evaluator per SDK. Two evaluators means two
+    events from each SDK. It's still one event per evaluator, so don't loop it.
+  - **The PR comment:** each SDK's telemetry comment covers every evaluator. Open with
+    a table of evaluator, HTTP status, and when and on which commit it ran, then give
+    one `json` block of the request body per evaluator.
+- **Step 5:**
+  - **Live tests:** run them for every evaluator, and report results per evaluator.
+  - **Example outputs:** one fixture per evaluator, the same fixtures in both SDKs. QA
+    each output on its own, then compare the SDKs per evaluator.
+  - **The PR comment:** each SDK's example-output comment has one section per
+    evaluator, each with its fixture link, QA summary and full envelope. Put the
+    envelopes in `<details>` blocks to keep the comment readable.
+- **Step 6:** PR descriptions name every evaluator, with per-evaluator results.
+- **Before you finish:**
+  - Check each PR's description and each comment you posted names every evaluator's
+    canonical id. Counting the ids in each comment body as you read it back is enough.
+  - If a comment missed an evaluator, run what's missing and edit that comment to add
+    it. Adding a missed evaluator isn't a change to what the event carries, so the
+    "post a new comment" rule in Step 4 doesn't apply.
 
 ## Step 0 — Precondition: the contract must exist. Error out if it doesn't.
 
@@ -313,7 +355,9 @@ uneven, so check it directly:
      was **not run**, and you should say so, not that it passed.
    - **Comment the payload on each SDK's PR.** Once the check passes, post on
      the Python PR what the Python run sent, and on the TS PR what the TS run
-     sent. Include:
+     sent. When the change adds several evaluators, run the check for each of them,
+     and cover them all in that one comment (see "Several evaluators in one
+     change"). Include:
      - the collector URL and the HTTP status it returned;
      - the commit SHA the run used and when it ran;
      - the request body, verbatim, as a `json` code block.
@@ -325,7 +369,7 @@ uneven, so check it directly:
      comment-attribution rules the user or repo has. If a later commit changes
      what the event carries, re-run the check and post a new comment rather
      than editing the old one.
-   - This is one real event per SDK in production analytics, which is the point
+   - This is one real event per SDK, per evaluator, in production analytics, which is the point
      of the check. Don't loop it. A 2xx doesn't prove every field survived,
      because the collector silently strips keys it doesn't know. The field-level
      diff in item 2 covers that.
@@ -372,7 +416,7 @@ verdict.
 
 **Comment an example output on each SDK's PR.** Reviewers should see what a
 caller actually gets back, not just a pass count. Once the live tests pass, run
-one fixture through each SDK's **public API**, not through the test harness or
+one fixture per evaluator through each SDK's **public API**, not through the test harness or
 the raw prompt. Import the evaluator from the package root, construct it, and
 call `evaluate`. Use the **same fixture on both sides**, so the two comments
 can be compared. Pick one whose expected label isn't the most common one, if
