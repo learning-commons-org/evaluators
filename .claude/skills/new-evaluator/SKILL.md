@@ -88,6 +88,24 @@ While there, read `config.json` to learn what you are implementing: single-step
 vs multi-step, the providers it declares (which decide the integration-test API
 keys), and any dependencies (e.g. the Knowledge Graph) or `x-image` input bounds.
 
+Then check the contract is one the SDKs' shared tests can run. `scripts/check.py`
+passing is not enough: `eval-fixtures` skips a contract that doesn't declare
+`fixtures` in its config. Check these two things by hand:
+
+- **Fixture inputs match `input_schema.json`.** Both SDKs' conformance,
+  prompt-parity, telemetry and injected-provider tests run every registered
+  evaluator on the first case of its `fixtures.json`. So validate each case's
+  `input` against `input_schema.json`: no extra keys, required inputs present,
+  arrays where the schema says array. File paths are relative to the contract
+  directory.
+- **A `grade_level` input declares an `enum` equal to `supported_grades`.** Both SDKs'
+  conformance tests require it.
+
+If either fails, stop and raise it on the contract PR, with the exact fix. Don't
+patch the contract on your branch. If you need to keep going while the contract PR
+is updated, use a throwaway local patch you never commit. Then drop it, rebase onto
+the fixed contract and regenerate before you commit anything.
+
 ## Step 1 — Python SDK (`sdks/python/`)
 
 Run every command in this step from `sdks/python/`.
@@ -214,6 +232,41 @@ Run every command in this step from `sdks/typescript/`.
    verify scripts check `dist/`, and nothing else builds it, so without a fresh
    build they fail on missing declarations or validate stale exports.
 
+## Shared tests that assume the usual evaluator shape
+
+The shared suites were written against the evaluators that existed when they were.
+An evaluator that differs needs a narrow, explicit adjustment to those tests, never a
+workaround in the evaluator. Expect these:
+
+- **No `outcome`** (the output isn't one verdict, e.g. one rating per rubric
+  dimension). These tests assume an `outcome` exists; relax each one only for an
+  evaluator whose contract declares none:
+  - **Python** (`test_registry_conformance.py`): "every factory-built evaluator
+    produces a single judgement" and `read_outcome(...).score is not None`.
+  - **TypeScript** (`registry-conformance.test.ts`): `readOutcome` finds a verdict.
+
+  With no `outcome`, `read_outcome` / `readOutcome` should report no score.
+- **No free-text input** (only files and enumerated choices):
+  - **Python's minimum-length conformance test:** skip it for such evaluators.
+  - **Python's telemetry test that no event carries the input text:** it must accept
+    an evaluator whose only leakable inputs are file paths, and expect
+    `text_length_chars` to be 0.
+
+  Both SDKs report 0 there, which is the same behaviour.
+- **Fixtures that pin something other than a top-level output field** (e.g. one
+  entry of a list): TS's "schema accepts the fixture values" test can't match
+  them. Add the evaluator to `FIXTURE_VALUE_GAPS` with a comment saying why. The
+  list fails loudly once the gap closes.
+- **The first evaluator to use a contract feature** (e.g. PDF attachments, prompt
+  variants): shared test fakes lag behind. TS's conformance and functional-API mock
+  providers declared image support but not `supportsPdfAttachments`. Update the
+  fakes to declare the capability; don't route around them.
+- **Prompt variants** (`variants` on a system message): TS takes the texts through
+  `systemPrompts`, keyed by input value, and only checks the keys. Add a unit test
+  that, for each key, compares the text sent with the file the contract's
+  `variants.files[key].source_path` names. Python reads by path, so a swapped TS
+  import would otherwise go unnoticed.
+
 ## Step 3 — Cross-SDK parity review (required once both implementations exist)
 
 Once Steps 1 and 2 are done and their unit suites pass, have the
@@ -250,6 +303,12 @@ three-leg comparison yourself: the `evals/` contract against each SDK's
 implementation and generated mirror.
 
 ## Step 4 — Telemetry check
+
+Commit both SDKs' changes on their branches before the live parts of Steps 4 and 5.
+They don't need to be pushed. That way the live telemetry check and the example
+outputs run on the SHA the PR will carry, and the PR comments can cite it. If a run
+happened on uncommitted work, the comment must say so, and must say whether the code
+involved changed in the commit.
 
 Both SDKs' telemetry events land in one collector and are aggregated together, so
 the new evaluator must report itself the same way from each side. Coverage is
@@ -414,13 +473,30 @@ before acting on it:
 that case with a longer timeout), not that the evaluator gave the wrong
 verdict.
 
+A case that misses all three attempts is not necessarily systematic: attempts in
+one run tend to agree with each other. Before calling a miss an SDK difference,
+re-run the missed cases in **both** SDKs at the same time, three calls each,
+recording every label rather than stopping at the first match:
+
+- **A case that flips between runs, in either SDK,** is borderline. That's model
+  variability, not a defect.
+- **A case that misses consistently in both SDKs** traces to the contract (prompt,
+  fixture or setup), not to an SDK. Trace it as below.
+- **A case that misses consistently in one SDK only** is an SDK finding.
+
 **Comment an example output on each SDK's PR.** Reviewers should see what a
 caller actually gets back, not just a pass count. Once the live tests pass, run
 one fixture per evaluator through each SDK's **public API**, not through the test harness or
 the raw prompt. Import the evaluator from the package root, construct it, and
 call `evaluate`. Use the **same fixture on both sides**, so the two comments
 can be compared. Pick one whose expected label isn't the most common one, if
-one exists.
+one exists, and that passed in both SDKs' live runs. A case the reruns showed is
+borderline makes a misleading example.
+
+Before posting outputs, check that the fixture data may be published. The outputs
+quote the input, so linking `fixtures.json` instead of pasting it doesn't keep the
+content private. If the dataset is approved for internal use only, ask the user
+before posting outputs that quote it.
 
 ```python
 # Python (from sdks/python/, with evals/.env exported)
@@ -473,6 +549,13 @@ than by eye where you can:
    verbatim in the input. Normalize curly quotes and whitespace first. A quote
    that isn't in the input is a hallucination and a finding. Spot-check that
    the facts the output names are in the input too.
+   - **File inputs:** compare against text extracted from the file, e.g.
+     `pypdf`'s `extract_text()` for a PDF.
+   - **Quote styles:** match both double- and single-quoted phrases, since models
+     often quote with single quotes.
+   - **Zero quotes found:** if extraction finds none, look at the explanations
+     before reporting "0/0". A parser that misses a quote style is the likelier
+     explanation.
 5. **Reasoning against the rubric.** Read the reasoning against the prompt's
    decision rules for the chosen level and the neighbouring ones. Flag it if
    the output's own descriptions match a profile the rubric assigns to a
@@ -542,6 +625,13 @@ meant to post. A failed edit to the body file can silently drop content.
   evaluator` and `feat(python-sdk): add the <Name> evaluator`. Conventional
   commits are CI-enforced; releases are release-please — never touch versions
   or CHANGELOGs.
+  - **Base:** when the contract is still in an open PR, make both SDK PRs siblings
+    on that PR's branch, not stacked on each other. Neither SDK depends on the
+    other.
+  - **Contents:** split the commits so each branch carries only its own SDK. TS
+    also carries its `.gitattributes` lines.
+  - **Checks:** run each SDK's suite on its own branch, without the other SDK's
+    changes, before pushing.
 - Do not update the demos as part of this skill; offer it as a follow-up. Two
   things that follow-up will hit:
   - The TS demo only depends on `@ai-sdk/anthropic`, so a Google- or
@@ -554,6 +644,14 @@ meant to post. A failed edit to the body file can silently drop content.
     evaluator, test against the local SDKs without recording it:
     `pip install -e "../../sdks/python[all]"` into the demo's venv, and
     `npm pack` in `sdks/typescript` then `npm install --no-save <tgz>`.
+  - **Both demos are spec-driven.** Add `specs/<nnn>-<slug>/` (spec, plan and
+    tasks, as the existing specs do) before the code.
+  - **The Python demo is one text-complexity page.** An evaluator with a different
+    shape needs its own route and template, plus a link from the existing page.
+  - **File inputs in the TS demo:** the server applies `express.json()` with the
+    default 100 KB limit to every route. A route that takes a file in its body must
+    be registered before that parser, with its own limit, or the upload is rejected
+    with 413 first.
 
 ## Step 7 — Copilot code review (Balanced effort), then iterate
 
@@ -660,6 +758,9 @@ landed on the right lines.
   `google-genai` 3.x against `<3`): the local venv has drifted. That isn't caused
   by the change, but say so rather than reporting `make verify` as green; the
   other targets can be run individually.
+- **`make verify` stops at `pip check` with "No module named pip"**: the venv was
+  made with `uv`, which doesn't install pip. Run `uv pip check --python .venv/bin/python`
+  for that step, then `make test` for the rest.
 - **`scripts/check.py` can't import `jsonschema` or find `nbstripout`**: run it
   with the repo-root `.venv/bin` first on `PATH`, not just that interpreter, so
   the CLI tools it shells out to resolve too.
