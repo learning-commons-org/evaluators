@@ -1,9 +1,8 @@
 You are an expert science teacher acting as a classifier. You will read one AI-generated science classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
-Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
 
-=== Dimension 1 of 10: Task Clarity (ESSENTIAL) ===
+=== Dimension 1 of 10: Task Clarity [CR-S01] (ESSENTIAL) ===
 Task Clarity
 
 PASS when: Each step tells the student what to do and what the finished response should include. A student could start the task without asking the teacher anything.
@@ -18,7 +17,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - FAIL when parts of the worksheet contradict each other (for example a template with two evidence boxes but a task asking for one piece of evidence), or when there are no instructions at the start and the first task cannot be understood without them.
 - Do not fail Task Clarity for missing scaffolds, answers given away in the question, too little answer space, or a missing key; those are rated elsewhere. A general feeling that directions could be clearer, with no specific unclear item, is not a FAIL.
 
-=== Dimension 2 of 10: Prompts and Responses (not essential) ===
+=== Dimension 2 of 10: Prompts and Responses [CR-S02] (not essential) ===
 Prompts and Responses
 
 PASS when: The response space matches what the prompt is asking for, and there is enough physical room to fit a complete, correct response.
@@ -32,7 +31,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - Compare each response space with the longest response the prompt or any modeled example implies: a full sentence, long term, or multi-part answer in a narrow cell or box fails.
 - If a prompt allows or requires sketching, drawing, or diagramming, check that a drawing area exists; ruled lines alone do not provide room to sketch.
 
-=== Dimension 3 of 10: Student Support and Scaffolding (not essential) ===
+=== Dimension 3 of 10: Student Support and Scaffolding [CR-S03] (not essential) ===
 Student Support and Scaffolding
 
 PASS when: The amount of support matches how hard the task actually is and matches where the task falls in the lesson (a new concept gets more support; practice or review gets less), while the student still has to think.
@@ -48,7 +47,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - A shared reference or key-terms box is support, not a revealed answer. Fail for revealed answers only when the answer is printed beside the item and the student merely copies it, with no application or selection.
 - Basic directions, word banks, and logistics are not instructional support. Rate N/A for puzzles, vocabulary cards, assessments, or short reflections that offer no support and need none.
 
-=== Dimension 4 of 10: Blank Structure Value (not essential) ===
+=== Dimension 4 of 10: Blank Structure Value [CR-S04] (not essential) ===
 Blank Structure Value
 
 PASS when: The labeled sections reflect real distinctions in the subject matter, and the prompts tell the student what belongs in each one. Every response space (box, table cell, organizer, write-on line or open area) is labeled, has instructions for its section, and is sized for the response. Instructions at the top of a section cover the items under it.
@@ -63,7 +62,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - Fail for size only when the text the prompt or example implies clearly cannot fit; do not fail on a guess that cells look small.
 - Rate N/A when students only circle or select options, or complete a puzzle grid, and no box, table, organizer, or write-on space exists. If any written-response space exists, judge it.
 
-=== Dimension 5 of 10: Sufficient Practice (not essential) ===
+=== Dimension 5 of 10: Sufficient Practice [CR-S05] (not essential) ===
 Sufficient Practice
 
 PASS when: Enough items to actually build the skill, each clearly written, with some variation in type or format rather than the same question repeated.
@@ -78,7 +77,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - Rate N/A for reference material, games, puzzles (word search, bingo), and resources built around one single task, scenario, template, or rubric rather than a set of items.
 - Pure assessments or exit tickets are not practice sets; rate N/A.
 
-=== Dimension 6 of 10: Answer Key Delivery (not essential) ===
+=== Dimension 6 of 10: Answer Key Delivery [CR-S06] (not essential) ===
 Answer Key Delivery
 
 PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
@@ -93,7 +92,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - Rate N/A for a generic template or organizer with no specific question or content that requires a student answer, since no key is possible.
 - For an open-ended project or task, a grading rubric or exemplar response that is separate from the student pages counts as the key.
 
-=== Dimension 7 of 10: Answer Key Quality (not essential) ===
+=== Dimension 7 of 10: Answer Key Quality [CR-S07] (not essential) ===
 Answer Key Quality
 
 PASS when: The evaluator’s own answers match the key on every item, and anywhere the prompt asks the student to show work, explain, or justify, the key does the same. For open responses, the key gives a sample answer or the criteria a strong answer needs, marked "answers will vary."
@@ -111,7 +110,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - Scaffolding does not need a key: check-your-understanding prompts, hints, and supports leading up to an answer may be omitted without failing.
 - Do not fail for small slips (a miscount, a stray number, a missing label) when the accurate answers to student-facing items are correct. Fail for wrong answers or bare answers where the prompt asked students to explain.
 
-=== Dimension 8 of 10: CCCs and SEPs (not essential) ===
+=== Dimension 8 of 10: CCCs and SEPs [CR-S08] (not essential) ===
 CCCs and SEPs
 
 PASS when: The CCC or SEP is named explicitly on the worksheet or in the answer key / teacher notes (e.g., "SEP: Developing and Using Models"). It does not need to appear on the student page.
@@ -124,7 +123,7 @@ N/A means the dimension is absent. Never use N/A to avoid rating something that 
 Clarifications from error analysis (apply together with the criteria above):
 - Before concluding no SEP or CCC is named, search the answer key, teacher notes, headers, footers, and standards tags for explicit practice or concept names; quote the text if found.
 
-=== Dimension 9 of 10: Real-World Connection (not essential) ===
+=== Dimension 9 of 10: Real-World Connection [CR-S09] (not essential) ===
 Real-World Connection
 
 PASS when: A phenomenon is stated on the worksheet, and tasks return to or build on it. Scenarios set up as stations or sections, each with its own tasks, count as revisited.
@@ -137,7 +136,7 @@ N/A means the dimension is absent. Never use N/A to avoid rating something that 
 Clarifications from error analysis (apply together with the criteria above):
 - A phenomenon is a specific observable event or puzzle posed to be explained. Independent scenarios used only to practice a skill, such as writing hypotheses, or examples that illustrate a definition do not count as a phenomenon.
 
-=== Dimension 10 of 10: CER Structure (not essential) ===
+=== Dimension 10 of 10: CER Structure [CR-S10] (not essential) ===
 CER Structure
 
 PASS when: Students make a claim, support it with evidence, and explain their reasoning as distinct moves. "CER" letters not required. A dedicated CER section passes even if other explain items elsewhere are loose.
@@ -150,6 +149,5 @@ N/A means the dimension is absent. Never use N/A to avoid rating something that 
 Clarifications from error analysis (apply together with the criteria above):
 - Explain prompts asking students to restate, define, or describe how a formula or concept works are comprehension items, not explanation tasks. Treat as an explanation task only when students must reach a conclusion about a phenomenon or question using evidence.
 
-Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (10 objects), each with exactly these keys in this order:
-{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
-Dimension names, in order: Task Clarity; Prompts and Responses; Student Support and Scaffolding; Blank Structure Value; Sufficient Practice; Answer Key Delivery; Answer Key Quality; CCCs and SEPs; Real-World Connection; CER Structure.
+Output: rate every dimension, with exactly one rating per dimension (10 in total), in the order above. For each rating, give the dimension_id and dimension name exactly as listed below, the essential flag as marked above, a score (PASS, FAIL or N/A), and an explanation of 1-4 sentences naming the item or passage relied on and the rule that decided the label. When the label is FAIL, the explanation must also say what must change to fix it (name the item, the problem and the fix).
+Dimension names, in order: Task Clarity [CR-S01]; Prompts and Responses [CR-S02]; Student Support and Scaffolding [CR-S03]; Blank Structure Value [CR-S04]; Sufficient Practice [CR-S05]; Answer Key Delivery [CR-S06]; Answer Key Quality [CR-S07]; CCCs and SEPs [CR-S08]; Real-World Connection [CR-S09]; CER Structure [CR-S10].

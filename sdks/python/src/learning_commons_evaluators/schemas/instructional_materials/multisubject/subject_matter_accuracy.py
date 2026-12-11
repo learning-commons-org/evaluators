@@ -34,7 +34,8 @@ class SubjectMatterAccuracyInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    resource_pdf_paths: list[str] = Field(description="Path to the classroom resource as a PDF, including any answer key and teacher notes.")
+    resource_pdf_paths: list[str] | None = Field(default=None, description="Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or image_paths, not both.")
+    image_paths: list[str] | None = Field(default=None, description="Alternative to resource_pdf_paths: the same resource as page images, one path per page, in page order (the first path is page 1). Include any answer key pages. Provide either this or resource_pdf_paths, not both.")
     subject: str = Field(description="Subject of the resource; selects the rubric section applied.")
     grade_level: int | None = Field(default=None, description="Optional target grade: 6, 7 or 8, matching the evaluator's supported grades.")
 
@@ -64,11 +65,11 @@ class SubjectMatterAccuracyInput(BaseModel):
 class DimensionRating(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    dimension: str = Field(description="Exact dimension name from the rubric.")
-    essential: bool
-    explanation: str = Field(description="1-3 sentences naming the item or passage relied on and the deciding rule.")
-    label: Literal["PASS", "FAIL", "N/A"]
-    score: Literal[1, 0] | None = Field(description="1 for PASS, 0 for FAIL, null for N/A.")
+    dimension: Literal["Mathematical accuracy of student-facing content", "Real World Context Makes Mathematical Sense", "Notation is correct and locale-appropriate", "Mathematical integrity of figures", "Construct fidelity", "Task cannot be solved by surface cues", "Linguistic load does not exceed the mathematical demand", "The representation fits this mathematics", "The numbers are chosen deliberately", "The mathematics is unpacked, not compressed into a single rule", "ELA content is accurate", "The text is worth reading", "The text is in band", "Questions require this text", "Writing is grounded in sources", "The text is the right vehicle for the skill", "Scientific Accuracy", "Grade Band Alignment", "Nature of Science", "Visual Content Accuracy", "Safety"] = Field(description="Display name of the dimension, exactly as in the rubric.")
+    essential: bool = Field(description="Fixed property of the rubric dimension; set from the rubric, not judged.")
+    explanation: str = Field(description="1-4 sentences naming the item or passage relied on and the deciding rule. When the score is FAIL, also say what must change to fix it (the item, the problem and the fix).")
+    score: Literal["PASS", "FAIL", "N/A"] = Field(description="PASS, FAIL or N/A.")
+    dimension_id: Literal["SMA-M01", "SMA-M02", "SMA-M03", "SMA-M04", "SMA-M05", "SMA-M06", "SMA-M07", "SMA-M08", "SMA-M09", "SMA-M10", "SMA-E01", "SMA-E02", "SMA-E03", "SMA-E04", "SMA-E05", "SMA-E06", "SMA-E07", "SMA-S01", "SMA-S02", "SMA-S03", "SMA-S04", "SMA-S05"] = Field(description="Stable machine key of the dimension. Never changes when the display name is edited.")
 
 
 class SubjectMatterAccuracyOutput(BaseModel):

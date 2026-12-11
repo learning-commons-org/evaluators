@@ -1,15 +1,18 @@
 """Subject Matter Accuracy and Classroom Readiness against their contracts' fixtures, live.
 
-Each fixture case is one classroom resource (a PDF under ``pdfs/``), its subject and grade,
-and the human-majority label for **one** rubric dimension. The evaluator rates every
-dimension of the subject's rubric in one call; the case passes when the rating for its
-dimension carries the expected label. Labels are PASS, FAIL or N/A, with no neighbours, so
-the match is exact. Each case gets up to three attempts, since a single call can land on
-the wrong side of a borderline item.
+Each fixture case is one synthetic classroom resource under ``resources/``, attached as a PDF
+or as page images, with its subject and grade and the designed score for **one** rubric
+dimension. The evaluator rates every dimension of the subject's rubric in one call; the case
+passes when the rating for its ``dimension_id`` carries the expected score. Scores are PASS,
+FAIL or N/A, with no neighbours, so the match is exact. Each case gets up to three attempts,
+since a single call can land on the wrong side of a borderline item.
 
-The shared pilot suite skips these evaluators (they attach a file and declare no outcome),
-so this is the only place the PDF, the per-subject system prompt and the model's ratings
-are exercised together; the unit tests use a fake provider.
+Every response must also pass the rubric check, which the SDK applies itself: so a passing
+case also shows the model returned exactly the subject's dimensions.
+
+The shared pilot suite skips these evaluators (they attach files and declare no outcome),
+so this is the only place the attachments, the per-subject system prompt and the model's
+ratings are exercised together; the unit tests use a fake provider.
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ from learning_commons_evaluators.evaluators.single_step import SingleStepEvaluat
 from tests.integration.conftest import EVALS_ROOT, fixtures_for, keys_for
 
 ATTEMPTS = 3
+#: The inputs that name files, relative to the contract's directory in the fixtures.
+ATTACHED = {"resource_pdf_paths", "image_paths"}
 EVALUATORS: dict[str, type[SingleStepEvaluator[Any, Any]]] = {
     "subject-matter-accuracy": SubjectMatterAccuracyEvaluator,
     "classroom-readiness": ClassroomReadinessEvaluator,
@@ -54,25 +59,25 @@ async def test_fixture(name: str, case: dict[str, Any]) -> None:
     evaluator = evaluator_class(**keys_for(contract), telemetry=False)
     directory: Path = EVALS_ROOT / "instructional-materials/multisubject" / name
     inputs = {
-        **case["input"],
-        "resource_pdf_paths": [str(directory / p) for p in case["input"]["resource_pdf_paths"]],
+        key: [str(directory / p) for p in value] if key in ATTACHED else value
+        for key, value in case["input"].items()
     }
-    dimension, expected = case["expected"]["dimension"], case["expected"]["label"]
+    dimension_id, expected = case["expected"]["dimension_id"], case["expected"]["score"]
     model = contract.steps[0].model
     assert model is not None
 
-    seen: list[str | None] = []
+    seen: list[str] = []
     for _ in range(ATTEMPTS):
         evaluation = await evaluator.evaluate(**inputs)
         assert evaluation.metadata.model == f"{model.provider.value}:{model.name}"
         assert evaluation.metadata.token_usage.input_tokens > 0
-        ratings = {r.dimension: r for r in evaluation.result.dimension_ratings}
-        rating = ratings.get(dimension)
-        seen.append(rating.label if rating else None)
-        if rating is not None and rating.label == expected:
+        ratings = {r.dimension_id: r for r in evaluation.result.dimension_ratings}
+        rating = ratings[dimension_id]  # the rubric check guarantees every dimension
+        seen.append(rating.score)
+        if rating.score == expected:
             return
 
     pytest.fail(
-        f"{name} {case['id']}: expected {dimension!r} = {expected} in {ATTEMPTS} attempts; "
+        f"{name} {case['id']}: expected {dimension_id} = {expected} in {ATTEMPTS} attempts; "
         f"saw {seen}"
     )
