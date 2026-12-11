@@ -14,6 +14,18 @@ export {
 } from './graphics/math/graphics-accuracy.js';
 
 export {
+  ClassroomReadinessEvaluator,
+  evaluateClassroomReadiness,
+  type ClassroomReadinessInput,
+} from './instructional-materials/multisubject/classroom-readiness.js';
+
+export {
+  SubjectMatterAccuracyEvaluator,
+  evaluateSubjectMatterAccuracy,
+  type SubjectMatterAccuracyInput,
+} from './instructional-materials/multisubject/subject-matter-accuracy.js';
+
+export {
   BaseEvaluator,
   Provider,
   type BaseEvaluatorConfig,
