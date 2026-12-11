@@ -10,8 +10,9 @@ Each config is validated in two complementary layers:
        - referenced files actually exist ($ref schemas, prompt files, fixtures)
        - each declared sha256 matches the prompt file on disk (drift tripwire)
        - placeholders declared in config line up with the {vars} in the prompts
-       - every attachment names a required, bounded array input with `x-image` items,
-         and no input carries `x-image` unless a step attaches it
+       - every attachment names a bounded array input whose items carry its kind's
+         bounds block (`x-image`, `x-pdf`), required or one alternative of a root
+         `oneOf`; no input carries a bounds block unless a step attaches it
        - `outcome` names output fields a caller receives, never an `x-model-only` one
        - system prompts carry no user-input placeholders
        - no obsolete format-instruction placeholders survive anywhere
@@ -30,7 +31,15 @@ import re
 
 from jsonschema import Draft202012Validator
 
-from .base import Check, Result, Violation, evaluator_configs, load_json
+from .base import (
+    FILE_BOUNDS,
+    Check,
+    Result,
+    Violation,
+    evaluator_configs,
+    load_json,
+    one_of_alternatives,
+)
 
 # {placeholder} tokens in a prompt template.
 _PLACEHOLDER = re.compile(r"\{([a-zA-Z0-9_]+)\}")
@@ -167,20 +176,26 @@ class EvalConfig(Check):
 
     @staticmethod
     def _check_attachments(config: dict, base: str, fail) -> None:
-        """Every `attachments[].input` must be a required, bounded array of local file paths.
+        """Every `attachments[].input` must be a present, bounded array of local file paths.
 
         An attachment is not a placeholder, so nothing else ties it to an input: a typo here
         (`image` for `image_paths`) passes the schema and leaves a runner with no file to
         send, so it would send the prompt text alone. The input is always an array -- one
-        image and many images are the same shape with different bounds -- so it must declare
-        string items, `minItems` >= 1 and `maxItems` >= `minItems`, and, for `kind: "image"`,
-        an `x-image` block on its items giving the SDK the per-file bounds to enforce. It
-        must also be `required`: `minItems` only applies when the property is present, so an
-        optional input would let a request through with no image at all. `items` must be
-        written inline, not as a `$ref`.
+        file and many files are the same shape with different bounds -- so it must declare
+        string items, `minItems` >= 1 and `maxItems` >= `minItems`, and the bounds block for
+        its kind on its items (`x-image` for `image`, `x-pdf` for `pdf`), giving the SDK the
+        per-file bounds to enforce. A block for another kind is flagged: no runner reads it.
+        `items` must be written inline, not as a `$ref`.
 
-        Conversely, `x-image` anywhere other than the items of an attached input is flagged:
-        no runner would read those bounds, so they would go silently unenforced.
+        The input must be `required`, or one alternative of a root `oneOf` of single-input
+        `required` alternatives, which makes the caller send exactly one of them (a PDF or
+        images, say). `minItems` only applies when the property is present, so an input
+        that is neither would let a request through with no file at all. Every `oneOf`
+        alternative must itself be an attached input.
+
+        Conversely, a bounds block anywhere other than the items of an input attached with
+        its kind is flagged: no runner would read those bounds, so they would go silently
+        unenforced.
         """
         try:
             input_schema = load_json(os.path.join(base, config["input_schema"]["$ref"]))
@@ -188,7 +203,8 @@ class EvalConfig(Check):
             return  # _check_referenced_files already reported this
         input_props = input_schema.get("properties", {})
         required = set(input_schema.get("required", []))
-        attached: set[str] = set()
+        either = set(one_of_alternatives(input_schema) or [])  # eval-schemas flags other shapes
+        attached: dict[str, set[str]] = {}
 
         for step in config.get("steps", []):
             step_id = step.get("id", "?")
@@ -196,14 +212,20 @@ class EvalConfig(Check):
                 name = entry.get("input") if isinstance(entry, dict) else None
                 if not isinstance(name, str):
                     continue  # the schema layer already reports a malformed entry
-                attached.add(name)
+                kind = entry.get("kind")
+                if not isinstance(kind, str):
+                    continue  # the schema layer already reports a malformed kind
+                attached.setdefault(name, set()).add(kind)
                 where = f"{step_id}.attachments: input {name!r}"
                 spec = input_props.get(name)
                 if not isinstance(spec, dict):
                     fail(f"{where} is not declared in input_schema")
                     continue
-                if name not in required:
-                    fail(f"{where} must be listed in input_schema `required`")
+                if name not in required and name not in either:
+                    fail(
+                        f"{where} must be listed in input_schema `required`, "
+                        "or be an alternative of its root `oneOf`"
+                    )
                 if spec.get("type") != "array":
                     fail(f"{where} must be an array of local file paths, not {spec.get('type')!r}")
                     continue
@@ -217,17 +239,32 @@ class EvalConfig(Check):
                     fail(f"{where} must declare maxItems")
                 elif type(lo) is int and hi < lo:
                     fail(f"{where} maxItems ({hi}) is below minItems ({lo})")
-                if entry.get("kind") == "image" and "x-image" not in items:
-                    fail(f"{where} items must declare x-image bounds")
+                block = FILE_BOUNDS.get(kind)
+                if block and block not in items:
+                    fail(f"{where} items must declare {block} bounds")
+
+        for name, kinds in sorted(attached.items()):
+            if len(kinds) > 1:
+                fail(f"input {name!r}: attached as {' and '.join(sorted(kinds))}; a file has one kind")
+
+        # An alternative that is not a property at all is eval-schemas' to report.
+        for name in sorted((either & input_props.keys()) - attached.keys()):
+            fail(f"input_schema oneOf alternative {name!r} is not an attached input")
 
         for name, spec in input_props.items():
             if not isinstance(spec, dict):
                 continue
-            if "x-image" in spec:
-                fail(f"input {name!r}: x-image belongs on the items of an attached array input")
             items = spec.get("items")
-            if isinstance(items, dict) and "x-image" in items and name not in attached:
-                fail(f"input {name!r}: carries x-image but no step attaches it")
+            for kind, block in FILE_BOUNDS.items():
+                if block in spec:
+                    fail(f"input {name!r}: {block} belongs on the items of an attached array input")
+                if not (isinstance(items, dict) and block in items):
+                    continue
+                if name not in attached:
+                    fail(f"input {name!r}: carries {block} but no step attaches it")
+                elif kind not in attached[name]:
+                    other = " and ".join(sorted(attached[name]))
+                    fail(f"input {name!r}: carries {block} but is attached as {other}, not {kind}")
 
     @staticmethod
     def _check_supported_grades(config: dict, base: str, fail) -> None:

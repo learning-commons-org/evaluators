@@ -16,6 +16,32 @@ from dataclasses import dataclass, field
 # Shared, version-pinned schemas live here (not duplicated per evaluator).
 SCHEMA_ROOT = "evals/_schemas"
 
+# Each attachment `kind` and the extension keyword bounding each of its files; every block
+# is validated against `_schemas/<keyword>.schema.json`.
+FILE_BOUNDS = {"image": "x-image", "pdf": "x-pdf"}
+
+
+def one_of_alternatives(input_schema: dict) -> list[str] | None:
+    """The property names of a root `oneOf` of single-property `required` alternatives.
+
+    That one shape is how an input schema says "exactly one of these inputs"; it returns
+    None for any other root `oneOf`, and an empty list when there is none.
+    """
+    alternatives = input_schema.get("oneOf")
+    if alternatives is None:
+        return []
+    if not isinstance(alternatives, list) or len(alternatives) < 2:
+        return None
+    names: list[str] = []
+    for alt in alternatives:
+        if not isinstance(alt, dict) or set(alt) != {"required"}:
+            return None
+        required = alt["required"]
+        if not isinstance(required, list) or len(required) != 1 or not isinstance(required[0], str):
+            return None
+        names.append(required[0])
+    return names if len(set(names)) == len(names) else None
+
 
 @dataclass
 class Violation:

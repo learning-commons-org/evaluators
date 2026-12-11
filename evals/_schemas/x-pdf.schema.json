@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "x-pdf.schema.json",
+  "title": "x-pdf",
+  "description": "Shape of the `x-pdf` block that bounds each PDF file an input names. It sits on the `items` of an array input declared as a `pdf` attachment; the array's own `minItems`/`maxItems` bound the count. JSON Schema has no keyword for a referenced file, and validators ignore unknown keywords, so the eval-schemas check validates every block against this schema. An SDK that loads a contract with `x-pdf` must enforce every field here, on every file, before any model call, or refuse the contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formats", "detect", "min_bytes", "max_bytes", "min_pages", "max_pages"],
+  "properties": {
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["application/pdf"] },
+      "description": "Accepted media types."
+    },
+    "detect": {
+      "const": "signature",
+      "description": "The format is read from the file's bytes -- a `%PDF-` header within its first 1024 bytes, where PDF readers accept it -- never from its extension or a content-type header."
+    },
+    "min_bytes": { "type": "integer", "minimum": 1, "description": "Smallest allowed file size, in bytes." },
+    "max_bytes": { "type": "integer", "minimum": 1, "description": "Largest allowed file size, in bytes." },
+    "min_pages": { "type": "integer", "minimum": 1, "description": "Fewest allowed pages, counted from the document itself." },
+    "max_pages": { "type": "integer", "minimum": 1, "description": "Most allowed pages, counted from the document itself." }
+  }
+}
