@@ -173,6 +173,8 @@ await evaluateGradeLevelAppropriateness(
 |                    | `ReferenceKnowledgeDemandsEvaluator`  | `evaluateReferenceKnowledgeDemands`  | `{ text, grade_level }`                              |
 | Graphics           | `GraphicsComplexityEvaluator`         | `evaluateGraphicsComplexity`         | `{ text, grade_level, image_paths, figure_labels? }` |
 |                    | `GraphicsAccuracyEvaluator`           | `evaluateGraphicsAccuracy`           | `{ image_paths, claim }`                             |
+| Instructional Materials | `SubjectMatterAccuracyEvaluator`      | `evaluateSubjectMatterAccuracy`      | `{ resource_pdf_paths, subject, grade_level? }`      |
+|                    | `ClassroomReadinessEvaluator`         | `evaluateClassroomReadiness`         | `{ resource_pdf_paths, subject, grade_level? }`      |
 | Feedback           | `StrengthAcknowledgmentEvaluator`     | `evaluateStrengthAcknowledgment`     | `{ student_text, feedback_text }`                    |
 |                    | `RevisionActionabilityEvaluator`      | `evaluateRevisionActionability`      | `{ student_text, feedback_text }`                    |
 |                    | `StudentResponseSpecificityEvaluator` | `evaluateStudentResponseSpecificity` | `{ student_text, feedback_text }`                    |
