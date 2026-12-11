@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import os
 
-from .base import Check, Result, Violation, evaluator_configs, load_json, tracked_files
+from .base import Check, Result, Violation, evaluator_configs, load_json, message_files, tracked_files
 
 
 def reasoning_effort_problem(config: dict, src: str) -> str | None:
@@ -61,9 +61,9 @@ class EvalNotebook(Check):
         except (OSError, json.JSONDecodeError):
             return  # eval-config reports unreadable configs
         prompt_files = [
-            m["source_path"]
-            for m in config.get("steps", [{}])[0].get("prompt", {}).get("messages", [])
-            if m.get("source_path")
+            entry["source_path"]
+            for _, entry in message_files(config.get("steps", [{}])[0].get("prompt", {}))
+            if entry.get("source_path")
         ]
 
         for nb_path in notebooks:

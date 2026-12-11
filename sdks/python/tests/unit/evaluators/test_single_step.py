@@ -285,6 +285,26 @@ class TestReadsBehaviourFromTheContract:
             "content": f"user: The cat sat on the mat. at 4 with {fk}",
         }
 
+    async def test_sends_the_system_prompt_variant_for_the_input_value(
+        self, providers: ProviderFactory
+    ) -> None:
+        raw = contract().model_dump(by_alias=True)
+        raw["steps"][0]["prompt"]["messages"][0] = {
+            "role": "system",
+            "variants": {
+                "input": "grade_level",
+                "files": {g: {"source_path": f"system_{g}.txt"} for g in ("3", "4", "5")},
+            },
+        }
+        documents = {**raw["documents"], **{f"system_{g}.txt": f"grade {g}" for g in "345"}}
+        evaluator = define(steps=raw["steps"], documents=documents)(google_api_key="k")
+        for grade in ("3", "5"):
+            await evaluator.evaluate(**{**INPUT, "grade_level": grade})
+            assert providers.last.calls[-1]["messages"][0] == {
+                "role": "system",
+                "content": f"grade {grade}",
+            }
+
     async def test_renders_source_passages_in_list_order_and_counts_them(
         self, providers: ProviderFactory
     ) -> None:

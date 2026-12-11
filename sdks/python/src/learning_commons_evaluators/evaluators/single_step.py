@@ -575,7 +575,7 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
             Message(
                 role=message.role,
                 content=render_prompt(
-                    self.contract.document(message.source_path), inputs, placeholders
+                    self.contract.document(message.source_for(values)), inputs, placeholders
                 ),
             )
             for message in self._step.prompt.messages

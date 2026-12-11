@@ -813,7 +813,9 @@ class MathStandardsAlignmentEvaluator(BaseEvaluator):
         return [
             Message(
                 role=message.role,
-                content=render_prompt(CONTRACT.document(message.source_path), inputs, placeholders),
+                content=render_prompt(
+                    CONTRACT.document(message.source_for(inputs)), inputs, placeholders
+                ),
             )
             for message in _PROMPT.messages
         ]

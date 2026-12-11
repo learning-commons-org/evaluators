@@ -38,7 +38,11 @@ export interface SingleStepContract extends CredentialDeclaringConfig {
     id: string;
     model: { provider: string; name: string };
     generation?: { temperature?: number | null; reasoning_effort?: string; max_output_tokens?: number };
-    prompt: { placeholders: Record<string, { source?: string } | undefined> };
+    prompt: {
+      /** Only the shape that selects a system prompt by an input's value is read here. */
+      messages?: ReadonlyArray<{ role: string; variants?: { input: string; files: Record<string, unknown> } }>;
+      placeholders: Record<string, { source?: string } | undefined>;
+    };
     required_credentials?: string[];
     optional?: boolean;
     /** Inputs whose files are attached to the user turn as content parts; see `config.schema.json`. */
@@ -54,7 +58,15 @@ export interface SingleStepContract extends CredentialDeclaringConfig {
   outcome?: { score: string; reasoning: string };
 }
 
-export interface SingleStepDefinition<TInput, TResult> {
+/**
+ * The contract's system prompt text, verbatim: its one `system.txt`, or, when its system
+ * message declares `variants`, each variant file keyed by its input value.
+ */
+export type SystemPrompts = { systemPrompt: string; systemPrompts?: never } | { systemPrompts: Record<string, string>; systemPrompt?: never };
+
+export type SingleStepDefinition<TInput, TResult> = SingleStepFields<TInput, TResult> & SystemPrompts;
+
+interface SingleStepFields<TInput, TResult> {
   contract: SingleStepContract;
   inputSchema: DeclaredInputSchema;
   /** What the caller receives. */
@@ -70,9 +82,7 @@ export interface SingleStepDefinition<TInput, TResult> {
    * telemetered like any other failure.
    */
   prepareInputs?: (input: TInput) => TInput;
-  /** The contract's `system.txt`, verbatim. Placeholders are substituted per call. */
-  systemPrompt: string;
-  /** The contract's `user.txt`, verbatim. */
+  /** The contract's `user.txt`, verbatim. Placeholders are substituted per call. */
   userPrompt: string;
 }
 
@@ -160,6 +170,47 @@ export function attachmentsOf(
     // Every bound was checked above; TypeScript cannot narrow through the loop.
     return { input, position: position as AttachmentPosition, kind, bounds: declared as unknown } as DeclaredAttachment;
   });
+}
+
+/**
+ * The system prompt for a call's inputs: the definition's one `systemPrompt`, or, when the
+ * step's system message declares `variants`, the `systemPrompts` entry for the caller's value
+ * of that input.
+ *
+ * Refused at module load unless the variant input is required with an `enum` equal to the
+ * variant keys, and `systemPrompts` holds exactly those keys, so every valid input has one
+ * system prompt.
+ */
+export function systemPromptOf(
+  step: SingleStepContract['steps'][number],
+  inputSchema: DeclaredInputSchema,
+  prompts: SystemPrompts,
+  evaluatorName: string,
+): (fields: Record<string, unknown>) => string {
+  const variants = step.prompt.messages?.find((m) => m.role === 'system')?.variants;
+  // Annotated on the binding, not the arrow, so a call narrows like a `throw`.
+  const refuse: (why: string) => never = (why) => {
+    throw new Error(`${evaluatorName}: ${why}`);
+  };
+  if (!variants) {
+    const text = prompts.systemPrompt ?? refuse('config.json declares one system prompt; pass `systemPrompt`.');
+    return () => text;
+  }
+  const { input } = variants;
+  const keys = Object.keys(variants.files).sort();
+  const sameKeys = (values: readonly string[]) => JSON.stringify([...values].sort()) === JSON.stringify(keys);
+  const values = inputSchema.properties[input]?.enum;
+  if (!(inputSchema.required ?? []).includes(input) || !values) {
+    refuse(`config.json picks the system prompt by "${input}", which is not a required input with an enum.`);
+  }
+  if (!sameKeys(values)) {
+    refuse(`config.json has system prompt variants ${JSON.stringify(keys)}, but "${input}" accepts ${JSON.stringify(values)}.`);
+  }
+  const texts = prompts.systemPrompts;
+  if (!texts || !sameKeys(Object.keys(texts))) {
+    refuse(`config.json picks the system prompt by "${input}"; pass \`systemPrompts\` keyed by ${JSON.stringify(keys)}.`);
+  }
+  return (fields) => texts[String(fields[input])];
 }
 
 /**
@@ -285,7 +336,7 @@ export function defineSingleStepEvaluator<
 >(
   definition: SingleStepDefinition<TInput, TResult>,
 ): SingleStepEvaluatorClass<TInput, TResult> {
-  const { contract, inputSchema, outputSchema, responseSchema, prepareInputs, systemPrompt, userPrompt } = definition;
+  const { contract, inputSchema, outputSchema, responseSchema, prepareInputs, userPrompt } = definition;
 
   const STEP = stepFor(contract);
   const VENDOR = vendorOf(STEP, contract.evaluator.name);
@@ -309,11 +360,8 @@ export function defineSingleStepEvaluator<
       Object.entries(inputSchema.properties).filter(([name]) => !ATTACHED_FIELDS.has(name)),
     ),
   });
-  const PROMPTS = createPromptRenderers(
-    systemPrompt,
-    userPrompt,
-    Object.keys(STEP.prompt.placeholders),
-  );
+  const SYSTEM_PROMPT = systemPromptOf(STEP, inputSchema, definition, contract.evaluator.name);
+  const PLACEHOLDER_KEYS = Object.keys(STEP.prompt.placeholders);
 
   // A required attached input is sent with every request; a `oneOf` alternative only when chosen.
   const attaches = (kind: DeclaredAttachment['kind'], files: string) =>
@@ -456,10 +504,11 @@ export function defineSingleStepEvaluator<
           }
         }
 
+        const prompts = createPromptRenderers(SYSTEM_PROMPT(fields), userPrompt, PLACEHOLDER_KEYS);
         const response = await this.provider.generateStructured({
           messages: [
-            { role: 'system', content: PROMPTS.getSystemPrompt(promptInputs) },
-            { role: 'user', content: PROMPTS.getUserPrompt(promptInputs) },
+            { role: 'system', content: prompts.getSystemPrompt(promptInputs) },
+            { role: 'user', content: prompts.getUserPrompt(promptInputs) },
           ],
           ...(attachments.length ? { attachments } : {}),
           schema: SENT_SCHEMA,

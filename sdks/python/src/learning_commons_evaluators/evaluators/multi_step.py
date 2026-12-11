@@ -357,7 +357,7 @@ class MultiStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
             Message(
                 role=message.role,
                 content=render_prompt(
-                    self.contract.document(message.source_path), inputs, placeholders
+                    self.contract.document(message.source_for(values)), inputs, placeholders
                 ),
             )
             for message in step.prompt.messages
@@ -524,6 +524,13 @@ def _check_steps(cls: type[MultiStepEvaluator[Any, Any]], contract: Contract) ->
                 f'Step "{step.id}" in {name} config.json attaches '
                 f"{', '.join(a.input for a in step.attachments)}; MultiStepEvaluator sends "
                 "text only. Use the single-step base."
+            )
+        if any(message.variants for message in step.prompt.messages):
+            # Refused in both SDKs, so they stay at parity; support can be added here when a
+            # multi-step contract needs prompt variants.
+            raise ValueError(
+                f'Step "{step.id}" in {name} config.json picks its system prompt by an input; '
+                "only the single-step base supports prompt variants."
             )
         if step.id not in cls.step_models:
             raise ValueError(

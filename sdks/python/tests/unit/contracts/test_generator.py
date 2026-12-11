@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import sys
@@ -504,6 +505,50 @@ class TestBundling:
         ]
         config_path.write_text(json.dumps(config))
         with pytest.raises(SystemExit, match="sha256 drift"):
+            generator.plan_contract(config_path)
+
+    def _variants_contract(self, tmp_path: Path, ela_sha: str) -> Path:
+        directory = tmp_path / "a" / "b" / "c"
+        config_path = _write_contract(
+            directory,
+            evaluator_id="a.b.c",
+            input_schema={"type": "object", "properties": {}},
+            output_schema={"type": "object", "properties": {}},
+        )
+        (directory / "system_math.txt").write_text("math")
+        (directory / "system_ela.txt").write_text("ela")
+        files = {
+            "math": {
+                "source_path": "system_math.txt",
+                "sha256": hashlib.sha256(b"math").hexdigest(),
+            },
+            "ela": {"source_path": "system_ela.txt", "sha256": ela_sha},
+        }
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        config["steps"] = [
+            {
+                "id": "s",
+                "type": "llm",
+                "prompt": {
+                    "messages": [
+                        {"role": "system", "variants": {"input": "subject", "files": files}}
+                    ],
+                    "placeholders": {},
+                },
+            }
+        ]
+        config_path.write_text(json.dumps(config))
+        return config_path
+
+    def test_every_prompt_variant_is_bundled(self, tmp_path: Path) -> None:
+        config_path = self._variants_contract(tmp_path, hashlib.sha256(b"ela").hexdigest())
+        bundled = {item.path.name: item.content for item in generator.plan_contract(config_path)}
+        assert bundled["system_math.txt"] == b"math"
+        assert bundled["system_ela.txt"] == b"ela"
+
+    def test_sha256_drift_in_a_prompt_variant_fails_the_build(self, tmp_path: Path) -> None:
+        config_path = self._variants_contract(tmp_path, "0" * 64)
+        with pytest.raises(SystemExit, match="sha256 drift for system_ela.txt"):
             generator.plan_contract(config_path)
 
     def test_committed_files_are_up_to_date(self) -> None:
