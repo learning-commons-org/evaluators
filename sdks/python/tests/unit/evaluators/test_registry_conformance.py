@@ -96,9 +96,9 @@ CONTRACT_DRIVEN: list[type[BaseEvaluator]] = [
 
 
 def test_discovery_finds_every_registered_evaluator() -> None:
-    assert len(EXPORTED) == 20
+    assert len(EXPORTED) == 22
     assert set(EXPORTED) == set(EVALUATORS)
-    assert len(CONTRACT_DRIVEN) == 19
+    assert len(CONTRACT_DRIVEN) == 21
 
 
 class TestNoIdCollisions:
@@ -165,7 +165,11 @@ class TestEachContractDrivenEvaluatorDeclaresTheGeneratedModels:
     ) -> None:
         assert issubclass(evaluator, (SingleStepEvaluator, MultiStepEvaluator))
         outcome = evaluator.metadata.outcome
-        assert outcome is not None, "every factory-built evaluator produces a single judgement"
+        # An evaluator whose output is not one judgement (the instructional-materials ones
+        # rate each rubric dimension) declares no outcome; any other names real fields.
+        if outcome is None:
+            assert "outcome" not in load_contract(evaluator.metadata.id).model_fields_set
+            return
         assert outcome.score in evaluator.output_model.model_fields
         assert outcome.reasoning in evaluator.output_model.model_fields
 
@@ -262,17 +266,25 @@ class TestEachEvaluatorRunsItsContract:
         evaluation = await self._construct(evaluator).evaluate(
             **_fixture_input(evaluator.metadata.id)
         )
-        assert read_outcome(evaluation, evaluator.metadata.outcome).score is not None
+        score = read_outcome(evaluation, evaluator.metadata.outcome).score
+        # No declared outcome, no verdict: reports get an absent score, never a made-up one.
+        assert (score is None) == (evaluator.metadata.outcome is None)
 
     async def test_a_declared_minimum_length_is_enforced(
         self, providers: ProviderFactory, evaluator: type[BaseEvaluator]
     ) -> None:
         contract = load_contract(evaluator.metadata.id)
-        text_field, spec = next(
-            (name, spec)
-            for name, spec in contract.input_schema["properties"].items()
-            if spec.get("type") == "string" and "enum" not in spec
+        found = next(
+            (
+                (name, spec)
+                for name, spec in contract.input_schema["properties"].items()
+                if spec.get("type") == "string" and "enum" not in spec
+            ),
+            None,
         )
+        if found is None:
+            pytest.skip("no free-text input: every string input is an enumerated choice")
+        text_field, spec = found
         minimum = spec.get("minLength", 1)
         inputs = {**_fixture_input(evaluator.metadata.id), text_field: "x" * (minimum - 1)}
         expected = "too short" if minimum > 1 else "cannot be empty"

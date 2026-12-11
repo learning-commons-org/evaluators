@@ -1,0 +1,197 @@
+You are an expert ela teacher acting as a classifier. You will read one AI-generated ela classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
+Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
+Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
+Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
+
+=== Dimension 1 of 13: Task Clarity (ESSENTIAL) ===
+Task Clarity
+
+PASS when: Each step tells the student what to do and what the finished response should include. A student could start the task without asking the teacher anything.
+
+FAIL when: An instruction names an activity ("create a poster," "write a paragraph," "design an experiment") without saying what it needs to contain. The student knows they have a task, but not what counts as completing it.
+
+This dimension always applies. Reply PASS or FAIL only; never N/A.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Check every direction and prompt individually, not the worksheet as a whole. One unclear item is enough to FAIL.
+- FAIL when a student cannot start or finish an item because something it depends on is missing or undefined: a referenced phenomenon, data set, list, graph, document or unit, or a term, label or assessment name the page never explains.
+- FAIL when parts of the worksheet contradict each other (for example a template with two evidence boxes but a task asking for one piece of evidence), or when there are no instructions at the start and the first task cannot be understood without them.
+- Do not fail Task Clarity for missing scaffolds, answers given away in the question, too little answer space, or a missing key; those are rated elsewhere. A general feeling that directions could be clearer, with no specific unclear item, is not a FAIL.
+
+=== Dimension 2 of 13: Prompts and Responses (not essential) ===
+Prompts and Responses
+
+PASS when: The response space matches what the prompt is asking for, and there is enough physical room to fit a complete, correct response.
+
+FAIL when: The prompt asks for more than the space allows for; e.g., an explanation, a multi-step solution, or a full sentence, but the space given is a blank, a single line or too few lines, or a narrow box. Also FAIL if an answer column is narrower than the question it responds to. Also FAIL if the space contains elements that would impact the response or cause confusion, such as lines inside a box meant for drawing or sketching.
+
+N/A when: The resource poses no prompt.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Check every response space individually (each table, chart, cell, and prompt) against what that prompt requires; one cramped chart or under-lined prompt fails the dimension even if other spaces are generous.
+
+=== Dimension 3 of 13: Student Support and Scaffolding (not essential) ===
+Student Support and Scaffolding
+
+PASS when: The amount of support matches how hard the task actually is and matches where the task falls in the lesson (a new concept gets more support; practice or review gets less), while the student still has to think.
+
+FAIL when: Too little: no support where the task clearly needs it, or no support at all on a task introducing a new concept. Too much: the support thinks for the student, e.g., a sentence frame with only one word left to fill in, an example the student just has to copy, or heavy scaffolding on a practice/review task that is supposed to be done independently. An answer appears before or right next to the question.
+
+N/A when: No support offered and none needed, or the resource poses no task (e.g., a reference anchor chart).
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Match support to task difficulty and lesson position. A new concept or unfamiliar skill needs a definition, example, frame, hint, or visual. Review, practice, exit-ticket, or assessment tasks may rely on earlier supports in the resource; do not fail them merely because an open-response item has no sentence frame.
+- Evaluate task by task: a chart, organizer, template, or skill with no definition, example, or guidance for that part counts as under-supported, even when other parts are well scaffolded.
+- A shared reference or key-terms box is support, not a revealed answer. Fail for revealed answers only when the answer is printed beside the item and the student merely copies it, with no application or selection.
+- Basic directions, word banks, and logistics are not instructional support. Rate N/A for puzzles, vocabulary cards, assessments, or short reflections that offer no support and need none.
+
+=== Dimension 4 of 13: Blank Structure Value (not essential) ===
+Blank Structure Value
+
+PASS when: The labeled sections reflect real distinctions in the subject matter, and the prompts tell the student what belongs in each one. Every response space (box, table cell, organizer, write-on line or open area) is labeled, has instructions for its section, and is sized for the response. Instructions at the top of a section cover the items under it.
+
+FAIL when: Unlabeled boxes, or labels so generic ("Step 1," "Idea 1," "Box A") that a student could fill them in without engaging with the content at all. A section with no instructions, or space too small for the response.
+
+N/A when: The resource has no student response space at all (e.g., a reference sheet). Absence of an organizer alone is not N/A.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Do not treat a box, bubble, cell, or branch as unlabeled when a heading, column header, central item, or section instruction states what belongs in it, including paired sub-boxes under one labeled heading. FAIL for missing labels only when nothing on the page tells the student what goes there.
+- Fail for size only when the text the prompt or example implies clearly cannot fit; do not fail on a guess that cells look small.
+- Rate N/A when students only circle or select options, or complete a puzzle grid, and no box, table, organizer, or write-on space exists. If any written-response space exists, judge it.
+
+=== Dimension 5 of 13: Sufficient Practice (not essential) ===
+Sufficient Practice
+
+PASS when: Enough items to actually build the skill, each clearly written, with some variation in type or format rather than the same question repeated.
+
+FAIL when: Too few items to build the skill, or the same question repeated with only the numbers, names, or surface details changed.
+
+N/A when: Not a practice set.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Use N/A for resources that are not presented as a practice set, such as a single-task warm-up, exit ticket, or one-item organizer. Reserve FAIL for resources that present a set of practice items that are too few or merely repeated.
+
+=== Dimension 6 of 13: Answer Key Delivery (not essential) ===
+Answer Key Delivery
+
+PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
+
+FAIL when: Answers are printed right next to the items, or the file interleaves items and answers so that printing it as one handout would expose the answers. Also FAIL if students produce answers and no key is provided.
+
+N/A when: Nothing for students to answer (e.g., a reference poster or reference sheet).
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Judge only presence and separation of the key. If a separate key exists, do not fail for it missing some items; that is rated under Answer Key Quality.
+- Rate N/A for a generic template or organizer with no specific question or content that requires a student answer, since no key is possible.
+- For an open-ended project or task, a grading rubric or exemplar response that is separate from the student pages counts as the key.
+
+=== Dimension 7 of 13: Answer Key Quality (not essential) ===
+Answer Key Quality
+
+PASS when: The evaluator’s own answers match the key on every item, and anywhere the prompt asks the student to show work, explain, or justify, the key does the same. For open responses, the key gives a sample answer or the criteria a strong answer needs, marked "answers will vary."
+
+FAIL when: Any wrong answer, any answer reached through an invalid method, or a bare final answer where the prompt asked the student to show work or explain. Also FAIL if a section, including an open-response section, has no key, sample answer or criteria.
+
+N/A when: No key exists (already failed under Answer Key Delivery), or the resource poses no items to check, such as a reference poster or an exposition deck. A small error in the answer key (a stray number, an unlabeled box) shouldn’t fail the worksheet if the student-facing content accuracy is correct.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Notes: For open-response tasks with no single correct answer (an essay prompt, an open-ended short-answer question, a lab write-up), treat the exemplar or model response as the "key": does it actually demonstrate the response the prompt is asking for, and is it accurate and defensible?
+
+Clarifications from error analysis (apply together with the criteria above):
+- Search every page, including pages after the student sections, before concluding no key exists. Rate N/A only when no key exists or there are no items to check.
+- Walk through every student-facing question, including drawing, diagram-completion, and modeling items; a graded task with no sample drawing, expected answer, or criteria in the key counts as a missing key.
+- Scaffolding does not need a key: check-your-understanding prompts, hints, and supports leading up to an answer may be omitted without failing.
+- Do not fail for small slips (a miscount, a stray number, a missing label) when the accurate answers to student-facing items are correct. Fail for wrong answers or bare answers where the prompt asked students to explain.
+
+=== Dimension 8 of 13: Questions build toward the whole text (ESSENTIAL) ===
+Questions build toward the whole text
+
+PASS when: The order of the set has a clear logic: it moves from specific words, details and events to the text as a whole; opens with the central idea and then works through details; or pairs a question with one that asks students to support or explain it. Following the order of the text is not required.
+
+FAIL when: Unconnected recall items in no particular order.
+
+N/A when: Fewer than three questions, or no text.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- A question set that follows the sequence of events or sections of a text has a clear logic. Reserve FAIL for sets whose items have no discernible order or relationship to one another.
+- Treat one matching, sorting or labelling exercise as a single task. Judge order across the worksheet's questions and tasks, not among the items inside one block.
+
+=== Dimension 9 of 13: Scaffolds match this text's demands (not essential) ===
+Scaffolds match this text's demands
+
+PASS when: Support addresses this text's specific difficulty, whether syntax, unfamiliar references, or structure. Stronger where it appears before, during and after reading.
+
+FAIL when: Generic pre-reading, or no support where the text plainly needs it.
+
+N/A when: No support offered and none needed.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Base what a text plainly needs only on the text as shown in the PDF. If a text is named or quoted but not reproduced, do not FAIL for difficulties you know from outside the page; rate only the support actually on the page.
+
+=== Dimension 10 of 13: Sentence work connects to real writing (not essential) ===
+Sentence work connects to real writing
+
+PASS when: Combining, elaboration, or cohesive ties, using sentences from the text, framed as revision.
+
+FAIL when: Isolated parts-of-speech or punctuation drill with no bridge to student writing.
+
+N/A when: No sentence-level or grammar work.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 11 of 13: The organiser reflects textual structure (not essential) ===
+The organiser reflects textual structure
+
+PASS when: Categories reflect real textual structure, prompts specify what belongs in each field, and the format matches an analytic move students actually perform.
+
+FAIL when: Unlabelled boxes, or headings so generic a student could fill them from the back cover.
+
+N/A when: No blank template.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Do not FAIL organizer boxes or bubbles as unlabeled when a heading, central item, or section prompt states what belongs in them. FAIL only when nothing on the page tells the student what goes in a field.
+- Treat any student-fill table, grid, or chart (including simple recording tables and survey-style tables) as a template to judge. Use N/A only when the worksheet has no such fill-in structure.
+- For each template, check that the field format fits the response asked for: FAIL for writing lines in a cell meant for a check mark, or one blank where several items are requested.
+
+=== Dimension 12 of 13: Answer guidance fits open response (ESSENTIAL) ===
+Answer guidance fits open response
+
+PASS when: Where items permit more than one correct answer, the resource supplies a range of acceptable responses, an annotated exemplar, or criteria distinguishing a strong response from a thin one.
+
+FAIL when: Answers will vary, or an equivalent, offered as the whole of the guidance. Also FAIL for a single specimen response presented as the answer where the item plainly admits a range. Also FAIL if the key covers the closed items but gives no guidance for the open ones.
+
+N/A when: Every item has one correct answer, or the resource poses nothing a student is expected to check.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Count guidance wherever it appears, not only in an answer key: a model paragraph, rubric or scoring table, checklist, worked example, or description of what a strong response includes, printed on student pages, counts for the tasks it covers.
+- A keyed exemplar or criteria for one task also covers parallel items of the same format (repeated tables or think-alouds). Do not require guidance for oral or discussion-only prompts with no written product.
+- Use N/A when every item has one correct answer, or when the only open items are purely personal (own experiences, opinions, drawings, brainstorming or planning for own writing) with no standard a response could be checked against.
+- A task asking students to write their own example of a concept or device (a sentence using a simile, a definition in their own words) can be right or wrong, so it needs a model or criteria. Otherwise FAIL when items admit several answers and no guidance appears anywhere, or a key skips a distinct written open task.
+
+=== Dimension 13 of 13: Visuals serve the reading (not essential) ===
+Visuals serve the reading
+
+PASS when: It establishes setting, clarifies structure, supplies context the text assumes, or is itself the object of the task.
+
+FAIL when: It does no work for the reading. This covers decoration and the stronger case where the visual substitutes for reading by handing over the answer.
+
+N/A when: No visuals present.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Clarifications from error analysis (apply together with the criteria above):
+- Count only pictures, illustrations, photos, and charts or diagrams presented as content to read. A blank graphic organizer or response template students fill in is a response space, not a visual.
+- Judge a visual only against a reading text on the worksheet. A diagram of the task's own steps or organizer headings, in a sheet with no passage to read, is scaffolding, not a reading visual.
+- An image that depicts a passage's setting, subject, or a captioned key detail establishes setting or context: PASS. Do not FAIL it merely for being illustrative.
+- FAIL generic filler that does no work, an image that contradicts the text, or an image that hands over the answer to a question students should infer from the text.
+
+Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (13 objects), each with exactly these keys in this order:
+{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
+Dimension names, in order: Task Clarity; Prompts and Responses; Student Support and Scaffolding; Blank Structure Value; Sufficient Practice; Answer Key Delivery; Answer Key Quality; Questions build toward the whole text; Scaffolds match this text's demands; Sentence work connects to real writing; The organiser reflects textual structure; Answer guidance fits open response; Visuals serve the reading.

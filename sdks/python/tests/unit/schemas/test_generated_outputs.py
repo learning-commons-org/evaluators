@@ -21,6 +21,13 @@ from learning_commons_evaluators.schemas.feedback.ela_writing.tone_appropriatene
 from learning_commons_evaluators.schemas.feedback.ela_writing.withholding_answers import (
     WithholdingAnswersOutput,
 )
+from learning_commons_evaluators.schemas.instructional_materials.multisubject.classroom_readiness import (
+    ClassroomReadinessOutput,
+)
+from learning_commons_evaluators.schemas.instructional_materials.multisubject.subject_matter_accuracy import (
+    SubjectMatterAccuracyInput,
+    SubjectMatterAccuracyOutput,
+)
 from learning_commons_evaluators.schemas.text_complexity.ela_reading.background_knowledge_demands import (
     BackgroundKnowledgeDemandsOutput,
 )
@@ -391,3 +398,38 @@ class TestFeedbackFamily:
     def test_two_text_input(self) -> None:
         inp = ToneAppropriatenessInput(student_text="s", feedback_text="f")
         assert (inp.student_text, inp.feedback_text) == ("s", "f")
+
+
+class TestInstructionalMaterialsFamily:
+    def _rating(self, label: str = "PASS", score: int | None = 1, **extra: Any) -> dict[str, Any]:
+        return {
+            "dimension": "Task Clarity",
+            "essential": True,
+            "explanation": "Each step says what a finished response includes.",
+            "label": label,
+            "score": score,
+            **extra,
+        }
+
+    @pytest.mark.parametrize("output", [SubjectMatterAccuracyOutput, ClassroomReadinessOutput])
+    def test_parses_a_rating_per_dimension(self, output: type[BaseModel]) -> None:
+        parsed = output.model_validate(
+            {"dimension_ratings": [self._rating(), self._rating("N/A", None, essential=False)]}
+        )
+        ratings = parsed.dimension_ratings  # type: ignore[attr-defined]
+        assert [r.label for r in ratings] == ["PASS", "N/A"]
+        assert ratings[1].score is None
+
+    @pytest.mark.parametrize("output", [SubjectMatterAccuracyOutput, ClassroomReadinessOutput])
+    def test_labels_and_scores_are_the_contracts_values(self, output: type[BaseModel]) -> None:
+        with pytest.raises(ValidationError):
+            output.model_validate({"dimension_ratings": [self._rating("MAYBE")]})
+        with pytest.raises(ValidationError):
+            output.model_validate({"dimension_ratings": [self._rating(score=2)]})
+        with pytest.raises(ValidationError):
+            output.model_validate({"dimension_ratings": [self._rating(extra_field="x")]})
+
+    def test_input_takes_pdf_paths_and_an_optional_grade(self) -> None:
+        inp = SubjectMatterAccuracyInput(resource_pdf_paths=["w.pdf"], subject="ela")
+        assert (inp.resource_pdf_paths, inp.subject, inp.grade_level) == (["w.pdf"], "ela", None)
+        assert "grade_level" not in inp.model_dump()

@@ -163,7 +163,10 @@ class TestEveryEvaluatorReports:
             for name, spec in schema["properties"].items()
             if spec.get("type") == "string" and "enum" not in spec
         ]
-        assert texts, "an evaluator with no text input would make this check vacuous"
+        attached = [
+            name for name, spec in schema["properties"].items() if spec.get("type") == "array"
+        ]
+        assert texts or attached, "an evaluator with nothing to leak would make this check vacuous"
         for name in texts:
             assert inputs[name] not in request["body"]
         # Nor any file an attached input named: a path can carry a user or project name.
@@ -178,9 +181,10 @@ class TestEveryEvaluatorReports:
                         for field in item.values():
                             assert field not in request["body"]
         # A length, and no field that could hold the text.
+        # An evaluator that takes only files and enumerated choices has no text to measure.
         text_field = primary_text_field(schema)
-        assert text_field is not None
-        assert json.loads(request["body"])["text_length_chars"] == len(inputs[text_field])
+        expected = len(inputs[text_field]) if text_field is not None else 0
+        assert json.loads(request["body"])["text_length_chars"] == expected
 
 
 class TestReportingNeverAltersTheResult:
