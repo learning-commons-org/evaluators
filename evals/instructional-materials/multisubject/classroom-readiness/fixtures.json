@@ -1,572 +1,519 @@
 [
   {
     "id": "1",
-    "description": "math_task_clarity__fail__Integer Operations: Daily Warm-Ups",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Linear Models: Taxi Fares and Gym Plans",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | TC FAIL: Item 5 tells students to 'use the graph' but no graph appears anywhere in the worksheet.",
     "input": {
-      "resource_pdf_paths": ["pdfs/78796d64-474b-42df-8035-a50d32a29cca.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g8-30/synthetic-math-g8-30.pdf"
+      ],
       "subject": "math",
-      "grade_level": "7"
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "CR-M01",
       "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "On Friday's maze, students are instructed to walk through numbered doors leading out of each box, but the grid lacks directional doors or matching adjacent cells, leaving students unable to determine how to navigate or complete the task.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "2",
-    "description": "math_task_clarity__pass__Geometric Transformations: Station Rotation",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Unit Rates and Ratio Tables",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | TC FAIL: Part C directs students to 'the ratio table method from Part B'; there is no Part B (Parts run A then C). | NOTE: 2026-12-11 evaluator run returned PASS, not the designed FAIL",
     "input": {
-      "resource_pdf_paths": ["pdfs/00d0a29a-d1b1-4dd0-a77f-18d010e5d2e3.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g6-9/synthetic-math-g6-9.pdf"
+      ],
       "subject": "math",
-      "grade_level": "8"
+      "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "CR-M01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Every station card and recording sheet section gives explicit, step-by-step directions detailing how to calculate coordinates, plot the image, and describe the transformation in words.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "3",
-    "description": "math_task_clarity__fail__Decimal Operations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Dividing Fractions in Context",
+    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | TC FAIL: Item 3 says 'Use the model from the Warm-Up'; there is no Warm-Up or model in the resource.",
     "input": {
-      "resource_pdf_paths": ["pdfs/feb269a1-6107-4c04-8205-cb00fe6dc0a4.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g6-6/synthetic-math-g6-6.pdf"
+      ],
       "subject": "math",
       "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "CR-M01",
       "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The prompts on page 2 (items 1–6) provide instructions such as 'Add. Line up the decimal points before you start' but completely omit the actual numbers and mathematical expressions to be solved.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "4",
-    "description": "math_task_clarity__pass__Linear Equations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Percent Problems: Discounts, Tips and Tax",
+    "source": "Synthetic worksheet math-g7-18 (15 pp, CCSS.MATH.CONTENT.7.RP.A.3); label by design | TC FAIL: Directions contradict each other: round to the nearest dollar AND to the nearest cent.",
     "input": {
-      "resource_pdf_paths": ["pdfs/a0112870-e675-4a65-b9bc-7adb8b2ddefc.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g7-18/synthetic-math-g7-18.pdf"
+      ],
       "subject": "math",
-      "grade_level": "6"
+      "grade_level": "7"
     },
     "expected": {
+      "dimension_id": "CR-M01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The instructions clearly direct students to distribute, combine like terms, solve, and check their answers for items 1-7, while items 8 and 9 provide explicit prompts for writing/solving an equation and analyzing an error.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "5",
-    "description": "math_task_clarity__fail__Linear and Constant Functions: Matching Quiz",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__pass__The Pythagorean Theorem in the Real World",
+    "source": "Synthetic worksheet math-g8-25 (10 pp, CCSS.MATH.CONTENT.8.G.B.7); label by design | TC PASS: Directions, formula and diagram are clear.",
     "input": {
-      "resource_pdf_paths": ["pdfs/498d6fbe-fe92-4b8c-85a6-26926dbcdf56.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g8-25/synthetic-math-g8-25.pdf"
+      ],
       "subject": "math",
-      "grade_level": "7"
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "CR-M01",
       "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The directions state to 'Write the letter of the graph next to each equation,' but none of the graphs on pages 2 or 3 are labeled with letters, leaving students unable to know how to record their answers.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "6",
-    "description": "math_task_clarity__pass__Algebraic Expressions: Task Cards",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_task_clarity__pass__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | TC PASS: Directions explicit; Accuracy PASS: all terms and answers correct.",
     "input": {
-      "resource_pdf_paths": ["pdfs/d61df6ba-617b-4606-9656-69098dab44ce.pdf"],
-      "subject": "math",
-      "grade_level": "8"
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+      ],
+      "subject": "ela",
+      "grade_level": "7"
     },
     "expected": {
+      "dimension_id": "CR-E01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The instructions clearly direct students to translate, evaluate, and simplify algebraic expressions, and Card 16 explicitly asks for error identification, explanation, and correction.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "7",
-    "description": "math_task_clarity__pass__Geometric Scaling: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_questions_build_toward_the_whole_text__na__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | QB N/A: No reading text; discrete sentences only.",
     "input": {
-      "resource_pdf_paths": ["pdfs/90569820-b86b-4d88-97f9-6eb44ee68144.pdf"],
-      "subject": "math",
-      "grade_level": "6"
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+      ],
+      "subject": "ela",
+      "grade_level": "7"
     },
     "expected": {
-      "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Every section provides explicit, actionable instructions detailing what mathematical representations to write, such as showing the multiplication step in both ratio and fraction form or setting up a proportion.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "score": "N/A"
     }
   },
   {
     "id": "8",
-    "description": "math_task_clarity__pass__Proportional Relationships: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_answer_guidance_fits_open_response__na__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | AG N/A: Every item has exactly one correct answer.",
     "input": {
-      "resource_pdf_paths": ["pdfs/b557be9b-e36a-4f6d-bfe5-79ad9e6ade64.pdf"],
-      "subject": "math",
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+      ],
+      "subject": "ela",
       "grade_level": "7"
     },
     "expected": {
-      "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Every problem provides explicit instructions detailing what calculations to show and specific blanks and prompts (such as finding k, filling missing table values, writing equations, and explaining misconceptions).",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "score": "N/A"
     }
   },
   {
     "id": "9",
-    "description": "math_task_clarity__pass__Geometric Reflections: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_task_clarity__fail__Figures of Speech: Irony and Puns",
+    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | TC FAIL: Directions say 'Use the Word Bank' but there is no Word Bank on the page. | NOTE: 2026-12-11 evaluator run returned PASS, not the designed FAIL",
     "input": {
-      "resource_pdf_paths": ["pdfs/3e40c4c8-0192-46bb-af12-fee102131a52.pdf"],
-      "subject": "math",
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-141/synthetic-ela-g8-141.pdf"
+      ],
+      "subject": "ela",
       "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "CR-E01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Both prompts clearly communicate what students are expected to do: Item 1 directs students to select the correct set of image coordinates from multiple choices, and Item 2 asks students to explain why A' ends up where it does using the given vertical distance.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "10",
-    "description": "math_task_clarity__pass__One-Variable Equations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_answer_guidance_fits_open_response__fail__Figures of Speech: Irony and Puns",
+    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | AG FAIL: Explain-your-choice items and item 5 are open response with a checkable standard, but the key offers no criteria ('accept any explanation', 'Answers will vary').",
     "input": {
-      "resource_pdf_paths": ["pdfs/312c8633-811d-4758-af92-9279726bbd43.pdf"],
-      "subject": "math",
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-141/synthetic-ela-g8-141.pdf"
+      ],
+      "subject": "ela",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The worksheet provides four explicit steps on page 1 that define exact expectations for every item, including defining the variable with units, writing the equation, showing solving steps, and justifying the model.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "score": "FAIL"
     }
   },
   {
     "id": "11",
-    "description": "ela_answer_guidance__fail__The Outsiders: Vocabulary Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_task_clarity__pass__Reading Fiction: The Audition Sheet",
+    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | TC PASS / Accuracy PASS: Clear directions; key matches text.",
     "input": {
-      "resource_pdf_paths": ["pdfs/f221d181-13a4-4a99-b781-bfdb57345dee.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-118/synthetic-ela-g8-118.pdf"
+      ],
       "subject": "ela",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "Answer guidance fits open response",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "While Part 2 on page 8 includes sample answers and criteria, the key completely skips the distinct written open-response tasks from the Collaborative Vocabulary Poster (such as group sentence stems and quote selections).",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E01",
+      "dimension": "Task Clarity",
+      "score": "PASS"
     }
   },
   {
     "id": "12",
-    "description": "ela_task_clarity__fail__The Outsiders: Character Organizer",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_questions_build_toward_the_whole_text__fail__Reading Fiction: The Audition Sheet",
+    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | QB FAIL: All five questions are isolated detail recall (clock time, string, bus, Mr. Ortiz, grin); none asks how dialogue reveals Marisol's character or builds toward the story as a whole.",
     "input": {
-      "resource_pdf_paths": ["pdfs/8d1839c9-7713-44eb-82f7-187829813a2d.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-118/synthetic-ela-g8-118.pdf"
+      ],
       "subject": "ela",
-      "grade_level": "7"
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The instructions clearly define expectations for each task, such as explaining what 'Physical Description' and 'Key Personality Traits' require, and specifying that students should record quotes or actions with explanatory notes. In the tables on pages 1, 2, and 3, however, the column headers for the response columns are completely missing, leaving students to deduce which column corresponds to physical traits versus personality traits or quotes.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "score": "FAIL"
     }
   },
   {
     "id": "13",
-    "description": "ela_answer_guidance__pass__Academic Writing Skills: Revised Text",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__fail__Investigation: Mixing Hot and Cold Water",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | TC FAIL: Step 5 says 'Repeat using the other amount' but no second amount is defined anywhere.",
     "input": {
-      "resource_pdf_paths": ["pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"],
-      "subject": "ela",
-      "grade_level": "8"
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g6-198/synthetic-science-g6-198.pdf"
+      ],
+      "subject": "science",
+      "grade_level": "6"
     },
     "expected": {
-      "dimension": "Answer guidance fits open response",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The rewrite section provides explicit criteria for a successful response on the page, instructing students to preserve facts, use at least three transitions marking genuine logical relationships, and achieve a natural academic tone.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
     }
   },
   {
     "id": "14",
-    "description": "ela_questions_build__pass__Hatchet Survival Stations: Station Rotation",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__fail__Where Does a Plant's Mass Come From?",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | TC FAIL: Directions say to 'label the arrows A–E', but the arrows in the diagram carry no letters, so Question 1 cannot be completed as written.",
     "input": {
-      "resource_pdf_paths": ["pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"],
-      "subject": "ela",
-      "grade_level": "6"
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g7-254/synthetic-science-g7-254.pdf"
+      ],
+      "subject": "science",
+      "grade_level": "7"
     },
     "expected": {
-      "dimension": "Questions build toward the whole text",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The station sequence mirrors the structural and thematic progression of Hatchet, moving from the initial crash to internal character development, wilderness conflicts, the climax, and overarching symbolism.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
     }
   },
   {
     "id": "15",
-    "description": "ela_task_clarity__pass__Character Inferences: Exit Ticket",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__pass__Lab: Did a Chemical Reaction Happen?",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | TC PASS: Procedure complete and sequential. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS",
     "input": {
-      "resource_pdf_paths": ["pdfs/aea999ae-c5af-488a-8bc4-e767ae85cfdc.pdf"],
-      "subject": "ela",
-      "grade_level": "6"
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g8-298/synthetic-science-g8-298.pdf"
+      ],
+      "subject": "science",
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "CR-S01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Each question clearly specifies what Elias's character trait analysis requires, directing students to name a trait, provide an exact quote with thoughts, and explain the connection.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "16",
-    "description": "ela_answer_guidance__fail__Vocabulary Assessment: Quiz",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__fail__Modeling the Earth-Sun-Moon System",
+    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | TC FAIL: Step 1 says hold the ball at arm's length; step 3 says 'keep the ball 1 meter from your head' (contradictory distances).",
     "input": {
-      "resource_pdf_paths": ["pdfs/6ea4f000-0f6e-48fe-ac1e-0a34c8140ea3.pdf"],
-      "subject": "ela",
-      "grade_level": "7"
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g8-351/synthetic-science-g8-351.pdf"
+      ],
+      "subject": "science",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Answer guidance fits open response",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "Open-response items in Part 4 (writing sentences) and page 3 (writing a short paragraph connecting two words) admit a range of responses but lack any scoring criteria, rubric, or sample exemplar.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
     }
   },
   {
     "id": "17",
-    "description": "ela_task_clarity__fail__Hatchet Survival Stations: Station Rotation",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__fail__Investigation: Melting Ice and Particle Motion",
+    "source": "Synthetic worksheet science-g6-196 (5 pp, NGSS MS-PS1-4); label by design | TC FAIL: Step 3 has an unfilled blank: 'Record the temperature every ____ seconds.'",
     "input": {
-      "resource_pdf_paths": ["pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"],
-      "subject": "ela",
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g6-196/synthetic-science-g6-196.pdf"
+      ],
+      "subject": "science",
       "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "CR-S01",
       "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The station cards and the Survival Log contradict each other: Station 2 assigns the Mental Journal to Station 2, but the log places it under Station 3. Furthermore, Station 3 instructs students to record their Conflict-to-Skill chart and Fire-Making puzzle in the 'matching section of your Survival Log,' but no such section exists on the log.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "18",
-    "description": "ela_answer_guidance__pass__Deep Trouble: Intro Vocab",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Linear Models: Taxi Fares and Gym Plans__png",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | TC FAIL: Item 5 tells students to 'use the graph' but no graph appears anywhere in the worksheet. | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/14a9160a-d091-4424-bf2b-63785cb2e2cf.pdf"],
-      "subject": "ela",
-      "grade_level": "6"
+      "image_paths": [
+        "resources/synthetic-math-g8-30/page-01.png",
+        "resources/synthetic-math-g8-30/page-02.png",
+        "resources/synthetic-math-g8-30/page-03.png",
+        "resources/synthetic-math-g8-30/page-04.png",
+        "resources/synthetic-math-g8-30/page-05.png"
+      ],
+      "subject": "math",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Answer guidance fits open response",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The answer key provides sample exemplar responses accompanied by criteria and explanations of student thinking (e.g., explaining why 'mermaid' could fit Tier 1 or Tier 3, and detailing common student errors) rather than just stating 'answers will vary.'",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
     }
   },
   {
     "id": "19",
-    "description": "ela_questions_build__pass__Academic Writing Skills: Revised Text",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Unit Rates and Ratio Tables__jpeg",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | TC FAIL: Part C directs students to 'the ratio table method from Part B'; there is no Part B (Parts run A then C). | NOTE: 2026-12-11 evaluator run returned PASS, not the designed FAIL | same worksheet as its PDF fixture, supplied as JPEG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"],
-      "subject": "ela",
-      "grade_level": "8"
+      "image_paths": [
+        "resources/synthetic-math-g6-9/page-01.jpeg",
+        "resources/synthetic-math-g6-9/page-02.jpeg",
+        "resources/synthetic-math-g6-9/page-03.jpeg",
+        "resources/synthetic-math-g6-9/page-04.jpeg",
+        "resources/synthetic-math-g6-9/page-05.jpeg",
+        "resources/synthetic-math-g6-9/page-06.jpeg",
+        "resources/synthetic-math-g6-9/page-07.jpeg",
+        "resources/synthetic-math-g6-9/page-08.jpeg",
+        "resources/synthetic-math-g6-9/page-09.jpeg",
+        "resources/synthetic-math-g6-9/page-10.jpeg",
+        "resources/synthetic-math-g6-9/page-11.jpeg",
+        "resources/synthetic-math-g6-9/page-12.jpeg"
+      ],
+      "subject": "math",
+      "grade_level": "6"
     },
     "expected": {
-      "dimension": "Questions build toward the whole text",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The task sequence follows a clear logic by starting with identifying the whole passage's main point, examining specific transition points and evidence, executing the complete rewrite, and reflecting on specific sentence revisions.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "score": "FAIL"
     }
   },
   {
     "id": "20",
-    "description": "ela_task_clarity__pass__Indirect Characterization: Reading Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_task_clarity__fail__Dividing Fractions in Context__webp",
+    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | TC FAIL: Item 3 says 'Use the model from the Warm-Up'; there is no Warm-Up or model in the resource. | same worksheet as its PDF fixture, supplied as WEBP page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/b61b3b02-e65f-44bb-974c-a1963a54f87d.pdf"],
-      "subject": "ela",
-      "grade_level": "7"
+      "image_paths": [
+        "resources/synthetic-math-g6-6/page-01.webp",
+        "resources/synthetic-math-g6-6/page-02.webp",
+        "resources/synthetic-math-g6-6/page-03.webp",
+        "resources/synthetic-math-g6-6/page-04.webp",
+        "resources/synthetic-math-g6-6/page-05.webp",
+        "resources/synthetic-math-g6-6/page-06.webp",
+        "resources/synthetic-math-g6-6/page-07.webp",
+        "resources/synthetic-math-g6-6/page-08.webp"
+      ],
+      "subject": "math",
+      "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "CR-M01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All instructions on the quiz and the evidence table clearly specify what students must do and what a complete response requires.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "21",
-    "description": "science_task_clarity__fail__Chemical Energy Transfer: Guided Practice",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_task_clarity__pass__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | TC PASS: Directions explicit. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/35434777-4e06-4a5b-9be8-d1130f1bdbad.pdf"],
-      "subject": "science",
-      "grade_level": "7"
+      "image_paths": [
+        "resources/synthetic-ela-g8-116/page-01.png",
+        "resources/synthetic-ela-g8-116/page-02.png",
+        "resources/synthetic-ela-g8-116/page-03.png",
+        "resources/synthetic-ela-g8-116/page-04.png",
+        "resources/synthetic-ela-g8-116/page-05.png",
+        "resources/synthetic-ela-g8-116/page-06.png",
+        "resources/synthetic-ela-g8-116/page-07.png",
+        "resources/synthetic-ela-g8-116/page-08.png"
+      ],
+      "subject": "ela",
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "CR-E01",
       "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "Page 3 explicitly defines and captions the diagrams as showing 'the molecules of the system before and after a reaction,' but Questions 1 and 4 on pages 4 and 5 contradict this by instructing students to analyze the 'molecules of the surroundings.' This internal contradiction makes it impossible for students to know whether the depicted molecules represent the system or surroundings.",
-      "reasoning_rating_median": 4.5
+      "score": "PASS"
     }
   },
   {
     "id": "22",
-    "description": "science_task_clarity__pass__Heat Transfer: Reading Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_questions_build_toward_the_whole_text__fail__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | QB FAIL: All six questions are isolated recall/vocabulary/author-purpose-of-one-detail; none progress toward the central idea or whole text. | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/1c7cb6c0-b41b-49b9-aa9d-586ebbc7717e.pdf"],
-      "subject": "science",
-      "grade_level": "6"
+      "image_paths": [
+        "resources/synthetic-ela-g8-116/page-01.png",
+        "resources/synthetic-ela-g8-116/page-02.png",
+        "resources/synthetic-ela-g8-116/page-03.png",
+        "resources/synthetic-ela-g8-116/page-04.png",
+        "resources/synthetic-ela-g8-116/page-05.png",
+        "resources/synthetic-ela-g8-116/page-06.png",
+        "resources/synthetic-ela-g8-116/page-07.png",
+        "resources/synthetic-ela-g8-116/page-08.png"
+      ],
+      "subject": "ela",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All directions and questions across the reading, graphic organizers, and analysis sections clearly state what students need to do and what their responses should contain.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "score": "FAIL"
     }
   },
   {
     "id": "23",
-    "description": "science_task_clarity__fail__Classifying Matter: Card Sort",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_answer_guidance_fits_open_response__fail__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | AG FAIL: Open-response items 5 and 6 have a checkable standard but the key says only 'Answers will vary.' | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/cf938eef-15cf-4ccd-b4b1-dac2cf456207.pdf"],
-      "subject": "science",
-      "grade_level": "6"
+      "image_paths": [
+        "resources/synthetic-ela-g8-116/page-01.png",
+        "resources/synthetic-ela-g8-116/page-02.png",
+        "resources/synthetic-ela-g8-116/page-03.png",
+        "resources/synthetic-ela-g8-116/page-04.png",
+        "resources/synthetic-ela-g8-116/page-05.png",
+        "resources/synthetic-ela-g8-116/page-06.png",
+        "resources/synthetic-ela-g8-116/page-07.png",
+        "resources/synthetic-ela-g8-116/page-08.png"
+      ],
+      "subject": "ela",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The instructions state to 'Cut out the 16 cards below' and the sorting mat provides 16 drop boxes, but the table contains only 15 items and an unexplained blank box. This contradiction leaves students unsure whether a card is missing or if they are expected to create one.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "score": "FAIL"
     }
   },
   {
     "id": "24",
-    "description": "science_task_clarity__pass__Newton's Laws of Motion: Reading and Practice",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__fail__Investigation: Mixing Hot and Cold Water__png",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | TC FAIL: Step 5 says 'Repeat using the other amount' but no second amount is defined anywhere. | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/146e10fb-2363-4eaf-9da6-9edab36e57d0.pdf"],
+      "image_paths": [
+        "resources/synthetic-science-g6-198/page-01.png",
+        "resources/synthetic-science-g6-198/page-02.png",
+        "resources/synthetic-science-g6-198/page-03.png",
+        "resources/synthetic-science-g6-198/page-04.png",
+        "resources/synthetic-science-g6-198/page-05.png",
+        "resources/synthetic-science-g6-198/page-06.png",
+        "resources/synthetic-science-g6-198/page-07.png",
+        "resources/synthetic-science-g6-198/page-08.png",
+        "resources/synthetic-science-g6-198/page-09.png",
+        "resources/synthetic-science-g6-198/page-10.png",
+        "resources/synthetic-science-g6-198/page-11.png",
+        "resources/synthetic-science-g6-198/page-12.png"
+      ],
       "subject": "science",
       "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "CR-S01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Every direction and question across the reading, multiple choice, scenario application, and balloon rocket physics sections clearly outlines what to do and what components to include in the answer.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "25",
-    "description": "science_task_clarity__fail__Introductory Science Puzzles: Station Rotation",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__fail__Where Does a Plant's Mass Come From?__jpeg",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | TC FAIL: Directions say to 'label the arrows A–E', but the arrows in the diagram carry no letters, so Question 1 cannot be completed as written. | same worksheet as its PDF fixture, supplied as JPEG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/f21fab4f-40d9-47d1-9e2d-a4e292416a09.pdf"],
+      "image_paths": [
+        "resources/synthetic-science-g7-254/page-01.jpeg",
+        "resources/synthetic-science-g7-254/page-02.jpeg",
+        "resources/synthetic-science-g7-254/page-03.jpeg",
+        "resources/synthetic-science-g7-254/page-04.jpeg",
+        "resources/synthetic-science-g7-254/page-05.jpeg",
+        "resources/synthetic-science-g7-254/page-06.jpeg",
+        "resources/synthetic-science-g7-254/page-07.jpeg",
+        "resources/synthetic-science-g7-254/page-08.jpeg"
+      ],
       "subject": "science",
-      "grade_level": "6"
+      "grade_level": "7"
     },
     "expected": {
+      "dimension_id": "CR-S01",
       "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "Station 5 directs students to analyze five mystery graphs (A through E) and record their stories on the lab log, but page 14 of the lab log only provides prompts and space for Graphs A and B, leaving students unable to complete the task without asking the teacher where to record Graphs C, D, and E.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "26",
-    "description": "science_task_clarity__pass__Engineering Design Process: Criteria and Constraints",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_task_clarity__pass__Lab: Did a Chemical Reaction Happen?__webp",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | TC PASS: Procedure complete and sequential. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as WEBP page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/d106216a-11d3-4a93-a802-74887bc306f1.pdf"],
+      "image_paths": [
+        "resources/synthetic-science-g8-298/page-01.webp",
+        "resources/synthetic-science-g8-298/page-02.webp",
+        "resources/synthetic-science-g8-298/page-03.webp",
+        "resources/synthetic-science-g8-298/page-04.webp",
+        "resources/synthetic-science-g8-298/page-05.webp",
+        "resources/synthetic-science-g8-298/page-06.webp",
+        "resources/synthetic-science-g8-298/page-07.webp",
+        "resources/synthetic-science-g8-298/page-08.webp",
+        "resources/synthetic-science-g8-298/page-09.webp",
+        "resources/synthetic-science-g8-298/page-10.webp",
+        "resources/synthetic-science-g8-298/page-11.webp",
+        "resources/synthetic-science-g8-298/page-12.webp",
+        "resources/synthetic-science-g8-298/page-13.webp",
+        "resources/synthetic-science-g8-298/page-14.webp",
+        "resources/synthetic-science-g8-298/page-15.webp"
+      ],
       "subject": "science",
       "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "CR-S01",
       "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All instructions across the reading, check your understanding questions, sorting challenge, and scenario analysis clearly state what students must do and what their finished responses should include.",
-      "reasoning_rating_median": 5.0
-    }
-  },
-  {
-    "id": "27",
-    "description": "science_task_clarity__fail__Lunar Phases and Eclipses: Reading and Model",
-    "source": "Sniff test (evaluator label matched human majority)",
-    "input": {
-      "resource_pdf_paths": ["pdfs/a7b48c18-0c98-461c-a641-df22ebe6802e.pdf"],
-      "subject": "science",
-      "grade_level": "6"
-    },
-    "expected": {
-      "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "On page 3, Part 1 states 'Position 1 is done for you as an example: the Moon sits between the Sun and Earth', but position 1 has no Moon drawn or shaded, and position 1 is located on the opposite side of Earth from the incoming sunlight on the left.",
-      "reasoning_rating_median": 4.5
-    }
-  },
-  {
-    "id": "28",
-    "description": "science_task_clarity__pass__Solar and Lunar Eclipses: Reading and Lab",
-    "source": "Sniff test (evaluator label matched human majority)",
-    "input": {
-      "resource_pdf_paths": ["pdfs/3cfc41a3-1aa5-460a-9980-4acbb03c2962.pdf"],
-      "subject": "science",
-      "grade_level": "6"
-    },
-    "expected": {
-      "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All directions and questions on the reading, modeling activity, and analysis sheet provide clear instructions on what to do and what is expected in the response. A student can complete the reading, model setups, and questions independently without missing instructions.",
-      "reasoning_rating_median": 4.5
-    }
-  },
-  {
-    "id": "29",
-    "description": "science_task_clarity__fail__Planetary Motion: Matching Worksheet",
-    "source": "Sniff test (evaluator label matched human majority)",
-    "input": {
-      "resource_pdf_paths": ["pdfs/415ba50d-343d-45ad-b90c-c39a15bb5de5.pdf"],
-      "subject": "science",
-      "grade_level": "8"
-    },
-    "expected": {
-      "dimension": "Task Clarity",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The directions on page 1 instruct students to 'Write the letter of the definition in the space next to each term,' but the definitions in the table are unlettered and have no labels. Students cannot complete the task as directed without teacher clarification.",
-      "reasoning_rating_median": 4.0
-    }
-  },
-  {
-    "id": "30",
-    "description": "science_task_clarity__pass__Energy Transformations: Science Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
-    "input": {
-      "resource_pdf_paths": ["pdfs/0d48f4cf-819a-48d2-b62d-0658b97031cc.pdf"],
-      "subject": "science",
-      "grade_level": "8"
-    },
-    "expected": {
-      "dimension": "Task Clarity",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All instructions clearly state what students need to do and include, such as the specific requirements for the CER prompts and investigation design steps.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   }
 ]

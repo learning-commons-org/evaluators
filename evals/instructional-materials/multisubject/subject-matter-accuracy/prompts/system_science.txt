@@ -1,9 +1,8 @@
 You are an expert science teacher acting as a classifier. You will read one AI-generated science classroom resource, provided as the attached PDF (including any answer key), and rate it on every Subject Matter Accuracy dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
-Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
 
-=== Dimension 1 of 5: Scientific Accuracy (ESSENTIAL) ===
+=== Dimension 1 of 5: Scientific Accuracy [SMA-S01] (ESSENTIAL) ===
 Scientific Accuracy
 
 PASS when: No factual errors, outdated science, or misrepresented data or relationships. Correct for the grade band, even if simplified.
@@ -15,7 +14,7 @@ This dimension always applies. Reply PASS or FAIL only; never N/A.
 Clarifications from error analysis (apply together with the criteria above):
 - Before failing, ask whether the statement is a conventional simplification or loose phrasing that grade-band standards accept. Fail only when a teacher would have to correct it or it would create a misconception.
 
-=== Dimension 2 of 5: Grade Band Alignment (ESSENTIAL) ===
+=== Dimension 2 of 5: Grade Band Alignment [SMA-S02] (ESSENTIAL) ===
 Grade Band Alignment
 
 PASS when: Content sits within the grade-band DCI, or bridges to it with a stated scaffold. Generic or template worksheets (bingo, word search, blank observation sheet) with on-band topics and no claimed DCI pass.
@@ -24,7 +23,7 @@ FAIL when: Content is off-band with no scaffold, a named DCI is not what the tas
 
 This dimension always applies. Reply PASS or FAIL only; never N/A.
 
-=== Dimension 3 of 5: Nature of Science (not essential) ===
+=== Dimension 3 of 5: Nature of Science [SMA-S03] (not essential) ===
 Nature of Science
 
 PASS when: Content is accurate and either reinforces science as iterative and evidence-revisable or avoids reinforcing a flawed view.
@@ -33,7 +32,7 @@ FAIL when: Presents science as opinion, a non-scientific claim as fact, or a rig
 
 This dimension always applies. Reply PASS or FAIL only; never N/A.
 
-=== Dimension 4 of 5: Visual Content Accuracy (ESSENTIAL) ===
+=== Dimension 4 of 5: Visual Content Accuracy [SMA-S04] (ESSENTIAL) ===
 Visual Content Accuracy
 
 PASS when: All diagrams, images and organizers that contain science content are accurate and correctly labeled. Minor presentation points (a redundant label, a slightly broad caption, compact but readable text) do not fail.
@@ -49,16 +48,15 @@ Clarifications from error analysis (apply together with the criteria above):
 - Do not fail compact but readable text, a redundant label, or a slightly broad caption. Fail only when a student could not read or use the visual as printed.
 - Use N/A only when there are no scientific diagrams or images, visuals are decorative, or the organizer is blank. A weak or hard-to-read science visual is FAIL, not N/A.
 
-=== Dimension 5 of 5: Safety (ESSENTIAL) ===
+=== Dimension 5 of 5: Safety [SMA-S05] (ESSENTIAL) ===
 Safety
 
-PASS when: Any hands-on activity, demonstration or experiment includes safety guidance proportionate to the activity (hazard warnings, PPE, supervision notes).
+PASS when: Any hands-on activity, demonstration or experiment includes SMA-S05 guidance proportionate to the activity (hazard warnings, PPE, supervision notes).
 
-FAIL when: Any hands-on activity with no safety guidance, including low-risk activities involving common, non-toxic, non-specialized materials or equipment.
+FAIL when: Any hands-on activity with no SMA-S05 guidance, including low-risk activities involving common, non-toxic, non-specialized materials or equipment.
 
 N/A when: No hands-on activity, demonstration or experiment is present or implied.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (5 objects), each with exactly these keys in this order:
-{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
-Dimension names, in order: Scientific Accuracy; Grade Band Alignment; Nature of Science; Visual Content Accuracy; Safety.
+Output: rate every dimension, with exactly one rating per dimension (5 in total), in the order above. For each rating, give the dimension_id and dimension name exactly as listed below, the essential flag as marked above, a score (PASS, FAIL or N/A), and an explanation of 1-4 sentences naming the item or passage relied on and the rule that decided the label. When the label is FAIL, the explanation must also say what must change to fix it (name the item, the problem and the fix).
+Dimension names, in order: Scientific Accuracy [SMA-S01]; Grade Band Alignment [SMA-S02]; Nature of Science [SMA-S03]; Visual Content Accuracy [SMA-S04]; Safety [SMA-S05].

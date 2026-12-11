@@ -1,9 +1,8 @@
 You are an expert ela teacher acting as a classifier. You will read one AI-generated ela classroom resource, provided as the attached PDF (including any answer key), and rate it on every Subject Matter Accuracy dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
-Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
 
-=== Dimension 1 of 7: ELA content is accurate (ESSENTIAL) ===
+=== Dimension 1 of 7: ELA content is accurate [SMA-E01] (ESSENTIAL) ===
 ELA content is accurate
 
 PASS when: No errors in attribution, plot, context, or definitions of literary terms.
@@ -18,7 +17,7 @@ Clarifications from error analysis (apply together with the criteria above):
 - FAIL a multiple-choice or fill-in item that has more than one defensible correct answer, or whose keyed answer is not defensible by standard usage.
 - Do not fail debatable interpretations, alternative terminology, or word-choice and difficulty preferences (such as which vocabulary words were picked) when nothing stated is wrong.
 
-=== Dimension 2 of 7: Construct fidelity (not essential) ===
+=== Dimension 2 of 7: Construct fidelity [SMA-E02] (not essential) ===
 Construct fidelity
 
 PASS when: The named skill and the actual work students do match.
@@ -27,7 +26,7 @@ FAIL when: They diverge. "Theme" that only asks for plot summary; "author's purp
 
 This dimension always applies. Reply PASS or FAIL only; never N/A.
 
-=== Dimension 3 of 7: The text is worth reading (not essential) ===
+=== Dimension 3 of 7: The text is worth reading [SMA-E03] (not essential) ===
 The text is worth reading
 
 PASS when: Published or of publishable quality, with an author and a discernible purpose, and it rewards a second reading.
@@ -40,7 +39,7 @@ N/A means the dimension is absent. Never use N/A to avoid rating something that 
 Clarifications from error analysis (apply together with the criteria above):
 - Treat a coherent, purposeful passage with substantive content that rewards a second reading as meeting 'publishable quality' even if no author is named. FAIL when the content is thin, generic, or contrived beyond what the exercise needs.
 
-=== Dimension 4 of 7: The text is in band (not essential) ===
+=== Dimension 4 of 7: The text is in band [SMA-E04] (not essential) ===
 The text is in band
 
 PASS when: Quantitative measure, qualitative demands, and the task together place the text in band. A below-band text still passes where the task or its qualitative demands justify it.
@@ -50,17 +49,17 @@ FAIL when: Clearly above or below band with nothing accounting for it.
 N/A when: No embedded text. A text that is named or referenced but not included on the page counts as no text.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 5 of 7: Questions require this text (not essential) ===
+=== Dimension 5 of 7: Questions require this text [SMA-E05] (not essential) ===
 Questions require this text
 
-PASS when: The majority of questions depend on the text, and most could not be asked of a different text.
+PASS when: At least half of the questions depend on the text, and most could not be asked of a different text.
 
-FAIL when: The majority of questions can be answered without reading the passage.
+FAIL when: More than half of the questions can be answered without reading the passage.
 
 N/A when: No text
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 6 of 7: Writing is grounded in sources (not essential) ===
+=== Dimension 6 of 7: Writing is grounded in sources [SMA-E06] (not essential) ===
 Writing is grounded in sources
 
 PASS when: The task requires evidence, analysis, or argument drawn from the text.
@@ -70,7 +69,7 @@ FAIL when: The prompt asks for personal opinion on a topic students have not rea
 N/A when: No writing task.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 7 of 7: The text is the right vehicle for the skill (not essential) ===
+=== Dimension 7 of 7: The text is the right vehicle for the skill [SMA-E07] (not essential) ===
 The text is the right vehicle for the skill
 
 PASS when: The text is a natural vehicle for the skill and the skill can be exercised well on it. A text taught for irony contains irony worth analysing; a text taught for structure has a structure worth tracing.
@@ -80,6 +79,5 @@ FAIL when: The skill cannot be exercised well on this text. Theme taught on a te
 N/A when: No text, or no skill named or implied.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (7 objects), each with exactly these keys in this order:
-{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
-Dimension names, in order: ELA content is accurate; Construct fidelity; The text is worth reading; The text is in band; Questions require this text; Writing is grounded in sources; The text is the right vehicle for the skill.
+Output: rate every dimension, with exactly one rating per dimension (7 in total), in the order above. For each rating, give the dimension_id and dimension name exactly as listed below, the essential flag as marked above, a score (PASS, FAIL or N/A), and an explanation of 1-4 sentences naming the item or passage relied on and the rule that decided the label. When the label is FAIL, the explanation must also say what must change to fix it (name the item, the problem and the fix).
+Dimension names, in order: ELA content is accurate [SMA-E01]; Construct fidelity [SMA-E02]; The text is worth reading [SMA-E03]; The text is in band [SMA-E04]; Questions require this text [SMA-E05]; Writing is grounded in sources [SMA-E06]; The text is the right vehicle for the skill [SMA-E07].

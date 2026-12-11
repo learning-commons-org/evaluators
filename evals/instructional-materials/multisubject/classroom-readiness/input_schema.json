@@ -5,14 +5,13 @@
   "description": "Runtime inputs for the Classroom Readiness evaluator.",
   "type": "object",
   "required": [
-    "resource_pdf_paths",
     "subject"
   ],
   "additionalProperties": false,
   "properties": {
     "resource_pdf_paths": {
       "type": "array",
-      "description": "Path to the classroom resource as a PDF, including any answer key and teacher notes.",
+      "description": "Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or image_paths, not both.",
       "minItems": 1,
       "maxItems": 1,
       "items": {
@@ -27,6 +26,28 @@
           "max_bytes": 31457280,
           "min_pages": 1,
           "max_pages": 25
+        }
+      }
+    },
+    "image_paths": {
+      "type": "array",
+      "description": "Alternative to resource_pdf_paths: the same resource as page images, one path per page, in page order (the first path is page 1). Include any answer key pages. Provide either this or resource_pdf_paths, not both.",
+      "minItems": 1,
+      "maxItems": 25,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "x-image": {
+          "formats": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ],
+          "detect": "signature",
+          "min_bytes": 64,
+          "max_bytes": 5242880,
+          "min_edge": 16,
+          "max_edge": 2560
         }
       }
     },
@@ -48,5 +69,17 @@
       ],
       "description": "Optional target grade: 6, 7 or 8, matching the evaluator's supported grades."
     }
-  }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "resource_pdf_paths"
+      ]
+    },
+    {
+      "required": [
+        "image_paths"
+      ]
+    }
+  ]
 }

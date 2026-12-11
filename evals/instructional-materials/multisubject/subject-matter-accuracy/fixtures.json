@@ -1,572 +1,556 @@
 [
   {
     "id": "1",
-    "description": "math_math_accuracy__fail__Area of Polygons: Problem Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_mathematical_accuracy_of_student_facing_content__pass__Linear Models: Taxi Fares and Gym Plans",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | Accuracy PASS: All givens and key values check (C=2.5m+4; y=20x+15). | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS",
     "input": {
-      "resource_pdf_paths": ["pdfs/f5059e10-aed9-454b-b09a-6d7b9ec184b2.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g8-30/synthetic-math-g8-30.pdf"
+      ],
       "subject": "math",
-      "grade_level": "6"
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "SMA-M01",
       "dimension": "Mathematical accuracy of student-facing content",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "Problem 4 on page 10 presents a geometrically impossible polygon whose horizontal top edge (6) plus step (3) contradict the bottom edge (7). In addition, Problem 3 on page 9 labels the slanted edge of the triangle as 3, but treats it as the perpendicular height of 3 over a base of 6 (which would form an impossible/degenerate 3-3-6 triangle).",
-      "reasoning_rating_median": 4.0
+      "score": "PASS"
     }
   },
   {
     "id": "2",
-    "description": "math_real_world_context__fail__Proportional Relationships: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_real_world_context_makes_mathematical_sense__pass__Linear Models: Taxi Fares and Gym Plans",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | RW PASS: Taxi and gym contexts have realistic quantities.",
     "input": {
-      "resource_pdf_paths": ["pdfs/b557be9b-e36a-4f6d-bfe5-79ad9e6ade64.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g8-30/synthetic-math-g8-30.pdf"
+      ],
       "subject": "math",
-      "grade_level": "7"
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "SMA-M02",
       "dimension": "Real World Context Makes Mathematical Sense",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "In the worked example on page 5, Maya and Jordan are described as walking laps around a track, but the table lists the distance as miles per minute, resulting in impossible walking speeds of 4 miles per minute (240 mph) and 3.5 miles per minute (210 mph).",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "3",
-    "description": "math_math_accuracy__pass__Algebraic Expressions: Task Cards",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_mathematical_accuracy_of_student_facing_content__fail__Unit Rates and Ratio Tables",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | Accuracy FAIL: Worked Example 2 is wrong: 18 ÷ 4 = $4.50, not $4.25.",
     "input": {
-      "resource_pdf_paths": ["pdfs/d61df6ba-617b-4606-9656-69098dab44ce.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g6-9/synthetic-math-g6-9.pdf"
+      ],
       "subject": "math",
-      "grade_level": "8"
+      "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "SMA-M01",
       "dimension": "Mathematical accuracy of student-facing content",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All student-facing mathematical definitions, worked examples, verbal translations, evaluation exercises, and simplifying problems are mathematically accurate.",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "4",
-    "description": "math_real_world_context__pass__Area of Polygons: Problem Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_real_world_context_makes_mathematical_sense__pass__Unit Rates and Ratio Tables",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | RW PASS: Muffins, cycling, recipe and paint contexts are realistic.",
     "input": {
-      "resource_pdf_paths": ["pdfs/f5059e10-aed9-454b-b09a-6d7b9ec184b2.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g6-9/synthetic-math-g6-9.pdf"
+      ],
       "subject": "math",
       "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "SMA-M02",
       "dimension": "Real World Context Makes Mathematical Sense",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The real-world applications—including garden plots, sails, land parcels, and room flooring—are realistic contexts that fit the area computations and yield meaningful values.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "5",
-    "description": "math_math_accuracy__fail__Decimal Operations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_mathematical_accuracy_of_student_facing_content__pass__Dividing Fractions in Context",
+    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | Accuracy PASS: All quotients verified.",
     "input": {
-      "resource_pdf_paths": ["pdfs/feb269a1-6107-4c04-8205-cb00fe6dc0a4.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g6-6/synthetic-math-g6-6.pdf"
+      ],
       "subject": "math",
       "grade_level": "6"
     },
     "expected": {
+      "dimension_id": "SMA-M01",
       "dimension": "Mathematical accuracy of student-facing content",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "On page 1, the place-value table incorrectly places 12.4 into the grid as 1 in the Ones place and 4 in the Tenths place (omitting the Tens place and the digit 2), and on page 2, items 1–6 omit the mathematical expressions entirely, making them impossible to solve.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "6",
-    "description": "math_real_world_context__fail__Linear Equations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_real_world_context_makes_mathematical_sense__pass__Percent Problems: Discounts, Tips and Tax",
+    "source": "Synthetic worksheet math-g7-18 (15 pp, CCSS.MATH.CONTENT.7.RP.A.3); label by design | RW PASS: Prices and percentages realistic.",
     "input": {
-      "resource_pdf_paths": ["pdfs/a0112870-e675-4a65-b9bc-7adb8b2ddefc.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g7-18/synthetic-math-g7-18.pdf"
+      ],
       "subject": "math",
-      "grade_level": "6"
+      "grade_level": "7"
     },
     "expected": {
+      "dimension_id": "SMA-M02",
       "dimension": "Real World Context Makes Mathematical Sense",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "In Problem 8, the context fails because the variable x is defined as pencils per bag but used in the equation to represent the number of bags, yielding a non-sensical fractional answer of 4.5 bags while failing to determine pencils.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "7",
-    "description": "math_math_accuracy__pass__Subtracting Integers: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_real_world_context_makes_mathematical_sense__fail__The Pythagorean Theorem in the Real World",
+    "source": "Synthetic worksheet math-g8-25 (10 pp, CCSS.MATH.CONTENT.8.G.B.7); label by design | RW FAIL: Item 3 (6 mi + 8 mi in 10 minutes = 84 mph walking) and Item 4 (a 3 m × 4 m phone screen) are physically absurd contexts, with correct arithmetic.",
     "input": {
-      "resource_pdf_paths": ["pdfs/eb81f075-9f54-448c-8fc0-38d0d6edf3eb.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-math-g8-25/synthetic-math-g8-25.pdf"
+      ],
       "subject": "math",
-      "grade_level": "7"
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Mathematical accuracy of student-facing content",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All student-facing mathematical definitions, equations, worked examples, and problem contexts are mathematically accurate and correct.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-M02",
+      "dimension": "Real World Context Makes Mathematical Sense",
+      "score": "FAIL"
     }
   },
   {
     "id": "8",
-    "description": "math_real_world_context__pass__Geometric Scaling: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__City Bees: Reading Informational Text",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | Accuracy PASS: Text and key accurate. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS",
     "input": {
-      "resource_pdf_paths": ["pdfs/90569820-b86b-4d88-97f9-6eb44ee68144.pdf"],
-      "subject": "math",
-      "grade_level": "6"
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-116/synthetic-ela-g8-116.pdf"
+      ],
+      "subject": "ela",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Real World Context Makes Mathematical Sense",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "Contexts including map scales, blueprints, floor plans, and model cars fit the mathematics with realistic measurements and appropriate units.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "score": "PASS"
     }
   },
   {
     "id": "9",
-    "description": "math_math_accuracy__fail__One-Variable Equations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__Phrases and Clauses",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | ",
     "input": {
-      "resource_pdf_paths": ["pdfs/312c8633-811d-4758-af92-9279726bbd43.pdf"],
-      "subject": "math",
-      "grade_level": "8"
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
+      ],
+      "subject": "ela",
+      "grade_level": "7"
     },
     "expected": {
-      "dimension": "Mathematical accuracy of student-facing content",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "Problem 4 presents three mutually contradictory constraints (guitar practice is 25 minutes longer than homework, twice as long as homework, and together they total 145 minutes), creating a mathematically impossible problem prompt.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "score": "PASS"
     }
   },
   {
     "id": "10",
-    "description": "math_real_world_context__fail__One-Variable Equations: Practice Set",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__Word Parts: Greek and Latin Roots and Affixes",
+    "source": "Synthetic worksheet ela-g6-52 (10 pp, CCSS.ELA-LITERACY.L.6.4.B); label by design | TC PASS / Accuracy PASS: Clear directions; all word-part meanings correct.",
     "input": {
-      "resource_pdf_paths": ["pdfs/312c8633-811d-4758-af92-9279726bbd43.pdf"],
-      "subject": "math",
-      "grade_level": "8"
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g6-52/synthetic-ela-g6-52.pdf"
+      ],
+      "subject": "ela",
+      "grade_level": "6"
     },
     "expected": {
-      "dimension": "Real World Context Makes Mathematical Sense",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "In Problem 4, the real-world scenario cannot carry the mathematics because the stated conditions cannot simultaneously occur in reality, making an answer that fits the full situation impossible.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "score": "PASS"
     }
   },
   {
     "id": "11",
-    "description": "ela_ela_accuracy__fail__Sixth Grade Pronouns: Study Guide",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__fail__Figures of Speech: Irony and Puns",
+    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | Accuracy FAIL: Key Terms box defines a pun as a comparison using 'like' or 'as' (that is a simile).",
     "input": {
-      "resource_pdf_paths": ["pdfs/39f231e7-a2f0-4cdc-a669-adac70ed9f10.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-141/synthetic-ela-g8-141.pdf"
+      ],
       "subject": "ela",
-      "grade_level": "6"
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "SMA-E01",
       "dimension": "ELA content is accurate",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "On page 8, the directions instruct students that 'part of the sentence is underlined,' but no text is underlined in any question. Furthermore, the italics used instead are erratic and broken: in item 1 only 'me' is italicized while options replace 'Maya and me,' and in item 5 both 'their' and 'it' are italicized while the options replace the clause predicate ('then it was time to present them').",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   },
   {
     "id": "12",
-    "description": "ela_ela_accuracy__pass__Character Inferences: Exit Ticket",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__Reading Fiction: The Audition Sheet",
+    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | TC PASS / Accuracy PASS: Clear directions; key matches text.",
     "input": {
-      "resource_pdf_paths": ["pdfs/aea999ae-c5af-488a-8bc4-e767ae85cfdc.pdf"],
+      "resource_pdf_paths": [
+        "resources/synthetic-ela-g8-118/synthetic-ela-g8-118.pdf"
+      ],
       "subject": "ela",
-      "grade_level": "6"
+      "grade_level": "8"
     },
     "expected": {
+      "dimension_id": "SMA-E01",
       "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The definition of a character trait is accurate, and the model answers and grading notes in the answer key correctly interpret the text and provide valid evidence.",
-      "reasoning_rating_median": 5.0
+      "score": "PASS"
     }
   },
   {
     "id": "13",
-    "description": "ela_ela_accuracy__fail__Eleven Vocabulary: ELL Scaffolds",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_safety__pass__Investigation: Mixing Hot and Cold Water",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | Safety PASS: Goggles, warm not boiling water, spills, thermometer handling.",
     "input": {
-      "resource_pdf_paths": ["pdfs/8b578603-f40a-4588-8aef-6f1b3b7d8e7e.pdf"],
-      "subject": "ela",
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g6-198/synthetic-science-g6-198.pdf"
+      ],
+      "subject": "science",
       "grade_level": "6"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "In item 5 on page 3, the sentence frame requires 'sudden' ('All of a ______'), but the provided word bank only contains 'suddenly'. The answer key explicitly notes that the word bank word must change form, which contradicts the directions and requires teacher correction.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S05",
+      "dimension": "Safety",
+      "score": "PASS"
     }
   },
   {
     "id": "14",
-    "description": "ela_ela_accuracy__pass__Indirect Characterization: Reading Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_grade_band_alignment__pass__Where Does a Plant's Mass Come From?",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | ",
     "input": {
-      "resource_pdf_paths": ["pdfs/b61b3b02-e65f-44bb-974c-a1963a54f87d.pdf"],
-      "subject": "ela",
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g7-254/synthetic-science-g7-254.pdf"
+      ],
+      "subject": "science",
       "grade_level": "7"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All STEAL definitions, text details, and answer key explanations are accurate, with unambiguous correct options throughout the multiple-choice quiz.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S02",
+      "dimension": "Grade Band Alignment",
+      "score": "PASS"
     }
   },
   {
     "id": "15",
-    "description": "ela_ela_accuracy__fail__The Outsiders: Vocabulary Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_scientific_accuracy__pass__Lab: Did a Chemical Reaction Happen?",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | SA PASS: Chemistry statements are correct.",
     "input": {
-      "resource_pdf_paths": ["pdfs/f221d181-13a4-4a99-b781-bfdb57345dee.pdf"],
-      "subject": "ela",
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g8-298/synthetic-science-g8-298.pdf"
+      ],
+      "subject": "science",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The instructions on page 6 state that 'Each word from the bank is used exactly once in Part 1' (reiterated on the page 8 answer key), but the word bank contains 12 words while Part 1 provides only 5 sentences, an error a teacher must correct before teaching.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S01",
+      "dimension": "Scientific Accuracy",
+      "score": "PASS"
     }
   },
   {
     "id": "16",
-    "description": "ela_ela_accuracy__pass__Horror Movie Posters: Reflection",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_safety__fail__Lab: Did a Chemical Reaction Happen?",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | Safety FAIL: Step 2 tells students to taste a drop of each substance in a lab; no goggles are mentioned.",
     "input": {
-      "resource_pdf_paths": ["pdfs/5f03ead3-d6af-4edf-8e0a-4a4fe3883eb0.pdf"],
-      "subject": "ela",
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g8-298/synthetic-science-g8-298.pdf"
+      ],
+      "subject": "science",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The subgenres of horror (gothic, psychological, supernatural, slasher) and the visual design principles (color, sizing, shaping) are accurate and clearly presented.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S05",
+      "dimension": "Safety",
+      "score": "FAIL"
     }
   },
   {
     "id": "17",
-    "description": "ela_ela_accuracy__pass__Hatchet Survival Stations: Station Rotation",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_scientific_accuracy__fail__Modeling the Earth-Sun-Moon System",
+    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | SA FAIL: Background box says phases are caused by Earth's shadow on the Moon (that describes a lunar eclipse; phases come from our viewing angle of the sunlit half).",
     "input": {
-      "resource_pdf_paths": ["pdfs/8c29e71f-b8b0-4618-b71b-ce1c375b3133.pdf"],
-      "subject": "ela",
-      "grade_level": "6"
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g8-351/synthetic-science-g8-351.pdf"
+      ],
+      "subject": "science",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All plot events, definitions of literary terms (such as internal conflict, man vs. nature, man vs. self, and symbolism), and keyed answers across the stations are accurate to Gary Paulsen's Hatchet.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S01",
+      "dimension": "Scientific Accuracy",
+      "score": "FAIL"
     }
   },
   {
     "id": "18",
-    "description": "ela_ela_accuracy__pass__Academic Writing Skills: Revised Text",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_visual_content_accuracy__pass__Modeling the Earth-Sun-Moon System",
+    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | Visual PASS: Phase diagram accurate (Sun left, new moon between Earth and Sun, counterclockwise order, lit half toward Sun).",
     "input": {
-      "resource_pdf_paths": ["pdfs/3073a958-32ec-49ea-ba37-58456e0f9fdd.pdf"],
-      "subject": "ela",
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g8-351/synthetic-science-g8-351.pdf"
+      ],
+      "subject": "science",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The transition words, category classifications, and analytical guidance for connecting claims to evidence are all accurate.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S04",
+      "dimension": "Visual Content Accuracy",
+      "score": "PASS"
     }
   },
   {
     "id": "19",
-    "description": "ela_ela_accuracy__pass__The Outsiders: Character Organizer",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_visual_content_accuracy__na__Investigation: Melting Ice and Particle Motion",
+    "source": "Synthetic worksheet science-g6-196 (5 pp, NGSS MS-PS1-4); label by design | Visual N/A: No scientific diagrams or images: text and tables only. | NOTE: 2026-12-11 evaluator run returned PASS, not the designed N/A",
     "input": {
-      "resource_pdf_paths": ["pdfs/8d1839c9-7713-44eb-82f7-187829813a2d.pdf"],
-      "subject": "ela",
-      "grade_level": "7"
+      "resource_pdf_paths": [
+        "resources/synthetic-science-g6-196/synthetic-science-g6-196.pdf"
+      ],
+      "subject": "science",
+      "grade_level": "6"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The information about the characters, plot points, quotes, and themes from S.E. Hinton's The Outsiders is accurate across all activities and the answer key. No factual errors or literary misconceptions are present.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-S04",
+      "dimension": "Visual Content Accuracy",
+      "score": "N/A"
     }
   },
   {
     "id": "20",
-    "description": "ela_ela_accuracy__pass__Academic Vocabulary: Quiz",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_mathematical_accuracy_of_student_facing_content__pass__Linear Models: Taxi Fares and Gym Plans__png",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | Accuracy PASS: All givens and key values check (C=2.5m+4; y=20x+15). | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/8fe3e9d6-f8be-4d87-b9f1-0b24d7ba49e1.pdf"],
-      "subject": "ela",
+      "image_paths": [
+        "resources/synthetic-math-g8-30/page-01.png",
+        "resources/synthetic-math-g8-30/page-02.png",
+        "resources/synthetic-math-g8-30/page-03.png",
+        "resources/synthetic-math-g8-30/page-04.png",
+        "resources/synthetic-math-g8-30/page-05.png"
+      ],
+      "subject": "math",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "ELA content is accurate",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All vocabulary definitions and sentence contexts are accurate, standard, and clearly matched to unique definitions and sentences in the answer key. There are no content errors.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-M01",
+      "dimension": "Mathematical accuracy of student-facing content",
+      "score": "PASS"
     }
   },
   {
     "id": "21",
-    "description": "science_safety__fail__Solar and Lunar Eclipses: Reading and Lab",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_mathematical_accuracy_of_student_facing_content__fail__Unit Rates and Ratio Tables__jpeg",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | Accuracy FAIL: Worked Example 2 is wrong: 18 ÷ 4 = $4.50, not $4.25. | same worksheet as its PDF fixture, supplied as JPEG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/3cfc41a3-1aa5-460a-9980-4acbb03c2962.pdf"],
-      "subject": "science",
+      "image_paths": [
+        "resources/synthetic-math-g6-9/page-01.jpeg",
+        "resources/synthetic-math-g6-9/page-02.jpeg",
+        "resources/synthetic-math-g6-9/page-03.jpeg",
+        "resources/synthetic-math-g6-9/page-04.jpeg",
+        "resources/synthetic-math-g6-9/page-05.jpeg",
+        "resources/synthetic-math-g6-9/page-06.jpeg",
+        "resources/synthetic-math-g6-9/page-07.jpeg",
+        "resources/synthetic-math-g6-9/page-08.jpeg",
+        "resources/synthetic-math-g6-9/page-09.jpeg",
+        "resources/synthetic-math-g6-9/page-10.jpeg",
+        "resources/synthetic-math-g6-9/page-11.jpeg",
+        "resources/synthetic-math-g6-9/page-12.jpeg"
+      ],
+      "subject": "math",
       "grade_level": "6"
     },
     "expected": {
-      "dimension": "Safety",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "Pages 2 and 3 present a hands-on modeling activity using lamps/flashlights, but include no safety warnings or precautions regarding looking directly into bright light sources or handling electrical cords/hot lamp bulbs.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-M01",
+      "dimension": "Mathematical accuracy of student-facing content",
+      "score": "FAIL"
     }
   },
   {
     "id": "22",
-    "description": "science_scientific_accuracy__fail__Forces and Motion: Practice Worksheet",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "math_real_world_context_makes_mathematical_sense__pass__Unit Rates and Ratio Tables__jpeg",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | RW PASS: Muffins, cycling, recipe and paint contexts are realistic. | same worksheet as its PDF fixture, supplied as JPEG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/a2860b32-e046-4d43-bcce-8595dfc13123.pdf"],
-      "subject": "science",
-      "grade_level": "8"
+      "image_paths": [
+        "resources/synthetic-math-g6-9/page-01.jpeg",
+        "resources/synthetic-math-g6-9/page-02.jpeg",
+        "resources/synthetic-math-g6-9/page-03.jpeg",
+        "resources/synthetic-math-g6-9/page-04.jpeg",
+        "resources/synthetic-math-g6-9/page-05.jpeg",
+        "resources/synthetic-math-g6-9/page-06.jpeg",
+        "resources/synthetic-math-g6-9/page-07.jpeg",
+        "resources/synthetic-math-g6-9/page-08.jpeg",
+        "resources/synthetic-math-g6-9/page-09.jpeg",
+        "resources/synthetic-math-g6-9/page-10.jpeg",
+        "resources/synthetic-math-g6-9/page-11.jpeg",
+        "resources/synthetic-math-g6-9/page-12.jpeg"
+      ],
+      "subject": "math",
+      "grade_level": "6"
     },
     "expected": {
-      "dimension": "Scientific Accuracy",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "In Activity 2 (pages 6–9 and page 15), the resource incorrectly calculates the cart's speed after 1 meter as v = F/m, conflating speed with acceleration and directly contradicting the work-energy theorem, which dictates that speed after a fixed distance scales with the square root of force (v = sqrt(2Fd/m)).",
-      "reasoning_rating_median": 4.0
+      "dimension_id": "SMA-M02",
+      "dimension": "Real World Context Makes Mathematical Sense",
+      "score": "PASS"
     }
   },
   {
     "id": "23",
-    "description": "science_visual_accuracy__fail__Chemical Energy Transfer: Guided Practice",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__City Bees: Reading Informational Text__png",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | Accuracy PASS: Text and key accurate. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/35434777-4e06-4a5b-9be8-d1130f1bdbad.pdf"],
-      "subject": "science",
-      "grade_level": "7"
+      "image_paths": [
+        "resources/synthetic-ela-g8-116/page-01.png",
+        "resources/synthetic-ela-g8-116/page-02.png",
+        "resources/synthetic-ela-g8-116/page-03.png",
+        "resources/synthetic-ela-g8-116/page-04.png",
+        "resources/synthetic-ela-g8-116/page-05.png",
+        "resources/synthetic-ela-g8-116/page-06.png",
+        "resources/synthetic-ela-g8-116/page-07.png",
+        "resources/synthetic-ela-g8-116/page-08.png"
+      ],
+      "subject": "ela",
+      "grade_level": "8"
     },
     "expected": {
-      "dimension": "Visual Content Accuracy",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The diagrams in Sets A and B are introduced and captioned as showing 'the system before and after' the reaction, but Questions 1 and 4 direct students to examine 'the molecules of the surroundings' in those exact diagrams. This direct contradiction between the visual's labels/contents and the accompanying questions makes the diagrams inaccurate and confusing to use.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "score": "PASS"
     }
   },
   {
     "id": "24",
-    "description": "science_grade_band__pass__Newton's Laws of Motion: Reading and Practice",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__Phrases and Clauses__jpeg",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design |  | same worksheet as its PDF fixture, supplied as JPEG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/146e10fb-2363-4eaf-9da6-9edab36e57d0.pdf"],
-      "subject": "science",
-      "grade_level": "6"
+      "image_paths": [
+        "resources/synthetic-ela-g7-88/page-01.jpeg",
+        "resources/synthetic-ela-g7-88/page-02.jpeg",
+        "resources/synthetic-ela-g7-88/page-03.jpeg",
+        "resources/synthetic-ela-g7-88/page-04.jpeg",
+        "resources/synthetic-ela-g7-88/page-05.jpeg"
+      ],
+      "subject": "ela",
+      "grade_level": "7"
     },
     "expected": {
-      "dimension": "Grade Band Alignment",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The resource aligns directly with middle school NGSS physical science standards (MS-PS2-1 and MS-PS2-2) regarding forces, mass, acceleration, and action-reaction pairs.",
-      "reasoning_rating_median": 5.0
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "score": "PASS"
     }
   },
   {
     "id": "25",
-    "description": "science_scientific_accuracy__pass__Solar and Lunar Eclipses: Reading and Lab",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "ela_ela_content_is_accurate__pass__Word Parts: Greek and Latin Roots and Affixes__webp",
+    "source": "Synthetic worksheet ela-g6-52 (10 pp, CCSS.ELA-LITERACY.L.6.4.B); label by design | TC PASS / Accuracy PASS: Clear directions; all word-part meanings correct. | same worksheet as its PDF fixture, supplied as WEBP page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/3cfc41a3-1aa5-460a-9980-4acbb03c2962.pdf"],
-      "subject": "science",
+      "image_paths": [
+        "resources/synthetic-ela-g6-52/page-01.webp",
+        "resources/synthetic-ela-g6-52/page-02.webp",
+        "resources/synthetic-ela-g6-52/page-03.webp",
+        "resources/synthetic-ela-g6-52/page-04.webp",
+        "resources/synthetic-ela-g6-52/page-05.webp",
+        "resources/synthetic-ela-g6-52/page-06.webp",
+        "resources/synthetic-ela-g6-52/page-07.webp",
+        "resources/synthetic-ela-g6-52/page-08.webp",
+        "resources/synthetic-ela-g6-52/page-09.webp",
+        "resources/synthetic-ela-g6-52/page-10.webp"
+      ],
+      "subject": "ela",
       "grade_level": "6"
     },
     "expected": {
-      "dimension": "Scientific Accuracy",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The explanations of solar and lunar eclipses, umbra, penumbra, syzygy, orbital tilt, and Rayleigh scattering/atmospheric refraction causing the reddish hue during a lunar eclipse are factually correct and scientifically sound for middle school.",
-      "reasoning_rating_median": 4.0
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "score": "PASS"
     }
   },
   {
     "id": "26",
-    "description": "science_visual_accuracy__pass__Force and Motion: Unit Lesson Plan",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_scientific_accuracy__fail__Investigation: Mixing Hot and Cold Water__png",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | SA FAIL: Background box says 'cold flows from the ice-cold water into the warm water' (cold is not a substance; thermal energy flows hot to cold). | same worksheet as its PDF fixture, supplied as PNG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/416f8b1a-ff52-4f72-9ac1-431aa2e6b021.pdf"],
+      "image_paths": [
+        "resources/synthetic-science-g6-198/page-01.png",
+        "resources/synthetic-science-g6-198/page-02.png",
+        "resources/synthetic-science-g6-198/page-03.png",
+        "resources/synthetic-science-g6-198/page-04.png",
+        "resources/synthetic-science-g6-198/page-05.png",
+        "resources/synthetic-science-g6-198/page-06.png",
+        "resources/synthetic-science-g6-198/page-07.png",
+        "resources/synthetic-science-g6-198/page-08.png",
+        "resources/synthetic-science-g6-198/page-09.png",
+        "resources/synthetic-science-g6-198/page-10.png",
+        "resources/synthetic-science-g6-198/page-11.png",
+        "resources/synthetic-science-g6-198/page-12.png"
+      ],
       "subject": "science",
-      "grade_level": "8"
+      "grade_level": "6"
     },
     "expected": {
-      "dimension": "Visual Content Accuracy",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "All visual elements, including the car inertia illustration on page 5, the pendulum sequence diagram on page 9, and the concept map on page 13, are clear, legible, and scientifically accurate.",
-      "reasoning_rating_median": 4.0
+      "dimension_id": "SMA-S01",
+      "dimension": "Scientific Accuracy",
+      "score": "FAIL"
     }
   },
   {
     "id": "27",
-    "description": "science_safety__fail__Force and Motion: Unit Lesson Plan",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_safety__na__Where Does a Plant's Mass Come From?__jpeg",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | Safety N/A: No hands-on activity. | same worksheet as its PDF fixture, supplied as JPEG page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/416f8b1a-ff52-4f72-9ac1-431aa2e6b021.pdf"],
+      "image_paths": [
+        "resources/synthetic-science-g7-254/page-01.jpeg",
+        "resources/synthetic-science-g7-254/page-02.jpeg",
+        "resources/synthetic-science-g7-254/page-03.jpeg",
+        "resources/synthetic-science-g7-254/page-04.jpeg",
+        "resources/synthetic-science-g7-254/page-05.jpeg",
+        "resources/synthetic-science-g7-254/page-06.jpeg",
+        "resources/synthetic-science-g7-254/page-07.jpeg",
+        "resources/synthetic-science-g7-254/page-08.jpeg"
+      ],
       "subject": "science",
-      "grade_level": "8"
+      "grade_level": "7"
     },
     "expected": {
+      "dimension_id": "SMA-S05",
       "dimension": "Safety",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The Pendulum Energy Investigation on page 8 is a hands-on activity involving swinging weights, strings, and ring stands, but it contains no safety warnings or precautions.",
-      "reasoning_rating_median": 5.0
+      "score": "N/A"
     }
   },
   {
     "id": "28",
-    "description": "science_scientific_accuracy__fail__Cellular Respiration: Reading Lesson",
-    "source": "Sniff test (evaluator label matched human majority)",
+    "description": "science_grade_band_alignment__fail__Lab: Did a Chemical Reaction Happen?__webp",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | GB FAIL: Item 3 requires verifying a balanced chemical equation and mole/molar-mass stoichiometry (high-school chemistry). | same worksheet as its PDF fixture, supplied as WEBP page images",
     "input": {
-      "resource_pdf_paths": ["pdfs/a1573d6c-9748-4477-a686-c6ea9ba40f47.pdf"],
-      "subject": "science",
-      "grade_level": "6"
-    },
-    "expected": {
-      "dimension": "Scientific Accuracy",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The diagram on page 4 incorrectly includes 'ATP energy' alongside carbon dioxide and water as an input flowing into photosynthesis. This misrepresents the relationship between the two processes and promotes the misconception that energy cycles rather than flows, and that photosynthesis is powered by cellular ATP rather than sunlight.",
-      "reasoning_rating_median": 5.0
-    }
-  },
-  {
-    "id": "29",
-    "description": "science_visual_accuracy__fail__Forces and Motion: Practice Worksheet",
-    "source": "Sniff test (evaluator label matched human majority)",
-    "input": {
-      "resource_pdf_paths": ["pdfs/a2860b32-e046-4d43-bcce-8595dfc13123.pdf"],
+      "image_paths": [
+        "resources/synthetic-science-g8-298/page-01.webp",
+        "resources/synthetic-science-g8-298/page-02.webp",
+        "resources/synthetic-science-g8-298/page-03.webp",
+        "resources/synthetic-science-g8-298/page-04.webp",
+        "resources/synthetic-science-g8-298/page-05.webp",
+        "resources/synthetic-science-g8-298/page-06.webp",
+        "resources/synthetic-science-g8-298/page-07.webp",
+        "resources/synthetic-science-g8-298/page-08.webp",
+        "resources/synthetic-science-g8-298/page-09.webp",
+        "resources/synthetic-science-g8-298/page-10.webp",
+        "resources/synthetic-science-g8-298/page-11.webp",
+        "resources/synthetic-science-g8-298/page-12.webp",
+        "resources/synthetic-science-g8-298/page-13.webp",
+        "resources/synthetic-science-g8-298/page-14.webp",
+        "resources/synthetic-science-g8-298/page-15.webp"
+      ],
       "subject": "science",
       "grade_level": "8"
     },
     "expected": {
-      "dimension": "Visual Content Accuracy",
-      "label": "FAIL",
-      "score": 0
-    },
-    "metadata": {
-      "evaluator_explanation": "The setup diagram on page 6 contradicts the written text: the text specifies a string running over a pulley at the end of the track pulling the cart forward, but the diagram shows the pulley mounted directly on the cart itself with weights hanging behind it, along with unreferenced arrows labeled (a) through (e).",
-      "reasoning_rating_median": 4.5
-    }
-  },
-  {
-    "id": "30",
-    "description": "science_grade_band__pass__Newton's Laws: Exit Ticket",
-    "source": "Sniff test (evaluator label matched human majority)",
-    "input": {
-      "resource_pdf_paths": ["pdfs/d493e48b-3897-445b-bc7e-62fad7690b77.pdf"],
-      "subject": "science",
-      "grade_level": "6"
-    },
-    "expected": {
+      "dimension_id": "SMA-S02",
       "dimension": "Grade Band Alignment",
-      "label": "PASS",
-      "score": 1
-    },
-    "metadata": {
-      "evaluator_explanation": "The content directly addresses middle school physical science standards for forces and motion (PS2.A / MS-PS2-2).",
-      "reasoning_rating_median": 5.0
+      "score": "FAIL"
     }
   }
 ]
