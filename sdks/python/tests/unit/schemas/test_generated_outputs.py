@@ -401,35 +401,65 @@ class TestFeedbackFamily:
 
 
 class TestInstructionalMaterialsFamily:
-    def _rating(self, label: str = "PASS", score: int | None = 1, **extra: Any) -> dict[str, Any]:
+    #: Each output model with one of its own dimensions, since ids and names are enums.
+    OUTPUTS = pytest.mark.parametrize(
+        ("output", "dimension_id", "dimension"),
+        [
+            (SubjectMatterAccuracyOutput, "SMA-S05", "Safety"),
+            (ClassroomReadinessOutput, "CR-M01", "Task Clarity"),
+        ],
+    )
+
+    def _rating(
+        self, dimension_id: str, dimension: str, score: str = "PASS", **extra: Any
+    ) -> dict[str, Any]:
         return {
-            "dimension": "Task Clarity",
+            "dimension_id": dimension_id,
+            "dimension": dimension,
             "essential": True,
             "explanation": "Each step says what a finished response includes.",
-            "label": label,
             "score": score,
             **extra,
         }
 
-    @pytest.mark.parametrize("output", [SubjectMatterAccuracyOutput, ClassroomReadinessOutput])
-    def test_parses_a_rating_per_dimension(self, output: type[BaseModel]) -> None:
+    @OUTPUTS
+    def test_parses_a_rating_per_dimension(
+        self, output: type[BaseModel], dimension_id: str, dimension: str
+    ) -> None:
         parsed = output.model_validate(
-            {"dimension_ratings": [self._rating(), self._rating("N/A", None, essential=False)]}
+            {
+                "dimension_ratings": [
+                    self._rating(dimension_id, dimension),
+                    self._rating(dimension_id, dimension, "N/A", essential=False),
+                ]
+            }
         )
         ratings = parsed.dimension_ratings  # type: ignore[attr-defined]
-        assert [r.label for r in ratings] == ["PASS", "N/A"]
-        assert ratings[1].score is None
+        assert [r.score for r in ratings] == ["PASS", "N/A"]
+        assert [r.dimension_id for r in ratings] == [dimension_id, dimension_id]
 
-    @pytest.mark.parametrize("output", [SubjectMatterAccuracyOutput, ClassroomReadinessOutput])
-    def test_labels_and_scores_are_the_contracts_values(self, output: type[BaseModel]) -> None:
-        with pytest.raises(ValidationError):
-            output.model_validate({"dimension_ratings": [self._rating("MAYBE")]})
-        with pytest.raises(ValidationError):
-            output.model_validate({"dimension_ratings": [self._rating(score=2)]})
-        with pytest.raises(ValidationError):
-            output.model_validate({"dimension_ratings": [self._rating(extra_field="x")]})
+    @OUTPUTS
+    def test_ids_names_and_scores_are_the_contracts_values(
+        self, output: type[BaseModel], dimension_id: str, dimension: str
+    ) -> None:
+        for bad in (
+            self._rating(dimension_id, dimension, "MAYBE"),
+            self._rating(dimension_id, dimension, score=1),  # type: ignore[arg-type]
+            self._rating("XX-01", dimension),
+            self._rating(dimension_id, "Some other dimension"),
+            self._rating(dimension_id, dimension, extra_field="x"),
+            {k: v for k, v in self._rating(dimension_id, dimension).items() if k != "dimension_id"},
+        ):
+            with pytest.raises(ValidationError):
+                output.model_validate({"dimension_ratings": [bad]})
 
     def test_input_takes_pdf_paths_and_an_optional_grade(self) -> None:
         inp = SubjectMatterAccuracyInput(resource_pdf_paths=["w.pdf"], subject="ela")
         assert (inp.resource_pdf_paths, inp.subject, inp.grade_level) == (["w.pdf"], "ela", None)
         assert "grade_level" not in inp.model_dump()
+        assert "image_paths" not in inp.model_dump()
+
+    def test_input_takes_page_images_instead(self) -> None:
+        inp = SubjectMatterAccuracyInput(image_paths=["p1.png", "p2.png"], subject="math")
+        assert inp.image_paths == ["p1.png", "p2.png"]
+        assert "resource_pdf_paths" not in inp.model_dump()

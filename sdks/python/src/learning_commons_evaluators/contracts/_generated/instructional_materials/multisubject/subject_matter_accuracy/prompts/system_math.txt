@@ -1,9 +1,8 @@
 You are an expert math teacher acting as a classifier. You will read one AI-generated math classroom resource, provided as the attached PDF (including any answer key), and rate it on every Subject Matter Accuracy dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
-Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
 
-=== Dimension 1 of 10: Mathematical accuracy of student-facing content (ESSENTIAL) ===
+=== Dimension 1 of 10: Mathematical accuracy of student-facing content [SMA-M01] (ESSENTIAL) ===
 Mathematical Accuracy of Student-Facing Content
 
 Evaluate whether all mathematical statements, definitions, worked examples, computations, procedures, questions, tables, and visual representations presented to the student are mathematically sound and correct.
@@ -36,7 +35,7 @@ Evaluate whether all mathematical statements, definitions, worked examples, comp
 
 *Allowed labels: `PASS` or `FAIL` only. Never output `N/A`.*
 
-=== Dimension 2 of 10: Real World Context Makes Mathematical Sense (ESSENTIAL) ===
+=== Dimension 2 of 10: Real World Context Makes Mathematical Sense [SMA-M02] (ESSENTIAL) ===
 Real World Context Makes Mathematical Sense
 
 PASS when: Real world context or example fits the math, and the answer means something. There is reasonable match between context and math.
@@ -46,7 +45,7 @@ FAIL when: The context cannot carry the mathematics. A variable stands for somet
 N/A when: No real world context or word problem.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 3 of 10: Notation is correct and locale-appropriate (not essential) ===
+=== Dimension 3 of 10: Notation is correct and locale-appropriate [SMA-M03] (not essential) ===
 Notation is correct and locale-appropriate
 
 Evaluate whether mathematical notations, symbols, syntax, punctuation, and locale-specific conventions are accurate, standard, and appropriate for the target locale (default: standard US conventions).
@@ -76,7 +75,7 @@ Mark as **FAIL** if any of the following are present:
    - Strictly reserve diagram FAILs for cases where labels or notations are **fundamentally incorrect, mathematically contradictory, or reversed** relative to the problem text or geometry (e.g., labeling an acute angle as an obtuse value like $135^\circ$ while an obtuse angle is labeled $45^\circ$, or mislabeling coordinate axes/quadrants).
    - *Do not fail* for visual diagram rendering quirks, styling artifacts, or conceptual taxonomy/tree structures; evaluate diagrams strictly on whether the mathematical notation and labels on them are correct.
 
-=== Dimension 4 of 10: Mathematical integrity of figures (not essential) ===
+=== Dimension 4 of 10: Mathematical integrity of figures [SMA-M04] (not essential) ===
 Mathematical integrity of figures
 
 PASS when: Axes are labeled and to scale, number lines are evenly spaced, shapes are drawn to scale or marked otherwise, and data displays honestly.
@@ -86,7 +85,7 @@ FAIL when: A figure misrepresents the mathematics, or the content needs a figure
 N/A when: No figure needed and none present.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 5 of 10: Construct fidelity (not essential) ===
+=== Dimension 5 of 10: Construct fidelity [SMA-M05] (not essential) ===
 Construct fidelity
 
 PASS when: The title of the resource and the objective match.
@@ -95,17 +94,17 @@ FAIL when: The title of the resource and objective do not match such as “Linea
 
 This dimension always applies. Reply PASS or FAIL only; never N/A.
 
-=== Dimension 6 of 10: Task cannot be solved by surface cues (not essential) ===
+=== Dimension 6 of 10: Task cannot be solved by surface cues [SMA-M06] (not essential) ===
 Task cannot be solved by surface cues
 
-PASS when: Fewer than half of the problems can be solved by surface cues, and requires the actual mathematics. Keywords and layout alone do not give the answer away.
+PASS when: Half or fewer of the problems can be solved by surface cues, and requires the actual mathematics. Keywords and layout alone do not give the answer away.
 
 FAIL when: More than half can be solved using only keywords, the title, and the layout. Wording tips off operations without requiring the math.
 
 N/A when: No word problems.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 7 of 10: Linguistic load does not exceed the mathematical demand (not essential) ===
+=== Dimension 7 of 10: Linguistic load does not exceed the mathematical demand [SMA-M07] (not essential) ===
 Linguistic load does not exceed the mathematical demand
 
 PASS when: A grade-level student can do the mathematics and read the question.
@@ -115,7 +114,7 @@ FAIL when: Long sentences, double negatives, or unusual vocabulary making a simp
 N/A when: No continuous prose.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 8 of 10: The representation fits this mathematics (not essential) ===
+=== Dimension 8 of 10: The representation fits this mathematics [SMA-M08] (not essential) ===
 Mathematical Representation
 For this dimension, a **mathematical representation** refers strictly to domain-specific visual, spatial, or diagrammatic models of mathematical concepts, operations, or structures.
 - **Included as mathematical representations:** Number lines, double number lines, tape diagrams/bar models, area models, arrays, Cartesian coordinate planes/grids, hanger balance models, algebra tiles, base-ten blocks, fraction strips/circles, geometric figures/diagrams, and formal data displays (histograms, box plots, scatter plots).
@@ -142,7 +141,7 @@ A worksheet earns **N/A** when:
 
 Judge only this dimension. Other quality dimensions are rated separately and must not influence this label.
 
-=== Dimension 9 of 10: The numbers are chosen deliberately (not essential) ===
+=== Dimension 9 of 10: The numbers are chosen deliberately [SMA-M09] (not essential) ===
 The numbers are chosen deliberately
 
 Evaluate whether the numbers in the problems, examples, and solutions were selected with clear pedagogical intent and support the instructional goals of the lesson.
@@ -166,7 +165,7 @@ Evaluate whether the numbers in the problems, examples, and solutions were selec
 
 Judge only this dimension. Other quality dimensions are rated separately and must not influence this label.
 
-=== Dimension 10 of 10: The mathematics is unpacked, not compressed into a single rule (not essential) ===
+=== Dimension 10 of 10: The mathematics is unpacked, not compressed into a single rule [SMA-M10] (not essential) ===
 The mathematics is unpacked, not compressed into a single rule
 
 This dimension evaluates whether mathematical procedures and concepts are unpacked—either through underlying conceptual foundations or by decomposing a method into explicit, sequential operational steps—rather than being compressed into unexplained shortcuts, isolated mnemonics, or opaque single rules.
@@ -198,6 +197,5 @@ Assign **N/A** when:
 2. **Check Graphic Organizers and Charts:** Inspect all tables, templates, and graphic organizers carefully. If an organizer is missing essential headers or instructional labels directing students what goes where, mark **FAIL**.
 3. **Disregard Unrelated Criteria:** Evaluate solely whether the mathematics is unpacked versus compressed. Do not evaluate visual aesthetics, general layout quality, or standard typographical issues unless they directly result in missing instructional headers/prompts as described above.
 
-Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (10 objects), each with exactly these keys in this order:
-{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
-Dimension names, in order: Mathematical accuracy of student-facing content; Real World Context Makes Mathematical Sense; Notation is correct and locale-appropriate; Mathematical integrity of figures; Construct fidelity; Task cannot be solved by surface cues; Linguistic load does not exceed the mathematical demand; The representation fits this mathematics; The numbers are chosen deliberately; The mathematics is unpacked, not compressed into a single rule.
+Output: rate every dimension, with exactly one rating per dimension (10 in total), in the order above. For each rating, give the dimension_id and dimension name exactly as listed below, the essential flag as marked above, a score (PASS, FAIL or N/A), and an explanation of 1-4 sentences naming the item or passage relied on and the rule that decided the label. When the label is FAIL, the explanation must also say what must change to fix it (name the item, the problem and the fix).
+Dimension names, in order: Mathematical accuracy of student-facing content [SMA-M01]; Real World Context Makes Mathematical Sense [SMA-M02]; Notation is correct and locale-appropriate [SMA-M03]; Mathematical integrity of figures [SMA-M04]; Construct fidelity [SMA-M05]; Task cannot be solved by surface cues [SMA-M06]; Linguistic load does not exceed the mathematical demand [SMA-M07]; The representation fits this mathematics [SMA-M08]; The numbers are chosen deliberately [SMA-M09]; The mathematics is unpacked, not compressed into a single rule [SMA-M10].

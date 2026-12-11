@@ -28,15 +28,15 @@
               "files": {
                 "math": {
                   "source_path": "prompts/system_math.txt",
-                  "sha256": "fcc352b20abdca9e8d5e40992833a7682f1d9ea90e3121730678dfc363cc6a69"
+                  "sha256": "a0fb00b4de91317e282818b4b4df802141fde53b548d06fa201d5bf59ed692d9"
                 },
                 "ela": {
                   "source_path": "prompts/system_ela.txt",
-                  "sha256": "858b3018accabedb54ce2e7437fd96e006fccfbf40bb1f78631406f9873b014d"
+                  "sha256": "3e38e855ded6d3a3c0bbcd4db2c6f3cbe0d8c6682960eb020998a63f08277800"
                 },
                 "science": {
                   "source_path": "prompts/system_science.txt",
-                  "sha256": "e52a83b70ae0748447c0d22ba88dccd48f98669abc79adbbb5525e33888d66db"
+                  "sha256": "e087de452e8020c8619e056ea95d1339b885896fb7f2584659fa2dbf36e26a9e"
                 }
               }
             }
@@ -44,7 +44,7 @@
           {
             "role": "user",
             "source_path": "user.txt",
-            "sha256": "43b6060c140a5507e94f16da309b05cca695ea2ee702f5bbe1b7f28bce6106d8"
+            "sha256": "473475a4500237186e3bfa2d8feb75fe5b19f406436a3301f6347d1895fbf263"
           }
         ],
         "placeholders": {
@@ -72,6 +72,11 @@
         {
           "input": "resource_pdf_paths",
           "kind": "pdf",
+          "position": "before_text"
+        },
+        {
+          "input": "image_paths",
+          "kind": "image",
           "position": "before_text"
         }
       ]

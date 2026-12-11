@@ -1,9 +1,8 @@
 You are an expert math teacher acting as a classifier. You will read one AI-generated math classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
-Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
 
-=== Dimension 1 of 13: Task Clarity (ESSENTIAL) ===
+=== Dimension 1 of 13: Task Clarity [CR-M01] (ESSENTIAL) ===
 Task Clarity
 
 Evaluate whether students are given explicit, actionable directions that make it clear what to do and what a complete response looks like.
@@ -22,7 +21,7 @@ Evaluate whether students are given explicit, actionable directions that make it
 - **Judge only Task Clarity.** Do not fail a worksheet for issues that belong to separate dimensions (e.g., mathematical accuracy, answer key mismatches, general styling/formatting, or difficulty level), unless the task instruction itself fails to convey what output is expected.
 - **Allowed labels:** `PASS` or `FAIL` only. Never output `N/A`.
 
-=== Dimension 2 of 13: Prompts and Responses (not essential) ===
+=== Dimension 2 of 13: Prompts and Responses [CR-M02] (not essential) ===
 Prompts and Responses
 
 Evaluate whether every prompt has clear expectations and provides a realistically appropriate, well-proportioned physical workspace for students to complete and show all required work.
@@ -71,7 +70,7 @@ Mark FAIL if any of the following are present:
 - **Workspace Proportions:** Do not treat "generous" space as an automatic positive. Space that is excessive or disproportionate to the task must be penalized with a FAIL just like cramped space.
 - Judge strictly on "Prompts and Responses." Do not base your evaluation on unrelated dimensions like math correctness, typos, or answer key completeness unless prompt wording or figure labeling directly prevents student execution.
 
-=== Dimension 3 of 13: Student Support and Scaffolding (not essential) ===
+=== Dimension 3 of 13: Student Support and Scaffolding [CR-M03] (not essential) ===
 Student Support and Scaffolding
 
 Evaluate the appropriateness, quality, mathematical correctness, calibration, completeness, and clarity of instructional supports, reference aids, graphic organizers, visual models, worked examples, guided structures, directions, and hints provided to students across the resource. Effective scaffolding must clarify concepts and facilitate learning without either trivializing cognitive demand or overwhelming the student with excessive, confusing density.
@@ -131,7 +130,7 @@ Mark **N/A** strictly and ONLY when:
 
 *Note: Do NOT mark N/A for standard multi-step worksheets, guided practice, conceptual lessons, assessments, CFAs, or mastery checks.*
 
-=== Dimension 4 of 13: Blank Structure Value (not essential) ===
+=== Dimension 4 of 13: Blank Structure Value [CR-M04] (not essential) ===
 Blank Structure Value
 
 Evaluate whether student response areas, structural elements, diagrams, instructions, and layout affordances clearly guide the student on what to write, where to write, and how to navigate the content.
@@ -177,7 +176,7 @@ Assign **N/A** strictly under the following condition:
 - **No Response Spaces Intended**: The resource is purely informational and contains no student response spaces whatsoever (e.g., a pure reference sheet, formula sheet, classroom poster, or teacher answer key guide where no student input is requested).
 - *Important*: If a document is a student worksheet intended for written work—even if it consists only of conventional open vertical space between math problems—it must be evaluated as **PASS** or **FAIL**, never N/A.
 
-=== Dimension 5 of 13: Sufficient Practice (not essential) ===
+=== Dimension 5 of 13: Sufficient Practice [CR-M05] (not essential) ===
 EVALUATION CRITERIA & DEFINITIONS
 
 **Allowed Labels:**
@@ -215,7 +214,7 @@ A resource earns a `FAIL` when it fails to provide students with the practice ne
 3. **Check for Representation and Variety:** Ensure the practice includes meaningful variation (contextual, conceptual, procedural) appropriate for the skill.
 4. **Determine Final Label:** Assign `PASS`, `FAIL`, or `N/A`.
 
-=== Dimension 6 of 13: Answer Key Delivery (not essential) ===
+=== Dimension 6 of 13: Answer Key Delivery [CR-M06] (not essential) ===
 Answer Key Delivery
 
 PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
@@ -225,7 +224,7 @@ FAIL when: Answers are printed right next to the items, or the file interleaves 
 N/A when: Nothing for students to answer (e.g., a reference poster or reference sheet).
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 7 of 13: Answer Key Quality (not essential) ===
+=== Dimension 7 of 13: Answer Key Quality [CR-M07] (not essential) ===
 Answer Key Quality
 
 PASS when: The evaluator’s own answers match the key on every item, and anywhere the prompt asks the student to show work, explain, or justify, the key does the same. For open responses, the key gives a sample answer or the criteria a strong answer needs, marked "answers will vary."
@@ -237,7 +236,7 @@ N/A means the dimension is absent. Never use N/A to avoid rating something that 
 
 Notes: For open-response tasks with no single correct answer (an essay prompt, an open-ended short-answer question, a lab write-up), treat the exemplar or model response as the "key": does it actually demonstrate the response the prompt is asking for, and is it accurate and defensible?
 
-=== Dimension 8 of 13: Concept is elicited, not asserted (not essential) ===
+=== Dimension 8 of 13: Concept is elicited, not asserted [CR-M08] (not essential) ===
 Concept is elicited, not asserted
 
 This dimension evaluates whether the learning materials facilitate an instructional or discovery arc that allows students to actively construct, discover, deduce, or deeply interpret mathematical concepts, relationships, and procedures, rather than passively receiving an asserted rule for purely mechanical execution.
@@ -283,7 +282,7 @@ Assign a **FAIL** if either of the following conditions is met:
    - Does it guide discovery or pair scaffolding with conceptual reasoning (error analysis, explanation of properties, connecting representations)? $\rightarrow$ **PASS**.
    - Does it rely purely on rote plug-and-chug mimicry without conceptual application, or are visual elicitation figures missing critical labels? $\rightarrow$ **FAIL**.
 
-=== Dimension 9 of 13: Representations are connected, not merely co-present (not essential) ===
+=== Dimension 9 of 13: Representations are connected, not merely co-present [CR-M09] (not essential) ===
 Representations are connected, not merely co-present
 
 Mathematical representations include non-prose forms such as graphs/coordinate planes, geometric diagrams, visual models (e.g., tape diagrams, area models, number lines), tables of values (e.g., input-output or $(x, y)$ coordinate tables), and symbolic equations/algebraic expressions. Words/prose alone do not count as a representation.
@@ -317,7 +316,7 @@ The resource targets multiple representations, but fails to meaningfully connect
 - **Mere Co-presence**: Two or more representations sit side-by-side or on the same page, but neither the instructional text, worked examples, nor student items ask students to relate, interpret, or bridge them.
 - **Routine Procedural Graphing / Mechanical Plotting**: Routine, purely mechanical translation—such as given an equation in slope-intercept form ($y = mx + b$), identifying slope and intercept, and plotting the line on a provided blank grid—does not constitute a meaningful conceptual connection between representations. If representations are only linked through routine graphing procedures without interpretation, context, or cross-representation analysis, classify as **FAIL**.
 
-=== Dimension 10 of 13: Students must construct an approach for at least some items (not essential) ===
+=== Dimension 10 of 13: Students must construct an approach for at least some items [CR-M10] (not essential) ===
 Students must construct an approach for at least some items
 
 Determine whether students are required to independently formulate, select, or adapt a mathematical method for at least one item, rather than merely executing an explicit, paint-by-numbers algorithm supplied on the page.
@@ -348,17 +347,17 @@ Do **not** automatically disqualify (FAIL) a worksheet simply because it contain
 1. **Instructional Guidance / Reference Boxes (PASS)**: Providing background concepts, definitions, or an illustrative example does not eliminate student approach construction if students must still independently plan and navigate the multi-step solution path for the practice problems.
 2. **Lockstep Algorithmic Prescriptions (FAIL)**: A worksheet fails only when the page provides a rigid, universal template (e.g., "Follow these 4 steps in order for every problem") and all items are identical, plug-and-chug clones requiring no decision-making, adaptation, or independent planning.
 
-=== Dimension 11 of 13: The item set forces strategy discrimination (not essential) ===
+=== Dimension 11 of 13: The item set forces strategy discrimination [CR-M11] (not essential) ===
 The item set forces strategy discrimination
 
 PASS when: Half or fewer of the items are back-to-back items requiring the same solution approach. Students must choose an approach, and the heading or layout does not tell them which one to use. A heading that only names a topic (e.g., "Multiplying Decimals") does not count as telling them.
 
-FAIL when: Half or more items are back-to-back items requiring the same method. Every item takes an approach the heading already announces. More than half of the items are back-to-back items requiring the same solution approach. Every item takes an approach the heading or layout already gives away.
+FAIL when: More than half of the items are back-to-back items requiring the same solution approach. Every item takes an approach the heading or layout already gives away.
 
 N/A when: Resource is an Introduction, Reference, or Assessment (including quizzes), or there are fewer than 3 items.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
-=== Dimension 12 of 13: Items build on one another (not essential) ===
+=== Dimension 12 of 13: Items build on one another [CR-M12] (not essential) ===
 Items build on one another
 
 Evaluate whether items progress mathematically and build conceptually or procedurally on previous items.
@@ -381,7 +380,7 @@ Evaluate whether items progress mathematically and build conceptually or procedu
     3. The resource contains **fewer than 3 items** in total.
   - **Important Rule Regarding Multi-Section Resources**: Do **NOT** automatically assign N/A simply because a worksheet is split into distinct parts, modules, or sections with separate headings and task sets. Multi-section packets must be evaluated for conceptual scaffolding and progression across sections. If scaffolding or progression exists across sections, evaluate it under PASS or FAIL.
 
-=== Dimension 13 of 13: Usable Middle School Context (not essential) ===
+=== Dimension 13 of 13: Usable Middle School Context [CR-M13] (not essential) ===
 Usable Middle School Context
 
 PASS (Yes) when: A typical middle school math teacher, including a student teacher or first-year teacher, would reasonably choose this worksheet for their class.
@@ -390,6 +389,5 @@ FAIL (No) when: A typical middle school math teacher, including a student teache
 
 This dimension always applies. Reply PASS or FAIL only; never N/A.
 
-Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (13 objects), each with exactly these keys in this order:
-{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
-Dimension names, in order: Task Clarity; Prompts and Responses; Student Support and Scaffolding; Blank Structure Value; Sufficient Practice; Answer Key Delivery; Answer Key Quality; Concept is elicited, not asserted; Representations are connected, not merely co-present; Students must construct an approach for at least some items; The item set forces strategy discrimination; Items build on one another; Usable Middle School Context.
+Output: rate every dimension, with exactly one rating per dimension (13 in total), in the order above. For each rating, give the dimension_id and dimension name exactly as listed below, the essential flag as marked above, a score (PASS, FAIL or N/A), and an explanation of 1-4 sentences naming the item or passage relied on and the rule that decided the label. When the label is FAIL, the explanation must also say what must change to fix it (name the item, the problem and the fix).
+Dimension names, in order: Task Clarity [CR-M01]; Prompts and Responses [CR-M02]; Student Support and Scaffolding [CR-M03]; Blank Structure Value [CR-M04]; Sufficient Practice [CR-M05]; Answer Key Delivery [CR-M06]; Answer Key Quality [CR-M07]; Concept is elicited, not asserted [CR-M08]; Representations are connected, not merely co-present [CR-M09]; Students must construct an approach for at least some items [CR-M10]; The item set forces strategy discrimination [CR-M11]; Items build on one another [CR-M12]; Usable Middle School Context [CR-M13].

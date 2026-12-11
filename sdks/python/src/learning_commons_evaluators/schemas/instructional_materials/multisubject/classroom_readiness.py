@@ -34,7 +34,8 @@ class ClassroomReadinessInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    resource_pdf_paths: list[str] = Field(description="Path to the classroom resource as a PDF, including any answer key and teacher notes.")
+    resource_pdf_paths: list[str] | None = Field(default=None, description="Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or image_paths, not both.")
+    image_paths: list[str] | None = Field(default=None, description="Alternative to resource_pdf_paths: the same resource as page images, one path per page, in page order (the first path is page 1). Include any answer key pages. Provide either this or resource_pdf_paths, not both.")
     subject: str = Field(description="Subject of the resource; selects the rubric section applied.")
     grade_level: int | None = Field(default=None, description="Optional target grade: 6, 7 or 8, matching the evaluator's supported grades.")
 
@@ -64,11 +65,11 @@ class ClassroomReadinessInput(BaseModel):
 class DimensionRating(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    dimension: str = Field(description="Exact dimension name from the rubric.")
-    essential: bool
-    explanation: str = Field(description="1-3 sentences naming the item or passage relied on and the deciding rule.")
-    label: Literal["PASS", "FAIL", "N/A"]
-    score: Literal[1, 0] | None = Field(description="1 for PASS, 0 for FAIL, null for N/A.")
+    dimension: Literal["Task Clarity", "Prompts and Responses", "Student Support and Scaffolding", "Blank Structure Value", "Sufficient Practice", "Answer Key Delivery", "Answer Key Quality", "Concept is elicited, not asserted", "Representations are connected, not merely co-present", "Students must construct an approach for at least some items", "The item set forces strategy discrimination", "Items build on one another", "Usable Middle School Context", "Questions build toward the whole text", "Scaffolds match this text's demands", "Sentence work connects to real writing", "The organiser reflects textual structure", "Answer guidance fits open response", "Visuals serve the reading", "CCCs and SEPs", "Real-World Connection", "CER Structure"] = Field(description="Display name of the dimension, exactly as in the rubric.")
+    essential: bool = Field(description="Fixed property of the rubric dimension; set from the rubric, not judged.")
+    explanation: str = Field(description="1-4 sentences naming the item or passage relied on and the deciding rule. When the score is FAIL, also say what must change to fix it (the item, the problem and the fix).")
+    score: Literal["PASS", "FAIL", "N/A"] = Field(description="PASS, FAIL or N/A. For a numeric score map PASS=1, FAIL=0, N/A=null.")
+    dimension_id: Literal["CR-M01", "CR-M02", "CR-M03", "CR-M04", "CR-M05", "CR-M06", "CR-M07", "CR-M08", "CR-M09", "CR-M10", "CR-M11", "CR-M12", "CR-M13", "CR-E01", "CR-E02", "CR-E03", "CR-E04", "CR-E05", "CR-E06", "CR-E07", "CR-E08", "CR-E09", "CR-E10", "CR-E11", "CR-E12", "CR-E13", "CR-S01", "CR-S02", "CR-S03", "CR-S04", "CR-S05", "CR-S06", "CR-S07", "CR-S08", "CR-S09", "CR-S10"] = Field(description="Stable machine key of the dimension. Never changes when the display name is edited.")
 
 
 class ClassroomReadinessOutput(BaseModel):

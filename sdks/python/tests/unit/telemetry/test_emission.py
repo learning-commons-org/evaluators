@@ -171,9 +171,10 @@ class TestEveryEvaluatorReports:
             assert inputs[name] not in request["body"]
         # Nor any file an attached input named: a path can carry a user or project name.
         # Nor any text inside an array of objects, such as a source passage.
+        # An alternative of a root ``oneOf`` that the caller left out has nothing to leak.
         for name, spec in schema["properties"].items():
             if spec.get("type") == "array":
-                for item in inputs[name]:
+                for item in inputs.get(name, ()):
                     if isinstance(item, str):
                         assert item not in request["body"]
                         assert Path(item).name not in request["body"]
