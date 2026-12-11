@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ZodObject, type ZodType } from 'zod';
 import type { Attachment, AttachmentPosition, ImageMediaType, LLMProvider, PdfMediaType } from '../providers/index.js';
 import { loadImage, type ImageBounds } from '../features/image-source.js';
@@ -40,7 +41,12 @@ export interface SingleStepContract extends CredentialDeclaringConfig {
     generation?: { temperature?: number | null; reasoning_effort?: string; max_output_tokens?: number };
     prompt: {
       /** Only the shape that selects a system prompt by an input's value is read here. */
-      messages?: ReadonlyArray<{ role: string; variants?: { input: string; files: Record<string, unknown> } }>;
+      messages?: ReadonlyArray<{
+        role: string;
+        source_path?: string;
+        sha256?: string;
+        variants?: { input: string; files: Record<string, { source_path: string; sha256?: string }> };
+      }>;
       placeholders: Record<string, { source?: string } | undefined>;
     };
     required_credentials?: string[];
@@ -187,13 +193,21 @@ export function systemPromptOf(
   prompts: SystemPrompts,
   evaluatorName: string,
 ): (fields: Record<string, unknown>) => string {
-  const variants = step.prompt.messages?.find((m) => m.role === 'system')?.variants;
+  const message = step.prompt.messages?.find((m) => m.role === 'system');
+  const variants = message?.variants;
   // Annotated on the binding, not the arrow, so a call narrows like a `throw`.
   const refuse: (why: string) => never = (why) => {
     throw new Error(`${evaluatorName}: ${why}`);
   };
+  // A text imported from the wrong file would otherwise be sent without any error.
+  const verify = (text: string, file: { source_path?: string; sha256?: string } | undefined, name: string) => {
+    if (file?.sha256 && createHash('sha256').update(text).digest('hex') !== file.sha256) {
+      refuse(`${name} is not the text of ${file.source_path}, whose sha256 config.json declares.`);
+    }
+  };
   if (!variants) {
     const text = prompts.systemPrompt ?? refuse('config.json declares one system prompt; pass `systemPrompt`.');
+    verify(text, message, '`systemPrompt`');
     return () => text;
   }
   const { input } = variants;
@@ -210,6 +224,7 @@ export function systemPromptOf(
   if (!texts || !sameKeys(Object.keys(texts))) {
     refuse(`config.json picks the system prompt by "${input}"; pass \`systemPrompts\` keyed by ${JSON.stringify(keys)}.`);
   }
+  for (const key of keys) verify(texts[key], variants.files[key], `\`systemPrompts.${key}\``);
   return (fields) => texts[String(fields[input])];
 }
 

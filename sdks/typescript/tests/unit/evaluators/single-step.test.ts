@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -594,6 +595,32 @@ describe('defineSingleStepEvaluator picks a system prompt variant by an input va
   it('refuses a single systemPrompt for a contract with variants, and the reverse', () => {
     expect(() => defineWith({ systemPrompt: 'system' })).toThrow('pass `systemPrompts`');
     expect(() => defineWith({ systemPrompts: GRADES }, contract().steps)).toThrow('pass `systemPrompt`');
+  });
+
+  it('refuses a variant text that is not the file the contract names for its key', () => {
+    const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+    const steps = variantSteps();
+    const files = steps[0].prompt.messages[0].variants!.files as Record<string, { source_path: string; sha256?: string }>;
+    for (const [key, text] of Object.entries(GRADES)) files[key].sha256 = sha(text);
+
+    expect(() => defineWith({ systemPrompts: GRADES }, steps)).not.toThrow();
+    expect(() => defineWith({ systemPrompts: { ...GRADES, '3': GRADES['5'], '5': GRADES['3'] } }, steps)).toThrow(
+      '`systemPrompts.3` is not the text of system_3.txt',
+    );
+  });
+
+  it('refuses a single systemPrompt that is not the file the contract names', () => {
+    const steps = [
+      {
+        ...contract().steps[0],
+        prompt: {
+          messages: [{ role: 'system', source_path: 'system.txt', sha256: createHash('sha256').update('system').digest('hex') }],
+          placeholders: {},
+        },
+      },
+    ];
+    expect(() => defineWith({ systemPrompt: 'system' }, steps)).not.toThrow();
+    expect(() => defineWith({ systemPrompt: 'another' }, steps)).toThrow('`systemPrompt` is not the text of system.txt');
   });
 
   it('refuses variants that differ from the input enum', () => {
