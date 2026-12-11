@@ -1,0 +1,297 @@
+{
+  "$schema": "../../../_schemas/config.schema.json",
+  "evaluator": {
+    "id": "instructional_materials.multisubject.classroom_readiness",
+    "stable_id": "d0e9fedd-cc67-4159-b900-240f3c10f687",
+    "name": "Classroom Readiness Evaluator",
+    "description": "Rates an AI-generated classroom resource on the Classroom Readiness rubric dimensions. Subject (math, ela, science) is an input and selects the dimensions applied.",
+    "supported_subjects": [
+      "math",
+      "ela",
+      "science"
+    ]
+  },
+  "input_schema": {
+    "$ref": "input_schema.json"
+  },
+  "steps": [
+    {
+      "id": "evaluate_classroom_readiness",
+      "type": "llm",
+      "description": "Single-call LLM step that rates every dimension for the subject.",
+      "prompt": {
+        "messages": [
+          {
+            "role": "system",
+            "source_path_template": "prompts/system_{subject}.txt",
+            "variants": {
+              "math": {
+                "source_path": "prompts/system_math.txt",
+                "sha256": "a0fb00b4de91317e282818b4b4df802141fde53b548d06fa201d5bf59ed692d9"
+              },
+              "ela": {
+                "source_path": "prompts/system_ela.txt",
+                "sha256": "3e38e855ded6d3a3c0bbcd4db2c6f3cbe0d8c6682960eb020998a63f08277800"
+              },
+              "science": {
+                "source_path": "prompts/system_science.txt",
+                "sha256": "e087de452e8020c8619e056ea95d1339b885896fb7f2584659fa2dbf36e26a9e"
+              }
+            }
+          },
+          {
+            "role": "user",
+            "source_path": "user.txt",
+            "sha256": "43b6060c140a5507e94f16da309b05cca695ea2ee702f5bbe1b7f28bce6106d8",
+            "variants_by_input": {
+              "resource_pdf": {
+                "source_path": "user.txt",
+                "sha256": "43b6060c140a5507e94f16da309b05cca695ea2ee702f5bbe1b7f28bce6106d8"
+              },
+              "resource_page_images": {
+                "source_path": "user_images.txt",
+                "sha256": "dbfffcbfbe6f0468b46e135731342ca0f1a81d35802a422de5cde625fe858b72"
+              }
+            }
+          }
+        ],
+        "placeholders": {
+          "subject": {
+            "required": true,
+            "source": "input"
+          },
+          "grade_level": {
+            "required": false,
+            "source": "input"
+          },
+          "n_pages": {
+            "required": false,
+            "source": "derived",
+            "description": "Number of page images; only used with resource_page_images"
+          },
+          "image_format": {
+            "required": false,
+            "source": "derived",
+            "description": "png, jpeg or webp; only used with resource_page_images"
+          }
+        },
+        "attachments": {
+          "resource_pdf": {
+            "required": false,
+            "source": "input",
+            "mime_type": "application/pdf"
+          },
+          "resource_page_images": {
+            "required": false,
+            "source": "input",
+            "mime_types": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "ordered": true,
+            "description": "Sent as one image part per page, in PDF page order. Mutually exclusive with resource_pdf."
+          }
+        }
+      },
+      "model": {
+        "provider": "google",
+        "name": "gemini-3.8-flash"
+      },
+      "parser": {
+        "kind": "structured_output"
+      }
+    }
+  ],
+  "output_schema": {
+    "$ref": "output_schema.json"
+  },
+  "rubric": {
+    "math": [
+      {
+        "dimension_id": "CR-M01",
+        "dimension": "Task Clarity",
+        "essential": true
+      },
+      {
+        "dimension_id": "CR-M02",
+        "dimension": "Prompts and Responses",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M03",
+        "dimension": "Student Support and Scaffolding",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M04",
+        "dimension": "Blank Structure Value",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M05",
+        "dimension": "Sufficient Practice",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M06",
+        "dimension": "Answer Key Delivery",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M07",
+        "dimension": "Answer Key Quality",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M08",
+        "dimension": "Concept is elicited, not asserted",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M09",
+        "dimension": "Representations are connected, not merely co-present",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M10",
+        "dimension": "Students must construct an approach for at least some items",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M11",
+        "dimension": "The item set forces strategy discrimination",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M12",
+        "dimension": "Items build on one another",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-M13",
+        "dimension": "Usable Middle School Context",
+        "essential": false
+      }
+    ],
+    "ela": [
+      {
+        "dimension_id": "CR-E01",
+        "dimension": "Task Clarity",
+        "essential": true
+      },
+      {
+        "dimension_id": "CR-E02",
+        "dimension": "Prompts and Responses",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E03",
+        "dimension": "Student Support and Scaffolding",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E04",
+        "dimension": "Blank Structure Value",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E05",
+        "dimension": "Sufficient Practice",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E06",
+        "dimension": "Answer Key Delivery",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E07",
+        "dimension": "Answer Key Quality",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E08",
+        "dimension": "Questions build toward the whole text",
+        "essential": true
+      },
+      {
+        "dimension_id": "CR-E09",
+        "dimension": "Scaffolds match this text's demands",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E10",
+        "dimension": "Sentence work connects to real writing",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E11",
+        "dimension": "The organiser reflects textual structure",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-E12",
+        "dimension": "Answer guidance fits open response",
+        "essential": true
+      },
+      {
+        "dimension_id": "CR-E13",
+        "dimension": "Visuals serve the reading",
+        "essential": false
+      }
+    ],
+    "science": [
+      {
+        "dimension_id": "CR-S01",
+        "dimension": "Task Clarity",
+        "essential": true
+      },
+      {
+        "dimension_id": "CR-S02",
+        "dimension": "Prompts and Responses",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S03",
+        "dimension": "Student Support and Scaffolding",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S04",
+        "dimension": "Blank Structure Value",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S05",
+        "dimension": "Sufficient Practice",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S06",
+        "dimension": "Answer Key Delivery",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S07",
+        "dimension": "Answer Key Quality",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S08",
+        "dimension": "CCCs and SEPs",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S09",
+        "dimension": "Real-World Connection",
+        "essential": false
+      },
+      {
+        "dimension_id": "CR-S10",
+        "dimension": "CER Structure",
+        "essential": false
+      }
+    ]
+  }
+}

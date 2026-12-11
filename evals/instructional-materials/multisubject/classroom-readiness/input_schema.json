@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "input_schema.json",
+  "title": "EvaluatorInput",
+  "description": "Runtime inputs for the Classroom Readiness evaluator.",
+  "type": "object",
+  "required": [
+    "subject"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "resource_pdf": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "contentMediaType": "application/pdf",
+      "description": "The classroom resource as a PDF, including any answer key and teacher notes. Provide either this or resource_page_images, not both."
+    },
+    "subject": {
+      "type": "string",
+      "enum": [
+        "math",
+        "ela",
+        "science"
+      ],
+      "description": "Subject of the resource; selects the rubric section applied."
+    },
+    "grade_level": {
+      "type": "string",
+      "description": "Optional target grade or grade band, for example \"5\" or \"6-8\"."
+    },
+    "resource_page_images": {
+      "type": "object",
+      "required": [
+        "mime_type",
+        "pages"
+      ],
+      "additionalProperties": false,
+      "description": "Alternative to resource_pdf: the same resource as an ordered bundle of page images. All pages share one format, and the order of pages must match the page order of the PDF (pages[0] is page 1). Provide either this or resource_pdf, not both.",
+      "properties": {
+        "mime_type": {
+          "type": "string",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Base64-encoded page images in PDF page order.",
+          "items": {
+            "type": "string",
+            "contentEncoding": "base64"
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "resource_pdf"
+      ]
+    },
+    {
+      "required": [
+        "resource_page_images"
+      ]
+    }
+  ]
+}
