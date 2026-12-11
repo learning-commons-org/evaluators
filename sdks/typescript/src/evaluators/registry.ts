@@ -22,6 +22,8 @@ import { MathStandardsAlignmentEvaluator } from './academic-standards-alignment/
 import { CriticalThinkingEvaluator } from './durable-skills/ela-writing/critical-thinking.js';
 import { GraphicsComplexityEvaluator } from './graphics/ela/graphics-complexity.js';
 import { GraphicsAccuracyEvaluator } from './graphics/math/graphics-accuracy.js';
+import { ClassroomReadinessEvaluator } from './instructional-materials/multisubject/classroom-readiness.js';
+import { SubjectMatterAccuracyEvaluator } from './instructional-materials/multisubject/subject-matter-accuracy.js';
 
 /**
  * An evaluator class as the registry holds it: constructible, and carrying its own metadata.
@@ -65,6 +67,8 @@ const EVALUATORS: readonly RegisteredEvaluator[] = Object.freeze([
   StudentResponseSpecificityEvaluator,
   ToneAppropriatenessEvaluator,
   WithholdingAnswersEvaluator,
+  ClassroomReadinessEvaluator,
+  SubjectMatterAccuracyEvaluator,
   BackgroundKnowledgeDemandsEvaluator,
   GradeLevelAppropriatenessEvaluator,
   MeaningComplexityEvaluator,
