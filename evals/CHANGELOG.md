@@ -5,6 +5,19 @@ All notable changes to the evaluator prompt files will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [1.13.0](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.12.0...evals-prompts-v1.13.0) (2026-12-11)
+
+
+### Features
+
+* **evals:** declare PDF attachments and either-or attached inputs in the contract schema ([#486](https://github.com/learning-commons-org/evaluators/issues/486)) ([cbf0f5c](https://github.com/learning-commons-org/evaluators/commit/cbf0f5c23bbb5962dc164bf8c29f5c066468a780))
+* **sdks:** select a system prompt by an input's value ([#497](https://github.com/learning-commons-org/evaluators/issues/497)) ([662e27a](https://github.com/learning-commons-org/evaluators/commit/662e27a56a6dc3d48e9ebe3e1113a077140378ca))
+
+
+### Bug Fixes
+
+* **grade-level-appropriateness:** reword the prompt and the reasoning field so Claude doesn't refuse it ([#489](https://github.com/learning-commons-org/evaluators/issues/489)) ([5112410](https://github.com/learning-commons-org/evaluators/commit/5112410d96be12c562086162d0781f214bdc8fc6)), closes [#455](https://github.com/learning-commons-org/evaluators/issues/455)
+
 ## [1.12.0](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.11.0...evals-prompts-v1.12.0) (2026-12-09)
 
 
