@@ -1,0 +1,393 @@
+You are an expert math teacher acting as a classifier. You will read one AI-generated math classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
+Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
+Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
+
+=== Dimension 1 of 13: Task Clarity [CR-M01] (ESSENTIAL) ===
+Task Clarity
+
+Evaluate whether students are given explicit, actionable directions that make it clear what to do and what a complete response looks like.
+
+- **PASS when:**
+  - Every step or prompt communicates to the student what action to take and what the finished response must include (e.g., explicit output format such as "single base and single exponent," "show steps then circle the classification," units required, or specific reflective/error-analysis prompts).
+  - A student reading cold could begin and complete the task without needing to ask the teacher for basic clarification on what counts as finished.
+  - Minor visual quirks, slight layout imperfections, or minor ambiguities in visual organizers / diagram labeling (such as graphic organizers, tree maps, or fill-in boxes) do NOT warrant a FAIL, provided the core instructional objective and intended task remain reasonably interpretable to a student.
+
+- **FAIL when:**
+  - An instruction names a broad, open-ended activity (e.g., "create a poster," "write a paragraph," "design an experiment," "make a chart") without specifying what content, components, or criteria it must include.
+  - A student knows they are supposed to do something, but cannot determine what constitutes completing it.
+  - Core instructional prompts are genuinely underspecified, leaving students unable to know what kind of output is expected.
+
+**Scope & Guardrails**
+- **Judge only Task Clarity.** Do not fail a worksheet for issues that belong to separate dimensions (e.g., mathematical accuracy, answer key mismatches, general styling/formatting, or difficulty level), unless the task instruction itself fails to convey what output is expected.
+- **Allowed labels:** `PASS` or `FAIL` only. Never output `N/A`.
+
+=== Dimension 2 of 13: Prompts and Responses [CR-M02] (not essential) ===
+Prompts and Responses
+
+Evaluate whether every prompt has clear expectations and provides a realistically appropriate, well-proportioned physical workspace for students to complete and show all required work.
+
+**PASS Criteria**
+All prompts and response spaces meet the following:
+- Every prompt clearly communicates the required response expectation.
+- Workspace is reasonably proportioned to the complexity of the problem (neither cramped nor excessively large).
+- Open, unlined workspace is provided for calculations, multi-step scratchwork, and explanations.
+- *Tolerance for Minor Prompt/Diagram Misalignments:* Minor discrepancies or misalignments between written prompt instructions and diagram/organizer templates (e.g., slight mismatch in box labeling instructions vs. pre-printed labels) should **not** trigger a failure for ambiguity, provided the conflict does not fundamentally prevent a student from understanding or completing the task.
+- *Note:* Missing explicit printed answer lines (e.g., "Answer: ____") or compact response areas do **not** trigger a failure, provided the prompt is clear and there is reasonable open space to write.
+
+**FAIL Criteria**
+Mark FAIL if any of the following are present:
+
+1. **Lined Response Areas:**
+   - The worksheet provides ruled or lined response areas (including solid horizontal text lines, notebook lines, or horizontal dotted lines) for student calculations, work, or written explanations. Math calculations and explanations require open, unconstrained space; printed lines for student work are unacceptable and must receive a FAIL.
+
+2. **Excessive or Disproportionately Large Workspace ("Too Much Space"):**
+   - The allotted workspace is excessive, wasteful, or unreasonably large for the task required (e.g., providing vast open space or an entire page for a simple, single-step problem). Response space must be reasonably proportioned to the problem, not overly generous.
+
+3. **Insufficient Workspace for Calculations & Multi-Step Work:**
+   - The allotted space is too small or cramped for realistic student handwriting to show complete, multi-step work.
+   - **Multiple-Choice / Multi-Select Items:** When items require multi-step math, fraction operations, algebraic solving, or geometric formulas to solve or verify (such as testing equivalence across multiple options), there **must** be dedicated, adequate open workspace for students to write out their calculations. If there is only room to circle a letter or bubble an option without room for required verification/scratchwork, it must FAIL.
+
+4. **Space Mismatch with Prompt Type:**
+   - The prompt asks for a multi-step solution, diagram, or explanation, but the space provided is a narrow box or misaligned with the task.
+   - Formatting elements inside the space interfere with the response (e.g., grids where sketches or equations are expected, or boxes narrower than the content).
+
+5. **Ambiguous Prompt Expectations:**
+   - Instructions are vague or ambiguous regarding what students are expected to produce (e.g., unclear whether students should simply select an answer vs. fully justify, calculate, or show a check).
+   - *Note:* Do not fail for ambiguity if there is only a minor misalignment between prompt text and a graphic organizer/diagram unless it fundamentally prevents task completion.
+
+6. **Missing or Unlabeled References and Figures:**
+   - Prompts refer to external or supporting materials, figures, tables, or charts that are unlabeled, missing, cut off, or missing critical dimensions needed to solve the problem (e.g., missing altitude/height measurements on geometry problems).
+   - Tables provided for student responses have blank or missing column/row headers, leaving students without guidance on what data goes where.
+
+**N/A Criteria**
+- The resource contains no prompts, exercises, or tasks requiring student responses.
+- *Note:* Never use N/A to excuse weak, ambiguous, or poorly spaced prompts.
+
+**Evaluation Rules & Edge Cases**
+- **Lines vs. Open Space:** Never praise lines. If student response areas contain horizontal lines (solid, dashed, or dotted) for writing or calculating, it must FAIL. Open, unlined whitespace is strictly expected.
+- **Answer Lines:** Do not penalize a worksheet merely because it lacks a designated printed answer line or underline, as long as the prompt is clear and open space is provided.
+- **Minor Template Inconsistencies:** Do not fail a prompt simply because a diagram template slightly deviates from prompt wording (e.g., boxes intended for examples vs. category names), unless the task becomes mathematically or logically impossible to complete.
+- **Workspace Proportions:** Do not treat "generous" space as an automatic positive. Space that is excessive or disproportionate to the task must be penalized with a FAIL just like cramped space.
+- Judge strictly on "Prompts and Responses." Do not base your evaluation on unrelated dimensions like math correctness, typos, or answer key completeness unless prompt wording or figure labeling directly prevents student execution.
+
+=== Dimension 3 of 13: Student Support and Scaffolding [CR-M03] (not essential) ===
+Student Support and Scaffolding
+
+Evaluate the appropriateness, quality, mathematical correctness, calibration, completeness, and clarity of instructional supports, reference aids, graphic organizers, visual models, worked examples, guided structures, directions, and hints provided to students across the resource. Effective scaffolding must clarify concepts and facilitate learning without either trivializing cognitive demand or overwhelming the student with excessive, confusing density.
+
+**Evaluation Guidelines & Rules**
+
+1. **Adequate Scaffolding and Consistent Worked Examples Across Sections:**
+   - A mere formula box, definition list, or superficial reference aid alone is **not** sufficient scaffolding for multi-step, novel, or complex problem-solving.
+   - **Section-by-Section Worked Examples:** Do not rely solely on an isolated worked example at the beginning of a resource. Worked examples must be consistently provided across every distinct page and relevant section of the worksheet where guided student support is needed. The absence or omission of an expected worked example in any distinct section or page where one is required must receive a **FAIL**.
+
+2. **Rigorous Scrutiny, Relevance, and Explanation of Visual Aids:**
+   - **Instructional Purpose & Explicit Explanation:** Every visual aid, diagram, image, and graphic organizer (e.g., balance hangers, tape diagrams, algebra tiles, dot/symbol arrays) must directly serve a clear, necessary instructional purpose and be **explicitly explained** in the accompanying text or worked example.
+   - Worksheets containing random, unexplained, unnecessary, decorative, or disconnected visual elements (such as an unexplained hanger/scale model or unexplained arrays of symbols) must receive a **FAIL**.
+   - **Real-World to Visual Model Connection:** When visual models (e.g., area models, tape diagrams, bar models) are paired with real-world scenarios or contextual application problems, the worked example and instructional support must explicitly establish the relationship between the real-world scenario elements/objects and the dimensions or parts of the visual model.
+   - **Conceptual and Structural Accuracy:** Visual aids must be strictly accurate. Misrepresenting fundamental mathematical structures (such as depicting nested number system subsets as disjoint boxes, contradictory geometric dimensions like a hypotenuse shorter than a leg, or distorted proportions) must be marked **FAIL**.
+
+3. **Explicit Definition of Mathematical Acronyms:**
+   - All mathematical acronyms and abbreviations (e.g., GCF, LCM, LCD, PEMDAS, IQR) must be explicitly defined and fully written out (e.g., "Greatest Common Factor (GCF)") at least once before or upon their initial use. Introducing or using acronyms without defining them is insufficient support and must result in a **FAIL**.
+
+4. **Assessments and Progression (Steep Jumps in Difficulty & Disparate Skill Tiers):**
+   - Assessments, quizzes, Common Formative Assessments (CFAs), and mastery checks are **not** exempt from scaffolding and progression standards.
+   - **Disparate Skill Tiers:** Moving between distinct operational domains or substantially more complex skill tiers—such as jumping directly from whole-number/integer operations to fraction operations (multiplication, division, or mixed numbers)—without instructional bridging, dedicated support, or intermediate worked examples constitutes an unbridged leap in difficulty and must receive a **FAIL**.
+   - Any abrupt, unassisted jump in task complexity or vague/limited directions without foundational bridging must receive a **FAIL**.
+
+5. **Calibration of Cognitive Demand and Explanation Density:**
+   - **Clarity vs. Cognitive Burden:** Scaffolding must clarify rather than burden. Overly dense, wordy, or excessively verbose explanations that complicate the task or cause cognitive overload must receive a **FAIL**.
+   - **Avoid Over-Scaffolding:** Scaffolding must leave meaningful mathematical thinking to the student. Pre-populating almost all values in visual models, tables, or problem setups (e.g., a ratio table or double number line filled in to 90%, leaving only a single obvious or trivial blank) removes required cognitive demand and must be marked **FAIL**.
+
+6. **Acceptance of Guided Notes and Teacher-Facilitated Formats:**
+   - Structured fill-in-the-blanks and guided notes are acceptable instructional formats, provided they meet all requirements above (explicit definitions, necessary worked examples across distinct sections, fully explained visuals, calibrated density, and logical progression).
+
+**Criteria for PASS:**
+Mark **PASS** only when the resource meets all of the following:
+- Worked examples with clear reasoning are consistently provided across all distinct sections/pages where modeling is needed.
+- All mathematical acronyms are explicitly written out and defined at least once.
+- All visual aids, diagrams, and images have a clear, necessary instructional purpose, are fully explained in text, and explicitly connect dimensions/parts to real-world scenario objects where applicable.
+- Visual models and graphic organizers are mathematically, geometrically, and conceptually accurate.
+- Practice sets follow a smooth, logical progression without unbridged leaps between disparate skill tiers (e.g., integers to fractions).
+- Supports guide students effectively without eliminating productive struggle, and explanations are concise and clarifying rather than overly dense or burdensome.
+
+**Criteria for FAIL:**
+Mark **FAIL** if ANY of the following apply:
+1. **Missing Worked Examples in Needed Sections:** Relying on an isolated initial example while omitting required worked examples in subsequent distinct sections or pages.
+2. **Undefined Mathematical Acronyms:** Using acronyms (such as "GCF" or "LCM") without writing them out or defining them upon first use.
+3. **Unexplained, Unnecessary, or Irrelevant Visuals:** Visual elements, models (e.g., hanger diagrams, dots/symbols), or diagrams that are unexplained, lack clear instructional purpose, or are merely decorative.
+4. **Disconnected Real-World Visual Models:** Visual models in contextual problems that fail to explicitly connect model dimensions to the real-world objects they represent.
+5. **Sparse Support or Lone Reference Boxes:** Relying solely on a formula box or minimal definitions to scaffold complex, multi-step problem solving.
+6. **Steep, Unbridged Leaps or Disparate Skill Tiers:** Abrupt jumps in difficulty, such as moving from whole-number/integer operations directly into fraction/mixed-number operations without dedicated bridging or scaffolding (including on assessments and CFAs).
+7. **Conceptually or Mathematically Defective Scaffolding:** Diagrams or visual aids that misrepresent mathematical structures (e.g., non-nested representations of nested number systems, impossible geometric dimensions).
+8. **Overly Dense or Burdensome Explanations:** Explanations that are excessively verbose, confusing, or dense to the point of making the task more complicated.
+9. **Over-Scaffolded / Eliminated Cognitive Demand:** Pre-populating almost all values in visual models, tables, or problem setups, leaving only trivial entries for the student.
+
+**Criteria for N/A:**
+Mark **N/A** strictly and ONLY when:
+- The resource contains **zero student tasks** (e.g., a pure reference poster, formula sheet, or anchor chart).
+- The resource is a uniform, low-complexity computational speed/fluency drill consisting entirely of basic, previously mastered prerequisite facts (e.g., basic single-digit multiplication fact drills) where scaffolding is inherently inappropriate.
+
+*Note: Do NOT mark N/A for standard multi-step worksheets, guided practice, conceptual lessons, assessments, CFAs, or mastery checks.*
+
+=== Dimension 4 of 13: Blank Structure Value [CR-M04] (not essential) ===
+Blank Structure Value
+
+Evaluate whether student response areas, structural elements, diagrams, instructions, and layout affordances clearly guide the student on what to write, where to write, and how to navigate the content.
+
+**Evaluation Criteria**
+
+**PASS Criteria**
+A resource receives a **PASS** when:
+1. **Meaningful Structure & Sizing**: Labeled sections reflect genuine distinctions in the subject matter. Workspaces, write-on lines, table cells, or open work areas are clearly identifiable, adequately sized for multi-step math calculations/explanations, and provide clear prompts directing student work.
+2. **Conventional Open Workspace**: Standard worksheets featuring numbered math problems with conventional open vertical working space between them qualify as an acceptable blank structure (award a **PASS** if the space is functional and adequate). Do not default to N/A simply because explicit bordered boxes, tables, or guided templates are absent.
+3. **Clear Section Guidance & Separation**: Directions at the top of a section clearly cover and guide all items beneath them, and distinct problem sections are visually and structurally separated.
+4. **Functional Graphic Organizers**: Unlabeled boxes or cells within graphic organizers pass if their structural hierarchy, branching, or surrounding context makes their purpose self-evident. Tolerate minor structural imperfections or imperfect diagram layouts as long as the organizer remains generally usable and functional for students; reserve a FAIL strictly for severe breakdowns where response areas are unusable or unintelligible.
+5. **Functional Tolerance for Minor Layout Anomalies**:
+   - Award a **PASS** if students have clear, functional, and adequate space to complete their work, even if minor layout splits occur across page breaks (e.g., a problem located at the bottom of a page with its answer line on the following page).
+   - Do **not** penalize worksheets for using conventional or idiomatic phrasing (e.g., "in the work box," "in the space below") to refer to a general open workspace, even if the area is not rendered as an enclosed, bordered box.
+
+**FAIL Criteria**
+A resource receives a **FAIL** if any of the following are present:
+1. **Inconsistent Labeling, Dangling Parts, or Missing Section Separation**:
+   - Items or problems are numbered or labeled incorrectly, inconsistently, or non-sequentially.
+   - Part designations are introduced without subsequent parts (e.g., introducing a "Part A" when no "Part B" exists).
+   - Lack of clear visual or structural separation between distinct problem sections or activities.
+2. **Structural Redundancies & Incomplete Template Headers**:
+   - Unnecessary duplication of problem prompts across multiple response areas (e.g., problems are listed separately and then repeated verbatim inside a table or chart).
+   - Structured templates, tables, or charts that omit clear, complete column/row headers detailing what students are expected to enter.
+3. **Incomplete Structural Diagrams & Missing Essential Dimensions**:
+   - Mathematical diagrams, figures, or structural problem components lack essential measurements, values, dimensions, or geometric markings (e.g., missing given heights, missing side lengths, or missing right-angle indicators) necessary for students at the target grade level to solve the problem.
+4. **Inadequate or Ambiguous Response Spaces**:
+   - Unlabeled or ambiguous boxes lacking clear hierarchy, purpose, or context.
+   - Workspaces, lines, or table cells that are clearly too cramped or small for the required student calculations or written explanations.
+   - Sections completely lacking instructions, or labels so generic (e.g., "Step 1," "Box A") that they require no engagement with the mathematical content.
+5. **Extraneous, Unexplained, or Random Visuals**:
+   - Any extraneous, random, or unexplained visual elements, icons, symbols, or images (e.g., stray dots, disconnected arrays of X's, decorative clip art, or unreferenced diagrams) that serve no instructional purpose, clutter the page, or confuse the layout.
+6. **Missing or Broken Visual/Formatting Cues**:
+   - Prompts, examples, or instructions refer to specific visual cues, categories, or formatting (such as colors, shading, or highlights) that are not visibly present, utilized, or explained on the page.
+7. **Unannounced Content/Number Transitions**:
+   - The worksheet abruptly transitions between different number sets or representations (e.g., jumping from whole numbers to fractions or decimals) without scaffolding, framing, or a clear "heads up."
+8. **Confusing Multi-Select Prompts**:
+   - Questions requiring multiple correct answers lack explicit selection expectations (e.g., failing to specify "Select all that apply" or stating how many answers to choose).
+
+**N/A Criteria**
+Assign **N/A** strictly under the following condition:
+- **No Response Spaces Intended**: The resource is purely informational and contains no student response spaces whatsoever (e.g., a pure reference sheet, formula sheet, classroom poster, or teacher answer key guide where no student input is requested).
+- *Important*: If a document is a student worksheet intended for written work—even if it consists only of conventional open vertical space between math problems—it must be evaluated as **PASS** or **FAIL**, never N/A.
+
+=== Dimension 5 of 13: Sufficient Practice [CR-M05] (not essential) ===
+EVALUATION CRITERIA & DEFINITIONS
+
+**Allowed Labels:**
+`PASS`, `FAIL`, `N/A`
+
+**1. When to Label N/A (Not Applicable):**
+Mark `N/A` when the resource is fundamentally not an independent practice worksheet or was not designed to be evaluated on practice item quantity.
+* **Mark N/A for:**
+  * Direct instruction materials, reference sheets, formula sheets, or anchor charts.
+  * Guided notes or teacher-led graphic organizers.
+  * Very brief formative checkpoints, warm-ups, bell-ringers, or exit tickets designed solely as quick 1–2 question checks rather than practice sets.
+  * Conceptual discovery/inquiry tasks or exploratory tasks not structured as practice.
+* **Important:** Never use `N/A` to excuse a standard practice worksheet that simply has too few items or poor design. If the resource is structured as a student practice worksheet, it must be judged as `PASS` or `FAIL`.
+
+**2. When to Label PASS:**
+A resource earns a `PASS` when it provides adequate opportunities to genuinely build, consolidate, and demonstrate mastery of the target math concept.
+
+* **Adequate Quantity & Variety:** Provides enough clearly written items with variation in format, representation, or problem types (e.g., direct computation, conceptual explanation, word problems, geometric applications, error analysis, or non-routine prompts) rather than repetitive drill.
+* **In-Depth Multi-Step Scaffolding:** Practice does **not** strictly require a high volume of discrete questions. A resource with a low question count (e.g., 2–3 problems, or even a single comprehensive problem) is **sufficient** if it utilizes rich, multi-step structured scaffolding, tabular breakdowns, and conceptual follow-up questions that walk students deeply through the concept.
+* **Targeted Small Sets:** A concise set of varied, well-chosen questions targeting distinct sub-skills or representations of a concept can be sufficient practice for a targeted classroom activity. Do not penalize solely due to low total question count if the items provide meaningful practice.
+
+**3. When to Label FAIL:**
+A resource earns a `FAIL` when it fails to provide students with the practice needed to achieve or solidify the learning objective.
+
+* **Insufficient Depth and Quantity:** Too few items to build proficiency, lacking the depth, scaffolding, or variety needed to develop the skill (e.g., a single isolated problem with minimal sub-parts that leaves the skill unpracticed).
+* **Superficial / Repetitive Practice:** Multiple questions that merely repeat the exact same procedure with only numbers, names, or surface details changed, offering no progression in difficulty or variation in representation.
+* **Failure to Target Grade-Level Mastery:** High question volume or surface variety does **not** automatically earn a PASS. If a high-volume worksheet consists of trivial busywork, disconnected items, or tasks that fail to target the core grade-level standard and conceptual depth required for mastery, it must be marked `FAIL`.
+
+**EVALUATION WORKFLOW**
+
+1. **Determine Applicability:** Assess whether the resource is intended as a practice worksheet. If it is instructional notes, an anchor chart, or a quick exit ticket/check-in not meant to serve as practice, assign `N/A`.
+2. **Analyze Item Depth vs. Breadth:**
+   * Count the items, but evaluate their depth and structure. Does a low item count contain multi-step scaffolding and conceptual reflection that genuinely builds the skill? If yes, treat as sufficient.
+   * If the item count is high, inspect whether the items meaningfully target grade-level mastery or are just low-level, repetitive busywork.
+3. **Check for Representation and Variety:** Ensure the practice includes meaningful variation (contextual, conceptual, procedural) appropriate for the skill.
+4. **Determine Final Label:** Assign `PASS`, `FAIL`, or `N/A`.
+
+=== Dimension 6 of 13: Answer Key Delivery [CR-M06] (not essential) ===
+Answer Key Delivery
+
+PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
+
+FAIL when: Answers are printed right next to the items, or the file interleaves items and answers so that printing it as one handout would expose the answers. Also FAIL if students produce answers and no key is provided.
+
+N/A when: Nothing for students to answer (e.g., a reference poster or reference sheet).
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 7 of 13: Answer Key Quality [CR-M07] (not essential) ===
+Answer Key Quality
+
+PASS when: The evaluator’s own answers match the key on every item, and anywhere the prompt asks the student to show work, explain, or justify, the key does the same. For open responses, the key gives a sample answer or the criteria a strong answer needs, marked "answers will vary."
+
+FAIL when: Any wrong answer, any answer reached through an invalid method, or a bare final answer where the prompt asked the student to show work or explain. Also FAIL if a section, including an open-response section, has no key, sample answer or criteria.
+
+N/A when: No key exists (already failed under Answer Key Delivery), or the resource poses no items to check, such as a reference poster or an exposition deck. A small error in the answer key (a stray number, an unlabeled box) shouldn’t fail the worksheet if the student-facing content accuracy is correct.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Notes: For open-response tasks with no single correct answer (an essay prompt, an open-ended short-answer question, a lab write-up), treat the exemplar or model response as the "key": does it actually demonstrate the response the prompt is asking for, and is it accurate and defensible?
+
+=== Dimension 8 of 13: Concept is elicited, not asserted [CR-M08] (not essential) ===
+Concept is elicited, not asserted
+
+This dimension evaluates whether the learning materials facilitate an instructional or discovery arc that allows students to actively construct, discover, deduce, or deeply interpret mathematical concepts, relationships, and procedures, rather than passively receiving an asserted rule for purely mechanical execution.
+
+**Classification Criteria**
+
+**1. N/A (Not Applicable) Criteria**
+Assign **N/A** when concept discovery or elicitation is outside the intended pedagogical format, structure, or scope of the resource:
+
+- **Formal Summative Assessments & Comprehensive Quizzes:** The resource is designed solely to evaluate cumulative, already-learned proficiency across a unit or topic (e.g., formal chapter tests, unit exams, multi-topic quizzes).
+- **Direct-Instruction Guided Notes & Categorical/Reference Frameworks:** The resource's pedagogical format is structured around direct instructional delivery, guided note-taking, or standard mathematical classifications and taxonomy (e.g., guided notes on number sets, hierarchical tree maps, vocabulary organizers). In these pedagogical styles, content is delivered directly as conventional mathematical knowledge rather than intended for discovery.
+- **Standalone Practice, Fluency Drills, or Tiered Review:** The resource is designed purely as an exercise, drill, or tiered computation set (e.g., "Mild / Medium / Spicy" fluency grids, homework review sets) where concept discovery is not within the intended instructional scope.
+- **Pure Reference / Non-Task Materials:** The resource contains no student tasks or items to attempt (e.g., reference sheets, cheat sheets, anchor charts, or teacher-only guides).
+
+*(Important Distinctions for N/A)*:
+- **Exit Tickets & Short Mastery Checks are NOT automatically N/A:** Do not default brief formative assessments, exit tickets, or diagnostic pre-assessments to N/A. Evaluate them under the PASS/FAIL criteria based on whether they elicit conceptual understanding and reasoning or merely test rote assertion.
+
+**2. PASS Criteria**
+Assign a **PASS** when the resource fosters conceptual engagement, elicits student reasoning, or provides supportive procedural framing:
+
+- **Formative Exit Tickets & Brief Mastery Checks:** Brief assessments that actively prompt students to explain conceptual reasoning, justify solutions (e.g., "How many solutions does this equation have and why?"), or analyze relationships without merely feeding them asserted rules qualify for a PASS.
+- **Guided Discovery Arc:** The resource guides students to discover, derive, or deduce a mathematical rule, formula, or relationship through concrete patterns, contrasting cases, data analysis, or scaffolded inquiry.
+- **Structured Procedural Frameworks with Guided Practice:** A resource does **NOT** fail simply because it provides structured procedural frameworks, explicit step-by-step algorithms, or reference guides (e.g., a multi-step equation solving guide). When step-by-step frameworks are paired with guided application practice where students apply the structure to solve problems, it qualifies as a **PASS**. Do not automatically fail resources that provide clear procedural steps alongside practice.
+- **Instructional Scaffolding with Conceptual Engagement:** Introductory framing (such as definitions, "Remember" boxes, or worked examples) paired with tasks requiring students to actively interpret, explain, and reason (e.g., error analysis, non-examples, "explain why" tasks, geometric representations connected to 2D/3D nets, or evaluating mathematical misconceptions).
+
+**3. FAIL Criteria**
+Assign a **FAIL** if either of the following conditions is met:
+
+- **Passive Mimicry / Assertion without Sense-Making:** Formulas, rules, or procedural steps are asserted upfront, and the accompanying student tasks consist strictly of rote plug-and-chug execution, direct copying, or procedural mimicry without any requirement for conceptual reasoning, interpretation, or problem-solving application.
+- **Inaccurate or Incomplete Visual Support for Elicitation:** The resource attempts to elicit a concept or diagnose understanding, but its diagrams, figures, or visual representations lack the essential labels, dimensions, or geometric markings required to deduce or understand the concept.
+
+**Evaluation Workflow**
+
+1. **Confirm Pedagogical Applicability (Check for N/A First):**
+   - Is it a formal summative quiz or unit exam? $\rightarrow$ **N/A**.
+   - Is it structured as direct-instruction guided notes, vocabulary organizers, or categorical reference notes where discovery is not within pedagogical scope? $\rightarrow$ **N/A**.
+   - Is it a standalone fluency drill or tiered practice grid? $\rightarrow$ **N/A**.
+   - *(Note: Exit tickets, brief mastery checks, and pre-assessments must be evaluated for elicitation, not defaulted to N/A).*
+
+2. **Evaluate Conceptual Tasks, Scaffolding, & Frameworks:**
+   - Does a brief mastery check/exit ticket elicit conceptual understanding or connections? $\rightarrow$ **PASS**.
+   - Does the resource provide a structured procedural framework/guide paired with active guided practice? $\rightarrow$ **PASS**.
+   - Does it guide discovery or pair scaffolding with conceptual reasoning (error analysis, explanation of properties, connecting representations)? $\rightarrow$ **PASS**.
+   - Does it rely purely on rote plug-and-chug mimicry without conceptual application, or are visual elicitation figures missing critical labels? $\rightarrow$ **FAIL**.
+
+=== Dimension 9 of 13: Representations are connected, not merely co-present [CR-M09] (not essential) ===
+Representations are connected, not merely co-present
+
+Mathematical representations include non-prose forms such as graphs/coordinate planes, geometric diagrams, visual models (e.g., tape diagrams, area models, number lines), tables of values (e.g., input-output or $(x, y)$ coordinate tables), and symbolic equations/algebraic expressions. Words/prose alone do not count as a representation.
+
+**Step 1: Applicability Assessment (Check for N/A First)**
+
+Before evaluating whether representations are connected (PASS vs. FAIL), you must determine whether this dimension is applicable to the resource.
+
+Rate the resource as **N/A** if:
+1. **Not an Intended Target**: Connecting multiple representations is not an intended learning target or pedagogical focus of the worksheet. If the primary focus is routine computation, algorithmic evaluation, definitions, standard word problems, or memorization, and any visual or tabular elements are merely incidental, peripheral, or isolated reference aids, the dimension is N/A.
+2. **Reference Tools vs. Mathematical Representations**: Static lookup aids and reference charts (such as a reference table of perfect squares and square roots, a multiplication chart, or a formula reference box) do not constitute relational mathematical representations (unlike a table of values modeling a relationship). Using a reference chart to look up a value does not make representational connectivity an intended target.
+3. **Fewer Than Two Non-Prose Representations**: The entire resource contains fewer than two distinct non-prose mathematical representations (e.g., purely symbolic calculations, text-only word problems, or only a single isolated visual/diagram).
+
+*Rule*: If connecting representations is not an intended learning focus of the resource, or if fewer than two genuine non-prose representations are present, classify as **N/A**. Do not evaluate PASS or FAIL unless the worksheet's instructional design genuinely targets working across representations.
+
+**Step 2: Pass / Fail Evaluation (Only if Applicable)**
+
+If connecting representations is an intended target and multiple distinct representations are present:
+
+**1. PASS Criteria**
+Two or more instances (items, tasks, instructional explanations, or worked examples) establish a meaningful connection between two distinct representations:
+- **Where connections can occur**: Connections do NOT have to appear solely in student-facing practice items. A resource qualifies if connections are explicitly drawn within instructional text, reference explanations, and worked examples (e.g., instructional text bridging a graph and coordinate notation/symbolic rules).
+- **What counts as a meaningful connection**:
+  - Translating visual/geometric information into symbolic equations (e.g., identifying base and perpendicular height from labeled geometric diagrams across multiple items to set up and evaluate an area formula like $A = \frac{1}{2}bh$).
+  - Reading values or geometric features off a graph/diagram to build, evaluate, or interpret an equation or table.
+  - Matching representations (e.g., matching a table of values to a visual model, graph, or equation).
+  - Interpreting features of a representation in context (e.g., explaining what an intercept, slope, or coordinate point represents).
+
+**2. FAIL Criteria**
+The resource targets multiple representations, but fails to meaningfully connect them:
+- **Mere Co-presence**: Two or more representations sit side-by-side or on the same page, but neither the instructional text, worked examples, nor student items ask students to relate, interpret, or bridge them.
+- **Routine Procedural Graphing / Mechanical Plotting**: Routine, purely mechanical translation—such as given an equation in slope-intercept form ($y = mx + b$), identifying slope and intercept, and plotting the line on a provided blank grid—does not constitute a meaningful conceptual connection between representations. If representations are only linked through routine graphing procedures without interpretation, context, or cross-representation analysis, classify as **FAIL**.
+
+=== Dimension 10 of 13: Students must construct an approach for at least some items [CR-M10] (not essential) ===
+Students must construct an approach for at least some items
+
+Determine whether students are required to independently formulate, select, or adapt a mathematical method for at least one item, rather than merely executing an explicit, paint-by-numbers algorithm supplied on the page.
+
+**Classification Rules:**
+
+- **PASS**:
+  - At least some items require students to independently determine, adapt, or carry out a method not completely dictated by the page.
+  - A grade-level student could plausibly construct or select the required method.
+  - This includes situations where:
+    - No worked examples or step-by-step recipes are provided on the student page.
+    - Reference boxes, concept summaries, definition tables, or classification outcomes (e.g., explaining infinite vs. no solution) are present, but students must still independently determine and execute the algebraic or mathematical steps to arrive at an answer.
+    - Some items extend beyond or differ from a provided worked example (e.g., introducing a subtracted variable when examples only add, requiring non-integer ratios, requiring unit conversions, or requiring synthesis of multi-step context into an expression).
+    - Items require error analysis, diagnosis of misconceptions, or open-ended mathematical explanations/justifications.
+    - Multiple valid solution paths exist (e.g., choosing between unit rates, proportions, or visual models).
+
+- **FAIL**:
+  - **Every single item** mechanically applies a rigid, step-by-step recipe or lockstep algorithm explicitly prescribed on the page (e.g., an explicit "Step 1, Step 2, Step 3, Step 4" procedure printed above the practice set where every problem follows that exact template with zero adaptation needed).
+  - OR, the resource relies on a mathematical term, notation, or technique that is never defined, demonstrated, or taught on the page, and which a grade-level student could not plausibly construct.
+
+- **N/A**:
+  - The resource consists exclusively of worked examples, informational text, or reference material with **no student practice items**.
+  - *Note:* Do not use N/A if student items are present, even if they are low quality or routine.
+
+**Crucial Guidance: Reference Material vs. Algorithmic Recipes**
+
+Do **not** automatically disqualify (FAIL) a worksheet simply because it contains instructional guidance, concept summaries, formula boxes, or worked examples:
+1. **Instructional Guidance / Reference Boxes (PASS)**: Providing background concepts, definitions, or an illustrative example does not eliminate student approach construction if students must still independently plan and navigate the multi-step solution path for the practice problems.
+2. **Lockstep Algorithmic Prescriptions (FAIL)**: A worksheet fails only when the page provides a rigid, universal template (e.g., "Follow these 4 steps in order for every problem") and all items are identical, plug-and-chug clones requiring no decision-making, adaptation, or independent planning.
+
+=== Dimension 11 of 13: The item set forces strategy discrimination [CR-M11] (not essential) ===
+The item set forces strategy discrimination
+
+PASS when: Half or fewer of the items are back-to-back items requiring the same solution approach. Students must choose an approach, and the heading or layout does not tell them which one to use. A heading that only names a topic (e.g., "Multiplying Decimals") does not count as telling them.
+
+FAIL when: More than half of the items are back-to-back items requiring the same solution approach. Every item takes an approach the heading or layout already gives away.
+
+N/A when: Resource is an Introduction, Reference, or Assessment (including quizzes), or there are fewer than 3 items.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 12 of 13: Items build on one another [CR-M12] (not essential) ===
+Items build on one another
+
+Evaluate whether items progress mathematically and build conceptually or procedurally on previous items.
+
+**Classification Labels & Criteria:**
+
+- **PASS**:
+  - At least a third (≥ 33%) of the items build on an earlier item mathematically (e.g., conceptual scaffolding, increasing complexity, extending a concept, or utilizing outputs/concepts developed in earlier problems—not merely repeating the same skill or sharing a general topic).
+  - Multi-section, modular, or multi-page packets that progress conceptually across sections (e.g., transitioning from basic definitions/representations to operations, then to equation writing, and ultimately to solving multi-step real-world modeling problems) meet this criterion and should be awarded a PASS if this progression covers at least a third of the items/sections.
+
+- **FAIL**:
+  - Fewer than a third of the items build on an earlier item.
+  - This includes the common case where items share a general topic or skill domain, but each problem is isolated, at a static difficulty level, and neither repeats nor builds upon previous problems.
+
+- **N/A**:
+  - The dimension is absent by design. Never use N/A to avoid rating something that is present but weak.
+  - Assign N/A **only** when:
+    1. The resource is explicitly designated as an **Assessment, Quiz, Test, Reference Sheet, or Review**.
+    2. The resource is explicitly a **stations activity** where items/stations are completed independently in arbitrary order.
+    3. The resource contains **fewer than 3 items** in total.
+  - **Important Rule Regarding Multi-Section Resources**: Do **NOT** automatically assign N/A simply because a worksheet is split into distinct parts, modules, or sections with separate headings and task sets. Multi-section packets must be evaluated for conceptual scaffolding and progression across sections. If scaffolding or progression exists across sections, evaluate it under PASS or FAIL.
+
+=== Dimension 13 of 13: Usable Middle School Context [CR-M13] (not essential) ===
+Usable Middle School Context
+
+PASS (Yes) when: A typical middle school math teacher, including a student teacher or first-year teacher, would reasonably choose this worksheet for their class.
+
+FAIL (No) when: A typical middle school math teacher, including a student teacher or first-year teacher, would not reasonably choose this worksheet for their class. In the explanation, give the one-line reason why.
+
+This dimension always applies. Reply PASS or FAIL only; never N/A.
+
+Output: rate every dimension, with exactly one rating per dimension (13 in total), in the order above. For each rating, give the dimension_id and dimension name exactly as listed below, the essential flag as marked above, a score (PASS, FAIL or N/A), and an explanation of 1-4 sentences naming the item or passage relied on and the rule that decided the label. When the label is FAIL, the explanation must also say what must change to fix it (name the item, the problem and the fix).
+Dimension names, in order: Task Clarity [CR-M01]; Prompts and Responses [CR-M02]; Student Support and Scaffolding [CR-M03]; Blank Structure Value [CR-M04]; Sufficient Practice [CR-M05]; Answer Key Delivery [CR-M06]; Answer Key Quality [CR-M07]; Concept is elicited, not asserted [CR-M08]; Representations are connected, not merely co-present [CR-M09]; Students must construct an approach for at least some items [CR-M10]; The item set forces strategy discrimination [CR-M11]; Items build on one another [CR-M12]; Usable Middle School Context [CR-M13].

@@ -1,0 +1,119 @@
+{
+  "$comment": "Rubric manifest per subject: stable dimension_id, display name and essential flag, in rubric order. Not part of the SDK contract yet; the example notebook uses it to check and normalise each result.",
+  "math": [
+    {
+      "dimension_id": "SMA-M01",
+      "dimension": "Mathematical accuracy of student-facing content",
+      "essential": true
+    },
+    {
+      "dimension_id": "SMA-M02",
+      "dimension": "Real World Context Makes Mathematical Sense",
+      "essential": true
+    },
+    {
+      "dimension_id": "SMA-M03",
+      "dimension": "Notation is correct and locale-appropriate",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M04",
+      "dimension": "Mathematical integrity of figures",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M05",
+      "dimension": "Construct fidelity",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M06",
+      "dimension": "Task cannot be solved by surface cues",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M07",
+      "dimension": "Linguistic load does not exceed the mathematical demand",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M08",
+      "dimension": "The representation fits this mathematics",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M09",
+      "dimension": "The numbers are chosen deliberately",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-M10",
+      "dimension": "The mathematics is unpacked, not compressed into a single rule",
+      "essential": false
+    }
+  ],
+  "ela": [
+    {
+      "dimension_id": "SMA-E01",
+      "dimension": "ELA content is accurate",
+      "essential": true
+    },
+    {
+      "dimension_id": "SMA-E02",
+      "dimension": "Construct fidelity",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-E03",
+      "dimension": "The text is worth reading",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-E04",
+      "dimension": "The text is in band",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-E05",
+      "dimension": "Questions require this text",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-E06",
+      "dimension": "Writing is grounded in sources",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-E07",
+      "dimension": "The text is the right vehicle for the skill",
+      "essential": false
+    }
+  ],
+  "science": [
+    {
+      "dimension_id": "SMA-S01",
+      "dimension": "Scientific Accuracy",
+      "essential": true
+    },
+    {
+      "dimension_id": "SMA-S02",
+      "dimension": "Grade Band Alignment",
+      "essential": true
+    },
+    {
+      "dimension_id": "SMA-S03",
+      "dimension": "Nature of Science",
+      "essential": false
+    },
+    {
+      "dimension_id": "SMA-S04",
+      "dimension": "Visual Content Accuracy",
+      "essential": true
+    },
+    {
+      "dimension_id": "SMA-S05",
+      "dimension": "Safety",
+      "essential": true
+    }
+  ]
+}

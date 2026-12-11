@@ -1,0 +1,189 @@
+{
+  "$comment": "Rubric manifest per subject: stable dimension_id, display name and essential flag, in rubric order. Not part of the SDK contract yet; the example notebook uses it to check and normalise each result.",
+  "math": [
+    {
+      "dimension_id": "CR-M01",
+      "dimension": "Task Clarity",
+      "essential": true
+    },
+    {
+      "dimension_id": "CR-M02",
+      "dimension": "Prompts and Responses",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M03",
+      "dimension": "Student Support and Scaffolding",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M04",
+      "dimension": "Blank Structure Value",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M05",
+      "dimension": "Sufficient Practice",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M06",
+      "dimension": "Answer Key Delivery",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M07",
+      "dimension": "Answer Key Quality",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M08",
+      "dimension": "Concept is elicited, not asserted",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M09",
+      "dimension": "Representations are connected, not merely co-present",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M10",
+      "dimension": "Students must construct an approach for at least some items",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M11",
+      "dimension": "The item set forces strategy discrimination",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M12",
+      "dimension": "Items build on one another",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-M13",
+      "dimension": "Usable Middle School Context",
+      "essential": false
+    }
+  ],
+  "ela": [
+    {
+      "dimension_id": "CR-E01",
+      "dimension": "Task Clarity",
+      "essential": true
+    },
+    {
+      "dimension_id": "CR-E02",
+      "dimension": "Prompts and Responses",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E03",
+      "dimension": "Student Support and Scaffolding",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E04",
+      "dimension": "Blank Structure Value",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E05",
+      "dimension": "Sufficient Practice",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E06",
+      "dimension": "Answer Key Delivery",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E07",
+      "dimension": "Answer Key Quality",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E08",
+      "dimension": "Questions build toward the whole text",
+      "essential": true
+    },
+    {
+      "dimension_id": "CR-E09",
+      "dimension": "Scaffolds match this text's demands",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E10",
+      "dimension": "Sentence work connects to real writing",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E11",
+      "dimension": "The organiser reflects textual structure",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-E12",
+      "dimension": "Answer guidance fits open response",
+      "essential": true
+    },
+    {
+      "dimension_id": "CR-E13",
+      "dimension": "Visuals serve the reading",
+      "essential": false
+    }
+  ],
+  "science": [
+    {
+      "dimension_id": "CR-S01",
+      "dimension": "Task Clarity",
+      "essential": true
+    },
+    {
+      "dimension_id": "CR-S02",
+      "dimension": "Prompts and Responses",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S03",
+      "dimension": "Student Support and Scaffolding",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S04",
+      "dimension": "Blank Structure Value",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S05",
+      "dimension": "Sufficient Practice",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S06",
+      "dimension": "Answer Key Delivery",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S07",
+      "dimension": "Answer Key Quality",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S08",
+      "dimension": "CCCs and SEPs",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S09",
+      "dimension": "Real-World Connection",
+      "essential": false
+    },
+    {
+      "dimension_id": "CR-S10",
+      "dimension": "CER Structure",
+      "essential": false
+    }
+  ]
+}
