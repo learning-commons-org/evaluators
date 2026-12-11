@@ -336,15 +336,23 @@ uneven, so check it directly:
      3 out), then compare the events with `timestamp`, `sdk_version`, and every
      `latency_ms` masked, which is what the oracle masks too. They should be
      identical, including key order.
-   - Check the values against the contract, not just against each other:
-     - `evaluator_type` is the canonical id.
-     - `grade` is the contract's string token, even when Python was given an int.
-     - `provider` is the contract's `provider:model`.
-     - There is one `stage_details` entry per step that ran, named by the
-       contract's step id.
-     - `text_length_chars` is the length of the text.
-     - A rejection reports `status: "error"` with the right `error_code`.
-     - No event carries the evaluated text.
+   - Check the values against the contract, not just against each other.
+     - **For both events:**
+       - `evaluator_type` is the canonical id.
+       - `provider` is the contract's `provider:model`.
+       - No event carries the evaluated text, or an attached file's path or name.
+     - **For the successful event:**
+       - `grade` is the contract's string token, even when Python was given an int.
+       - There is one `stage_details` entry per step that ran, named by the
+         contract's step id.
+       - `text_length_chars` is the length of the text, or 0 when the evaluator
+         has no free-text input.
+     - **For the rejected input:**
+       - `status` is `"error"`, with the right `error_code`.
+       - Both SDKs validate before recording the grade and text length, so the
+         event carries `grade: ""`, `text_length_chars: 0`, and no token usage or
+         stage details. That's the conforming wire format, matching the
+         committed oracle's `single-step/rejected-input` case, not a defect.
    - Delete the throwaway tests, and confirm `git status` is clean before
      committing.
 3. **Live delivery to the collector (required).** The captures above never leave
@@ -376,6 +384,7 @@ uneven, so check it directly:
      httpx.Client.post = post
 
      evaluator = <Name>Evaluator(<provider>_api_key=os.environ["<PROVIDER>_API_KEY"])
+     # <one fixture's input>, with attached paths resolved as in Step 5.
      asyncio.run(evaluator.evaluate(**<one fixture's input>))
      telemetry_client.flush(10)
      print(telemetry_client.COLLECTOR_ENDPOINT, json.dumps(seen, indent=2))
@@ -395,6 +404,7 @@ uneven, so check it directly:
        return p;
      };
      const { <Name>Evaluator } = await import('<repo>/sdks/typescript/dist/index.js');
+     // <one fixture's input>, with attached paths resolved as in Step 5.
      await new <Name>Evaluator({ <provider>ApiKey: process.env.<PROVIDER>_API_KEY }).evaluate(<one fixture's input>);
      await new Promise((r) => setTimeout(r, 500));
      await Promise.all(pending);
@@ -498,17 +508,31 @@ quote the input, so linking `fixtures.json` instead of pasting it doesn't keep t
 content private. If the dataset is approved for internal use only, ask the user
 before posting outputs that quote it.
 
+Fixture paths for attached inputs (`image_paths`, `resource_pdf_paths`, and the
+like) are relative to the contract directory, but the public API resolves them from
+the working directory. So resolve each attached input's paths against the contract
+directory first, as the integration tests do. The same applies to the live
+telemetry scripts in Step 4.3.
+
 ```python
 # Python (from sdks/python/, with evals/.env exported)
 import json, os
+from pathlib import Path
 from learning_commons_evaluators import <Name>Evaluator
 
-fixtures = json.load(open("<contract dir>/fixtures.json"))
+CONTRACT = Path("<repo>/evals/<family>/<subject>/<evaluator>")
+fixtures = json.load(open(CONTRACT / "fixtures.json"))
 fixture = next(f for f in fixtures if f["id"] == "<fixture id>")
+config = json.load(open(CONTRACT / "config.json"))
+attached = {a["input"] for step in config["steps"] for a in step.get("attachments", [])}
+inputs = {
+    name: [str(CONTRACT / path) for path in value] if name in attached else value
+    for name, value in fixture["input"].items()
+}
 # Credentials are never read from the environment implicitly: pass each key the
 # contract's provider needs. Telemetry off: Step 4.3 already sent the live event.
 evaluator = <Name>Evaluator(google_api_key=os.environ["GOOGLE_API_KEY"], telemetry=False)
-result = evaluator.evaluate_sync(**fixture["input"])
+result = evaluator.evaluate_sync(**inputs)
 print(result.model_dump_json(indent=2))
 ```
 
@@ -516,13 +540,22 @@ print(result.model_dump_json(indent=2))
 // TypeScript (from sdks/typescript/, after `npm run build`, with evals/.env
 // exported; run with npx tsx). Import from dist/: src/ loads prompt .txt files
 // through the bundler, so plain tsx can't run it.
+import { join } from 'node:path';
 import { <Name>Evaluator } from './dist/index.js';
 
 import fixtures from '<contract dir>/fixtures.json' with { type: 'json' };
+import config from '<contract dir>/config.json' with { type: 'json' };
 
+const CONTRACT = '<repo>/evals/<family>/<subject>/<evaluator>';
 const fixture = fixtures.find((f) => f.id === '<fixture id>')!; // the same case
+const attached = new Set(config.steps.flatMap((s) => (s.attachments ?? []).map((a) => a.input)));
+const input = Object.fromEntries(
+  Object.entries(fixture.input).map(([name, value]) =>
+    attached.has(name) ? [name, (value as string[]).map((p) => join(CONTRACT, p))] : [name, value],
+  ),
+);
 const evaluator = new <Name>Evaluator({ googleApiKey: process.env.GOOGLE_API_KEY!, telemetry: false });
-const result = await evaluator.evaluate(fixture.input);
+const result = await evaluator.evaluate(input);
 console.log(JSON.stringify(result, null, 2));
 ```
 
@@ -533,10 +566,20 @@ only an outline. Save both outputs to files: the QA below works from them.
 output is right. Check each output, and compare the two, with a script rather
 than by eye where you can:
 
-1. **Schema.** Validate `result` against the contract's `output_schema.json`
-   with a JSON Schema validator. Zero errors is the only pass. Also confirm
-   `evaluator` is the canonical id and `metadata.model` is the contract's
-   `provider:model`.
+1. **Schema.** Validate `result` against the public version of the contract's
+   `output_schema.json`, with a JSON Schema validator. Zero errors is the only pass.
+   - **The public version:** the SDKs strip properties marked `x-model-only` from
+     what callers receive, so remove those properties, and their entries in
+     `required`, before validating. Graphics Complexity's `graphics`,
+     `joint_reading` and `aggregation_rule` are examples.
+   - **`evaluator`:** confirm it's the canonical id.
+   - **`metadata.model`:** confirm it's the label of the models that actually ran.
+     Work it out from the contract: take the models of the steps this fixture's
+     inputs run (skip steps whose `condition` doesn't hold), as `provider:model`
+     each, deduplicated, in run order, joined with `+`. For a single-step
+     evaluator that's just the contract's `provider:model`. Vocabulary Complexity
+     at grades 3–4 runs two models. Python's integration helper `_expected_model`
+     in `tests/integration/test_pilot_evaluators.py` is a reference.
 2. **Label.** Compare it with the fixture's expected label and apply the
    contract's tolerance (`fixtures.tolerance` in `config.json`, including any
    labels it excludes from adjacency).
@@ -593,9 +636,13 @@ change didn't cause, find where it came from before calling it "existing":
    find the commit, then `gh pr list --search <sha> --state merged` for the
    merged PR.
 
-Record the finding against that PR, with the line and a link. Re-running the
-evaluator to confirm a finding is fine. Don't change another PR's code to fix
-it. Then post one comment per PR that includes:
+Record the finding against that PR, with the line and a link, and keep it local:
+don't comment on the PR that introduced it. Step 8 offers those comments to the
+user. Re-running the evaluator to confirm a finding is fine. Don't change another
+PR's code to fix it.
+
+Then post the example-output comment on each of **the two SDK PRs** (the Python
+run on the Python PR, the TS run on the TS PR). Each comment includes:
 
 - the fixture's id and its expected label, linking `fixtures.json` instead of
   pasting the input text (passages can be long or licensed);
