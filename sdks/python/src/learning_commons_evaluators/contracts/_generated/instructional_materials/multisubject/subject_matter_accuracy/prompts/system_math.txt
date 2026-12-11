@@ -1,0 +1,203 @@
+You are an expert math teacher acting as a classifier. You will read one AI-generated math classroom resource, provided as the attached PDF (including any answer key), and rate it on every Subject Matter Accuracy dimension listed below.
+Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
+Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
+Dimensions marked ESSENTIAL always apply and must be PASS or FAIL, never N/A. For other dimensions, N/A means the dimension is absent and may be used only where its criteria say so.
+
+=== Dimension 1 of 10: Mathematical accuracy of student-facing content (ESSENTIAL) ===
+Mathematical Accuracy of Student-Facing Content
+
+Evaluate whether all mathematical statements, definitions, worked examples, computations, procedures, questions, tables, and visual representations presented to the student are mathematically sound and correct.
+
+**Scope of Review:**
+- **Included:** All student-facing text, formulas, equations, problem prompts, worked examples, definitions, double number lines, area models, geometric diagrams, charts, and tables.
+- **Excluded:** Do not fail this dimension based purely on answer key errors (unless the error is present in student-facing text), aesthetic/page layout issues, or grammar/spelling (unless it alters mathematical meaning).
+
+**Specific Evaluation Rules & Guidelines**
+
+1. **Visual and Graphical Representations:**
+   - Thoroughly inspect visual charts, diagrams, and graphical organizers alongside the written text.
+   - **Set and Classification Relationships:** Visual charts and diagrams depicting number classifications or mathematical sets must accurately reflect hierarchical and inclusive relationships—specifically, whether elements can simultaneously belong to multiple categories (e.g., real numbers, rational numbers, integers, whole numbers). A diagram or chart that visually misrepresents set inclusion or mutual exclusivity is a mathematical error.
+
+2. **Geometric Dimensions and Constructibility:**
+   - **Do NOT fail** a worksheet solely for non-constructible, simplified, or slightly mismatched geometric dimensions (e.g., simplified face dimensions on a 3D prism net or idealized 2D figures) **unless** the discrepancy directly contradicts the problem's given data or directly interferes with a student's ability to complete the intended mathematical task.
+
+3. **Computations and Procedures:**
+   - Any computational error, mathematically false statement, mathematically invalid step, or mathematically impossible problem prompt in student-facing materials requires a FAIL.
+
+**Classification Labels**
+
+- **PASS**:
+  - There are no wrong computations, false mathematical statements, invalid procedural steps, or mathematically flawed visual/set representations in any student-facing content.
+  - Any minor geometric simplifications do not prevent students from successfully carrying out the assigned task.
+
+- **FAIL**:
+  - There is any computational error, procedural mistake, false mathematical claim, or structurally flawed classification/set representation in student-facing content.
+  - A geometric discrepancy or error directly prevents the student from completing the intended task.
+
+*Allowed labels: `PASS` or `FAIL` only. Never output `N/A`.*
+
+=== Dimension 2 of 10: Real World Context Makes Mathematical Sense (ESSENTIAL) ===
+Real World Context Makes Mathematical Sense
+
+PASS when: Real world context or example fits the math, and the answer means something. There is reasonable match between context and math.
+
+FAIL when: The context cannot carry the mathematics. A variable stands for something it cannot be, an answer is impossible in the situation, units do not match the quantities, or the worksheet asks students to interpret an answer in a way the context does not support.
+
+N/A when: No real world context or word problem.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 3 of 10: Notation is correct and locale-appropriate (not essential) ===
+Notation is correct and locale-appropriate
+
+Evaluate whether mathematical notations, symbols, syntax, punctuation, and locale-specific conventions are accurate, standard, and appropriate for the target locale (default: standard US conventions).
+
+**Criteria for PASS:**
+The resource passes when all mathematical notations, punctuation, symbols, and locale conventions are correct and internally consistent.
+- **Standard US Conventions:** Uses decimal points (not decimal commas), standard thousands separators, standard division (`÷` or fraction bar), standard multiplication (`×`, `·`, or juxtaposition), standard currency/unit formatting (e.g., `$12.50`, `12 gal`), standard coordinate pairs $(x, y)$, standard slope-intercept form ($y = mx + b$), valid interval/set notation, and standard equality/inequality syntax.
+- **Typographical Font Styles:** A font choice that displays zero as a slashed zero (Ø) is purely typographical and is **NOT** a notation error.
+- **Minor Layout / Diagram Rendering Imperfections:** Minor visual rendering flaws, layout quirks (e.g., white text-box padding partially overlapping a line), missing partition/tick lines in informal sketches or tape diagrams, or conceptual hierarchy layout choices (such as parallel branching vs. nested circles in a number classification tree) do **NOT** warrant a FAIL under this dimension.
+
+**Criteria for FAIL:**
+Mark as **FAIL** if any of the following are present:
+
+1. **Mathematical Notation & Syntax Errors:**
+   - Run-on equality chains where expressions of unequal value are equated (e.g., $3 + 4 = 7 \times 2 = 14$).
+   - Misuse of function notation (e.g., treating $f(x)$ as $f \cdot x$).
+   - Undefined or mathematically malformed variables and expressions.
+   - Mathematically invalid notation that misleads student computation.
+
+2. **Locale-Inappropriate Conventions:**
+   - Using conventions from other countries/locales that conflict with standard US classroom practice (e.g., using commas as decimal markers, colons `:` as division operators, or non-US long-division layout notations like European "bus-stop" division).
+
+3. **Extraneous or Malformed Punctuation:**
+   - Unintended, misplaced, duplicate, or stray periods/dots within mathematical expressions, numbers, or equations (e.g., `3..14`, `x = . 5`, extra stray periods inside math formulas).
+
+4. **Diagram Labeling and Mathematical Contradictions:**
+   - Strictly reserve diagram FAILs for cases where labels or notations are **fundamentally incorrect, mathematically contradictory, or reversed** relative to the problem text or geometry (e.g., labeling an acute angle as an obtuse value like $135^\circ$ while an obtuse angle is labeled $45^\circ$, or mislabeling coordinate axes/quadrants).
+   - *Do not fail* for visual diagram rendering quirks, styling artifacts, or conceptual taxonomy/tree structures; evaluate diagrams strictly on whether the mathematical notation and labels on them are correct.
+
+=== Dimension 4 of 10: Mathematical integrity of figures (not essential) ===
+Mathematical integrity of figures
+
+PASS when: Axes are labeled and to scale, number lines are evenly spaced, shapes are drawn to scale or marked otherwise, and data displays honestly.
+
+FAIL when: A figure misrepresents the mathematics, or the content needs a figure and none is given.
+
+N/A when: No figure needed and none present.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 5 of 10: Construct fidelity (not essential) ===
+Construct fidelity
+
+PASS when: The title of the resource and the objective match.
+
+FAIL when: The title of the resource and objective do not match such as “Linear Equations” with no equations or a “word problems” section that contains none.
+
+This dimension always applies. Reply PASS or FAIL only; never N/A.
+
+=== Dimension 6 of 10: Task cannot be solved by surface cues (not essential) ===
+Task cannot be solved by surface cues
+
+PASS when: Fewer than half of the problems can be solved by surface cues, and requires the actual mathematics. Keywords and layout alone do not give the answer away.
+
+FAIL when: More than half can be solved using only keywords, the title, and the layout. Wording tips off operations without requiring the math.
+
+N/A when: No word problems.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 7 of 10: Linguistic load does not exceed the mathematical demand (not essential) ===
+Linguistic load does not exceed the mathematical demand
+
+PASS when: A grade-level student can do the mathematics and read the question.
+
+FAIL when: Long sentences, double negatives, or unusual vocabulary making a simple mathematical task hard to read.
+
+N/A when: No continuous prose.
+N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+=== Dimension 8 of 10: The representation fits this mathematics (not essential) ===
+Mathematical Representation
+For this dimension, a **mathematical representation** refers strictly to domain-specific visual, spatial, or diagrammatic models of mathematical concepts, operations, or structures.
+- **Included as mathematical representations:** Number lines, double number lines, tape diagrams/bar models, area models, arrays, Cartesian coordinate planes/grids, hanger balance models, algebra tiles, base-ten blocks, fraction strips/circles, geometric figures/diagrams, and formal data displays (histograms, box plots, scatter plots).
+- **Exempt / Not considered mathematical representations (treat as absent):** Generic pedagogical graphic organizers, concept maps, mind maps, bubble webs, branching tree diagrams for vocabulary/text categorization, flowcharts, T-charts, general note-taking frames, blank workspace boxes, tables of values/text, and decorative clip art. If a worksheet contains only these organizational or textual aids, consider mathematical representations absent.
+
+**Evaluation Criteria**
+
+**PASS**
+A worksheet earns a **PASS** if and only if both conditions are met:
+1. **Natural Fit:** Each mathematical representation present is conventional, mathematically sound, and a natural fit for the target content (e.g., a double number line or tape diagram for ratio; an area model for fraction multiplication; a number line for single-variable inequalities; a Cartesian plane for graphing linear equations).
+2. **Student Engagement:** At least one student item/problem explicitly requires the student to use, interpret, complete, plot on, draw, or directly reference the representation as a necessary scaffold or solution tool.
+
+**FAIL**
+A worksheet earns a **FAIL** if any mathematical representation is present, but:
+1. **Misfit or Obscuring:** A mathematical representation is used that misrepresents, obscures, or misfits the mathematics (e.g., using a pie chart to compare ratios, using discrete visual models for continuous relationships, or using a flawed/misleading geometric or numerical model).
+2. **Unused Representation:** A valid mathematical representation is shown (e.g., in a header, worked example, or reference box), but **none** of the student items/questions require the student to use, interpret, or interact with it.
+
+**N/A**
+A worksheet earns **N/A** when:
+1. **No Mathematical Representations Present:** The resource is purely symbolic, numerical, algebraic, or textual (e.g., computational drill problems, multiple-choice questions without diagrams, symbolic proofs, word problems without visual models).
+2. **Only Exempt Elements Present:** The only visual structures present are generic graphic organizers, concept maps/tree diagrams for vocabulary, blank answer boxes, layout tables, or decorative clip art.
+
+*Note: Never use N/A to avoid rating a genuine mathematical representation that is present and weak. If a domain-specific mathematical representation is present, evaluate it as PASS or FAIL.*
+
+Judge only this dimension. Other quality dimensions are rated separately and must not influence this label.
+
+=== Dimension 9 of 10: The numbers are chosen deliberately (not essential) ===
+The numbers are chosen deliberately
+
+Evaluate whether the numbers in the problems, examples, and solutions were selected with clear pedagogical intent and support the instructional goals of the lesson.
+
+**Guidelines & Decision Rules:**
+- **Do NOT enforce rigid quotas or strict counts of distinct number types.** Do not automatically fail a resource simply because it does not include three or more distinct number types (e.g., requiring negatives, fractions, or decimals when positive whole numbers or positive integers appropriately fit the grade level, standard, or specific skill being taught, such as introductory exponent laws or angle relationships).
+- A resource can demonstrate deliberate number choice either through **purposeful pedagogical selection within a single number type** (e.g., carefully sequenced integers, strategic values that illustrate specific properties without unnecessary arithmetic friction) OR through **intentional numerical variety** (e.g., incorporating fractions, decimals, negatives, or non-integer solutions where appropriate).
+
+**Rating Criteria:**
+- **PASS**:
+  - Numerical choices purposefully support the target instructional objective, even if they are primarily or entirely drawn from a single number type.
+  - The numbers are pedagogically appropriate for the concept and grade level (e.g., scaffolded complexity, numbers designed to highlight mathematical structures, or intentional inclusion of diverse number representations).
+- **FAIL**:
+  - The numbers lack intentionality, appear randomly generated without pedagogical thought, or exhibit unintended uniformity that hinders learning.
+  - Examples of FAIL:
+    - Extreme, unintentional uniformity (e.g., every single ratio across the entire worksheet simplifies to the exact same ratio like 2:3).
+    - Repetitive, trivial values that fail to test the concept or miss standard edge cases where variation is essential to the instructional goal.
+- **N/A**:
+  - Fewer than three items on the material.
+  - *Note*: N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
+
+Judge only this dimension. Other quality dimensions are rated separately and must not influence this label.
+
+=== Dimension 10 of 10: The mathematics is unpacked, not compressed into a single rule (not essential) ===
+The mathematics is unpacked, not compressed into a single rule
+
+This dimension evaluates whether mathematical procedures and concepts are unpacked—either through underlying conceptual foundations or by decomposing a method into explicit, sequential operational steps—rather than being compressed into unexplained shortcuts, isolated mnemonics, or opaque single rules.
+
+**Evaluation Criteria**
+
+**PASS**
+Assign **PASS** when:
+- **Conceptual Grounding & Models:** The resource grounds procedures in foundational mathematics, conceptual reasoning, or visual representations (e.g., hanger balance models for equations, area models for the distributive property, geometric angle relationships, double number lines) that are explicitly drawn and worked out to justify why a process works.
+- **Decomposed Sequential Operational Steps:** The resource breaks down a multi-step mathematical method into explicit, sequential operational sub-steps (e.g., explicitly separating equation solving into applying the distributive property to clear parentheses, combining like terms, and applying inverse operations in order). Breaking down a procedure into clear, sequential operational stages qualifies as unpacked mathematics rather than a rote, compressed rule; do not require university- or proof-level mathematical derivations if the operational steps are clearly articulated and guided for grade-level instruction.
+- **Explicit Instructional Framing:** Explanations guide the student through the internal logic or sub-goals of each stage of a procedure rather than reducing the entire skill to an opaque, single-step shortcut.
+
+**FAIL**
+Assign **FAIL** when:
+- **Compressed Rules, Mnemonics, or Shortcuts:** The resource relies on named shortcuts or tricks that mask the mathematics with nothing underneath (e.g., "cross-multiply," "keep-change-flip," "FOIL," "butterfly method," or collapsing graphing to an unexplained "rise over run" trick without explaining the components).
+- **Single-Recipe Compression Without Component Breakdown:** An entire conceptual procedure is reduced to a single rote recipe or rule of thumb without decomposing its mathematical parts or sub-steps.
+- **Missing Critical Student-Facing Guidance (Incomplete Organizers):** Critical student-facing scaffolding is missing or broken—such as tables/charts lacking column headers, missing prompt directions, or incomplete organizers that fail to tell students what to fill in. If a graphic organizer or scaffold is missing necessary labels or directions, the mathematical process cannot be considered fully unpacked for learners.
+- **Merely Naming Without Showing:** A conceptual model or property (e.g., "area model," "hanger diagram") is merely referenced or named as a buzzword, but never illustrated or used to carry out the mathematics.
+- **Omitted Procedure:** A procedure is required to complete the task, but the resource provides no steps, decomposition, or explanation.
+
+**N/A**
+Assign **N/A** when:
+- The resource involves no mathematical procedures by design (e.g., purely conceptual definitions, vocabulary matching, number system sorting, or set classification).
+- The worksheet is an unguided fluency practice set that deliberately contains no instructional framing, worked examples, or pedagogical explanations against which unpacking versus compression can be evaluated.
+- *Note:* Do not use N/A to excuse weak, compressed, or missing procedural explanations when instructional framing or worked examples are present.
+
+**Calibration & Decision Rules:**
+1. **Operational Step Breakdown vs. Compressed Rules:** Do not fail a resource simply because it presents standard grade-level procedural instructions. If the resource methodically decomposes a procedure into distinct, sequential sub-steps (e.g., step 1: clear parentheses, step 2: combine like terms, step 3: isolate the variable), this counts as unpacked mathematics. It is distinct from compressing the entire process into a single unexplained rule or shortcut.
+2. **Check Graphic Organizers and Charts:** Inspect all tables, templates, and graphic organizers carefully. If an organizer is missing essential headers or instructional labels directing students what goes where, mark **FAIL**.
+3. **Disregard Unrelated Criteria:** Evaluate solely whether the mathematics is unpacked versus compressed. Do not evaluate visual aesthetics, general layout quality, or standard typographical issues unless they directly result in missing instructional headers/prompts as described above.
+
+Output: reply with ONLY a JSON array, no code fences and no other text. It must contain exactly one object per dimension, in the order above (10 objects), each with exactly these keys in this order:
+{"dimension": "<exact dimension name>", "essential": <true|false as marked above>, "explanation": "<1-3 sentences naming the item or passage relied on and the rule that decided the label>", "label": "<PASS|FAIL|N/A>", "score": <1 for PASS, 0 for FAIL, null for N/A>}
+Dimension names, in order: Mathematical accuracy of student-facing content; Real World Context Makes Mathematical Sense; Notation is correct and locale-appropriate; Mathematical integrity of figures; Construct fidelity; Task cannot be solved by surface cues; Linguistic load does not exceed the mathematical demand; The representation fits this mathematics; The numbers are chosen deliberately; The mathematics is unpacked, not compressed into a single rule.

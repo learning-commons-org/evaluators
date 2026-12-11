@@ -38,6 +38,12 @@ from learning_commons_evaluators.evaluators.graphics.ela.graphics_complexity imp
 from learning_commons_evaluators.evaluators.graphics.math.graphics_accuracy import (
     GraphicsAccuracyEvaluator,
 )
+from learning_commons_evaluators.evaluators.instructional_materials.multisubject.classroom_readiness import (
+    ClassroomReadinessEvaluator,
+)
+from learning_commons_evaluators.evaluators.instructional_materials.multisubject.subject_matter_accuracy import (
+    SubjectMatterAccuracyEvaluator,
+)
 from learning_commons_evaluators.evaluators.text_complexity.ela_reading.background_knowledge_demands import (
     BackgroundKnowledgeDemandsEvaluator,
 )
@@ -81,6 +87,8 @@ EVALUATORS: tuple[type[BaseEvaluator], ...] = (
     WithholdingAnswersEvaluator,
     GraphicsComplexityEvaluator,
     GraphicsAccuracyEvaluator,
+    ClassroomReadinessEvaluator,
+    SubjectMatterAccuracyEvaluator,
     BackgroundKnowledgeDemandsEvaluator,
     GradeLevelAppropriatenessEvaluator,
     MeaningComplexityEvaluator,
