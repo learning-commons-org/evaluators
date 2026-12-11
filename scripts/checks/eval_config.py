@@ -42,8 +42,9 @@ from .base import (
     one_of_alternatives,
 )
 
-# {placeholder} tokens in a prompt template.
-_PLACEHOLDER = re.compile(r"\{([a-zA-Z0-9_]+)\}")
+# {placeholder} tokens in a prompt template. A name starts with a letter or underscore, so
+# braces around digits (LaTeX's `\frac{1}{2}`) are prompt text.
+_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 # Placeholder names that should never appear: structured_output makes
