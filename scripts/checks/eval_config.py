@@ -38,11 +38,14 @@ from .base import (
     Violation,
     evaluator_configs,
     load_json,
+    message_files,
     one_of_alternatives,
 )
 
-# {placeholder} tokens in a prompt template.
-_PLACEHOLDER = re.compile(r"\{([a-zA-Z0-9_]+)\}")
+# {placeholder} tokens in a prompt template. A name starts with a letter or underscore, so
+# braces around digits (LaTeX's `\frac{1}{2}`) are prompt text.
+_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
 
 # Placeholder names that should never appear: structured_output makes
 # LangChain-era format-instruction injection obsolete. Substring match so
@@ -90,6 +93,7 @@ class EvalConfig(Check):
             self._check_placeholders(prompt, template_vars, fail, step_id)
         self._check_placeholder_sources(config, base, fail)
         self._check_attachments(config, base, fail)
+        self._check_variants(config, base, fail)
         self._check_supported_grades(config, base, fail)
         self._check_outcome(config, base, fail)
         self._check_fixtures_path(config, base, fail)
@@ -267,6 +271,46 @@ class EvalConfig(Check):
                     fail(f"input {name!r}: carries {block} but is attached as {other}, not {kind}")
 
     @staticmethod
+    def _check_variants(config: dict, base: str, fail) -> None:
+        """A message's `variants.input` must be a required input whose `enum` equals its keys.
+
+        The SDK picks the file whose key equals the input's value, so a value with no file
+        has no system prompt, a file with no value is never sent, and an optional input may
+        have no value at all.
+        """
+        try:
+            input_schema = load_json(os.path.join(base, config["input_schema"]["$ref"]))
+        except (KeyError, TypeError, OSError, json.JSONDecodeError):
+            return  # _check_referenced_files already reported this
+        input_props = input_schema.get("properties", {})
+        required = set(input_schema.get("required", []))
+
+        for step in config.get("steps", []):
+            step_id = step.get("id", "?")
+            for msg in (step.get("prompt") or {}).get("messages", []):
+                variants = msg.get("variants") if isinstance(msg, dict) else None
+                if not isinstance(variants, dict):
+                    continue
+                name, files = variants.get("input"), variants.get("files")
+                if not isinstance(name, str) or not isinstance(files, dict):
+                    continue  # the schema layer already reports a malformed block
+                where = f"{step_id}: variants input {name!r}"
+                spec = input_props.get(name)
+                if not isinstance(spec, dict):
+                    fail(f"{where} is not declared in input_schema")
+                    continue
+                if name not in required:
+                    fail(f"{where} must be listed in input_schema `required`")
+                values = spec.get("enum")
+                if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                    fail(f"{where} must declare an `enum` of strings")
+                    continue
+                for value in sorted(set(values) - files.keys()):
+                    fail(f"{where}: enum value {value!r} has no variant file")
+                for key in sorted(files.keys() - set(values)):
+                    fail(f"{where}: variant {key!r} is not one of its enum values")
+
+    @staticmethod
     def _check_supported_grades(config: dict, base: str, fail) -> None:
         """`supported_grades` must agree with the grades the evaluator actually accepts.
 
@@ -342,13 +386,14 @@ class EvalConfig(Check):
         """Validate each prompt file for one step; return the set of {vars} used
         across its own messages.
 
-        Per message: the file exists, its sha256 matches, system prompts hold no
-        placeholders, and no obsolete placeholders appear.
+        Per message file (each of a message's variants is one): the file exists, its
+        sha256 matches, system prompts hold no placeholders, and no obsolete placeholders
+        appear.
         """
         template_vars: set[str] = set()
-        for msg in prompt.get("messages", []):
-            src = msg.get("source_path")
-            if not src:
+        for msg, entry in message_files(prompt):
+            src = entry.get("source_path")
+            if not isinstance(src, str) or not src:
                 continue
             path = os.path.join(base, src)
             if not os.path.exists(path):
@@ -365,7 +410,7 @@ class EvalConfig(Check):
             used = set(_PLACEHOLDER.findall(raw.decode("utf-8", "replace")))
             template_vars |= used
 
-            self._check_sha(msg, src, raw, fail, step_id)
+            self._check_sha(entry, src, raw, fail, step_id)
             self._check_role_placeholders(msg, src, used, fail, step_id)
         return template_vars
 

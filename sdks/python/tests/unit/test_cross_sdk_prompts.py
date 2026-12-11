@@ -210,7 +210,7 @@ def test_python_renders_what_typescript_renders(
         theirs = typescript_inputs(evaluator, step, values, raw)
 
         for message in step.prompt.messages:
-            template = contract.document(message.source_path)
+            template = contract.document(message.source_for(values))
             # The SDK's renderer must agree with the restated algorithm on the same inputs,
             # and the two SDKs' inputs must agree, so the renderings agree byte for byte.
             rendered = render_prompt(template, ours, keys)

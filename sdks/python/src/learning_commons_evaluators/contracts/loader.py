@@ -15,7 +15,7 @@ from importlib import resources
 from importlib.resources.abc import Traversable
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from learning_commons_evaluators.providers.base import Provider
 
@@ -68,10 +68,48 @@ class Condition(_ContractModel):
         return value is not None and str(value) in self.values
 
 
-class PromptMessage(_ContractModel):
-    role: Literal["system", "user", "assistant"]
+class PromptFile(_ContractModel):
     source_path: str
     sha256: str | None = None
+
+
+class PromptVariants(_ContractModel):
+    """A system prompt chosen by the value of ``input``: the file under that key."""
+
+    input: str
+    files: dict[str, PromptFile]
+
+
+class PromptMessage(_ContractModel):
+    """One message: a single file, or one file per value of an input."""
+
+    role: Literal["system", "user", "assistant"]
+    source_path: str | None = None
+    sha256: str | None = None
+    variants: PromptVariants | None = None
+
+    @model_validator(mode="after")
+    def _one_source(self) -> PromptMessage:
+        if (self.source_path is None) == (self.variants is None):
+            raise ValueError("a prompt message names a source_path or variants, not both")
+        if self.variants is not None and self.role != "system":
+            raise ValueError("only a system message may declare variants")
+        return self
+
+    @property
+    def files(self) -> list[PromptFile]:
+        """Every file this message may send."""
+        if self.variants is not None:
+            return list(self.variants.files.values())
+        assert self.source_path is not None  # established by the validator
+        return [PromptFile(source_path=self.source_path, sha256=self.sha256)]
+
+    def source_for(self, values: Mapping[str, object]) -> str:
+        """The file this message sends for the caller's ``values``."""
+        if self.variants is None:
+            assert self.source_path is not None  # established by the validator
+            return self.source_path
+        return self.variants.files[str(values[self.variants.input])].source_path
 
 
 class Placeholder(_ContractModel):
@@ -219,6 +257,31 @@ class Contract(_ContractModel):
     #: Every file the contract names, by its ``source_path``, verbatim.
     documents: dict[str, str] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _variants_match_their_input(self) -> Contract:
+        """Each variant input is required, with an ``enum`` equal to the variant keys."""
+        required = self.input_schema.get("required", [])
+        properties = self.input_schema.get("properties", {})
+        for step in self.steps:
+            for message in step.prompt.messages if step.prompt else []:
+                if message.variants is None:
+                    continue
+                name = message.variants.input
+                spec = properties.get(name)
+                enum = spec.get("enum") if isinstance(spec, dict) else None
+                if name not in required or not isinstance(enum, list):
+                    raise ValueError(
+                        f'{self.evaluator.name} step "{step.id}" picks its {message.role} '
+                        f'prompt by "{name}", which is not a required input with an enum.'
+                    )
+                if set(map(str, enum)) != message.variants.files.keys():
+                    raise ValueError(
+                        f'{self.evaluator.name} step "{step.id}" has {message.role} prompt '
+                        f"variants {sorted(message.variants.files)}, but "
+                        f'"{name}" accepts {sorted(map(str, enum))}.'
+                    )
+        return self
+
     def step(self, step_id: str) -> Step:
         """The step declared under ``step_id``, or a failure naming the one that was expected."""
         for step in self.steps:
@@ -351,8 +414,10 @@ def load_contract(evaluator_id: str) -> Contract:
     documents: dict[str, str] = {}
     for step in raw.get("steps", []):
         for message in (step.get("prompt") or {}).get("messages", []):
-            source = message["source_path"]
-            documents[source] = (config_dir / source).read_bytes().decode("utf-8")
+            for file in PromptMessage.model_validate(message).files:
+                documents[file.source_path] = (
+                    (config_dir / file.source_path).read_bytes().decode("utf-8")
+                )
     for entry in raw.get("preprocessing", []) or []:
         source = entry.get("source_path")
         if source:
@@ -385,7 +450,9 @@ __all__ = [
     "PostTransform",
     "Preprocessing",
     "Prompt",
+    "PromptFile",
     "PromptMessage",
+    "PromptVariants",
     "Step",
     "contract_path",
     "list_contract_ids",

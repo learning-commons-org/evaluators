@@ -566,10 +566,12 @@ def plan_contract(config_path: Path) -> list[PlannedFile]:
 
     for step in config.get("steps", []):
         for message in (step.get("prompt") or {}).get("messages", []):
-            source = message["source_path"]
-            planned[bundle_dir / source] = _checked_bytes(
-                config_dir, source, message.get("sha256"), f"{owner} step {step['id']}"
-            )
+            files = message.get("variants", {}).get("files", {})
+            for entry in files.values() if files else [message]:
+                source = entry["source_path"]
+                planned[bundle_dir / source] = _checked_bytes(
+                    config_dir, source, entry.get("sha256"), f"{owner} step {step['id']}"
+                )
     for entry in config.get("preprocessing", []) or []:
         source = entry.get("source_path")
         if source:

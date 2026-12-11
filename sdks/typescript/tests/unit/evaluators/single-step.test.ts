@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { attachmentsOf, defineSingleStepEvaluator, requireStep } from '../../../src/evaluators/single-step.js';
+import { attachmentsOf, defineSingleStepEvaluator, requireStep, type SystemPrompts } from '../../../src/evaluators/single-step.js';
 import { Provider } from '../../../src/evaluators/base.js';
 import {
   EvaluatorError,
@@ -538,6 +539,102 @@ describe('defineSingleStepEvaluator reads its behaviour from the contract', () =
 });
 
 // --- the envelope ---
+
+describe('defineSingleStepEvaluator picks a system prompt variant by an input value', () => {
+  const GRADES = { '3': 'grade 3', '4': 'grade 4', '5': 'grade 5' };
+  const variantSteps = (input = 'grade_level', keys: readonly string[] = Object.keys(GRADES)) => [
+    {
+      ...contract().steps[0],
+      prompt: {
+        messages: [
+          { role: 'system', variants: { input, files: Object.fromEntries(keys.map((k) => [k, { source_path: `system_${k}.txt` }])) } },
+          { role: 'user', source_path: 'user.txt' },
+        ],
+        placeholders: { text: {}, grade_level: {}, fk_score: {} },
+      },
+    },
+  ];
+  const defineWith = (
+    prompts: { systemPrompt: string } | { systemPrompts: Record<string, string> },
+    steps: unknown = variantSteps(),
+    inputSchema: unknown = INPUT_SCHEMA,
+  ) =>
+    defineSingleStepEvaluator<{ text: string; grade_level: string }, Output>({
+      contract: contract({ steps }) as never,
+      inputSchema: inputSchema as never,
+      outputSchema: OUTPUT_SCHEMA,
+      userPrompt: 'user: {text}',
+      ...prompts,
+    } as never);
+
+  it('sends the variant for the caller value', async () => {
+    const provider = fakeProvider();
+    const evaluator = new (defineWith({ systemPrompts: GRADES }))({ llmProvider: provider, telemetry: false });
+    await evaluator.evaluate({ ...INPUT, grade_level: '3' });
+    await evaluator.evaluate({ ...INPUT, grade_level: '5' });
+
+    const sent = vi.mocked(provider.generateStructured).mock.calls.map(([request]) => request.messages[0]);
+    expect(sent).toEqual([
+      { role: 'system', content: 'grade 3' },
+      { role: 'system', content: 'grade 5' },
+    ]);
+  });
+
+  it('types systemPrompt and systemPrompts as exclusive', () => {
+    // @ts-expect-error -- a definition passes one or the other
+    const both: SystemPrompts = { systemPrompt: 'system', systemPrompts: GRADES };
+    expect(both).toBeDefined();
+  });
+
+  it('refuses systemPrompts that miss or add a variant', () => {
+    for (const systemPrompts of [{ '3': 'a', '4': 'b' }, { ...GRADES, '6': 'd' }]) {
+      expect(() => defineWith({ systemPrompts })).toThrow('pass `systemPrompts` keyed by ["3","4","5"]');
+    }
+  });
+
+  it('refuses a single systemPrompt for a contract with variants, and the reverse', () => {
+    expect(() => defineWith({ systemPrompt: 'system' })).toThrow('pass `systemPrompts`');
+    expect(() => defineWith({ systemPrompts: GRADES }, contract().steps)).toThrow('pass `systemPrompt`');
+  });
+
+  it('refuses a variant text that is not the file the contract names for its key', () => {
+    const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+    const steps = variantSteps();
+    const files = steps[0].prompt.messages[0].variants!.files as Record<string, { source_path: string; sha256?: string }>;
+    for (const [key, text] of Object.entries(GRADES)) files[key].sha256 = sha(text);
+
+    expect(() => defineWith({ systemPrompts: GRADES }, steps)).not.toThrow();
+    expect(() => defineWith({ systemPrompts: { ...GRADES, '3': GRADES['5'], '5': GRADES['3'] } }, steps)).toThrow(
+      '`systemPrompts.3` is not the text of system_3.txt',
+    );
+  });
+
+  it('refuses a single systemPrompt that is not the file the contract names', () => {
+    const steps = [
+      {
+        ...contract().steps[0],
+        prompt: {
+          messages: [{ role: 'system', source_path: 'system.txt', sha256: createHash('sha256').update('system').digest('hex') }],
+          placeholders: {},
+        },
+      },
+    ];
+    expect(() => defineWith({ systemPrompt: 'system' }, steps)).not.toThrow();
+    expect(() => defineWith({ systemPrompt: 'another' }, steps)).toThrow('`systemPrompt` is not the text of system.txt');
+  });
+
+  it('refuses variants that differ from the input enum', () => {
+    expect(() => defineWith({ systemPrompts: { '3': 'a', '4': 'b' } }, variantSteps('grade_level', ['3', '4']))).toThrow(
+      'has system prompt variants ["3","4"], but "grade_level" accepts ["3","4","5"]',
+    );
+  });
+
+  it('refuses a variant input that is not required with an enum', () => {
+    const optional = { ...INPUT_SCHEMA, required: ['text'] };
+    expect(() => defineWith({ systemPrompts: GRADES }, variantSteps(), optional)).toThrow('not a required input with an enum');
+    expect(() => defineWith({ systemPrompts: GRADES }, variantSteps('text'))).toThrow('not a required input with an enum');
+  });
+});
 
 describe('defineSingleStepEvaluator returns the result envelope', () => {
   it('reports the evaluator, payload, model and token usage', async () => {

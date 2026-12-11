@@ -1,6 +1,6 @@
 # Evaluator SDK Specification
 
-**Spec version:** 0.2.0 · **Changelog:** [Appendix B](#appendix-b-spec-changelog)
+**Spec version:** 0.3.0 · **Changelog:** [Appendix B](#appendix-b-spec-changelog)
 
 This document is the normative blueprint for all Learning Commons Evaluator SDKs — current (TypeScript, Python) and future. It defines **what** every SDK must do, not how. Implementation details (retry libraries, async patterns, type systems) are left to each language's idioms.
 
@@ -449,6 +449,8 @@ This is a **registry authoring rule**, enforced by registry-side validation (sch
 
 Prompts MUST NOT contain LLM-framework artifacts (e.g. injected JSON-schema text). Structured output enforcement belongs at the provider/chain layer; a schema-invalid response raises `LLMOutputProcessingError`.
 
+A system message MAY declare `variants` in place of a single file: an input name and one file per value of that input. The SDK sends the file whose key equals the caller's value for that input. The input is required and declares an `enum` of strings equal to the variant keys, so every valid input has exactly one file; registry-side validation enforces this (§10). An SDK MUST refuse, at load, a definition whose variant keys differ from that enum.
+
 ### 10.4 Derived inputs
 
 Computed prompt inputs are part of the contract, declared as preprocessing entries in the registry definition — including their computation and, where needed, per-language implementation bindings. Where FK score is used, it MUST be the Flesch-Kincaid Grade Level formula, rounded to 2 decimal places.
@@ -538,5 +540,6 @@ Resolved questions are removed once their resolution is codified in the spec bod
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.3.0 | 2026-12-10 | Prompt variants (§10.3): a system message chosen by the value of one enum input |
 | 0.2.0 | 2026-12-09 | Attached PDFs (§4.3): check order, trailer, encryption, page counting, canonical messages, file names; cross-cutting conformance fixtures under `sdks/conformance/` (§11.3) |
 | 0.1.0 | 2026-10-19 | Initial specification: design principles; naming and canonical value forms; configuration and purpose-scoped credentials; input validation; the `evaluate()` contract and result envelope; fault-domain error taxonomy with retry strategy and trust boundaries; logging; telemetry; optional capabilities; the evaluator registry; contract fixtures and conformance; lifecycle, versioning, and compatibility policy |

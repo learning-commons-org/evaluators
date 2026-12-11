@@ -150,14 +150,52 @@
                 "type": "array",
                 "minItems": 1,
                 "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["role", "source_path"],
-                  "properties": {
-                    "role": { "enum": ["system", "user", "assistant"] },
-                    "source_path": { "type": "string", "minLength": 1 },
-                    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
-                  }
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["role", "source_path"],
+                      "properties": {
+                        "role": { "enum": ["system", "user", "assistant"] },
+                        "source_path": { "type": "string", "minLength": 1 },
+                        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["role", "variants"],
+                      "description": "A system prompt chosen by the value of one caller input: the file under `files` whose key equals that value.",
+                      "properties": {
+                        "role": { "const": "system" },
+                        "variants": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["input", "files"],
+                          "properties": {
+                            "input": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                              "description": "A required input_schema field with an `enum`; its values must equal the keys of `files`."
+                            },
+                            "files": {
+                              "type": "object",
+                              "minProperties": 2,
+                              "additionalProperties": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["source_path"],
+                                "properties": {
+                                  "source_path": { "type": "string", "minLength": 1 },
+                                  "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
                 }
               },
               "placeholders": {

@@ -6,12 +6,15 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from learning_commons_evaluators.contracts import (
     Condition,
     Contract,
+    PromptMessage,
     contract_path,
     list_contract_ids,
     load_contract,
@@ -71,7 +74,8 @@ class TestBundleMatchesTheRegistry:
         declared: dict[str, str | None] = {}
         for step in contract.steps:
             for message in step.prompt.messages if step.prompt else []:
-                declared[message.source_path] = message.sha256
+                for file in message.files:
+                    declared[file.source_path] = file.sha256
         for entry in contract.preprocessing:
             if entry.source_path:
                 declared[entry.source_path] = entry.sha256
@@ -141,9 +145,9 @@ class TestContractShape:
             if step.prompt is None:
                 continue
             declared = set(step.prompt.placeholders)
-            for message in step.prompt.messages:
+            for file in (f for message in step.prompt.messages for f in message.files):
                 for token in re.findall(
-                    r"(?<!\{)\{([a-z_][a-z0-9_]*)\}(?!\})", contract.document(message.source_path)
+                    r"(?<!\{)\{([a-z_][a-z0-9_]*)\}(?!\})", contract.document(file.source_path)
                 ):
                     assert token in declared, (contract.evaluator.id, step.id, token)
 
@@ -239,3 +243,76 @@ class TestLookups:
     def test_contracts_are_immutable(self) -> None:
         with pytest.raises(Exception, match="frozen"):
             load_contract(GLA).evaluator.id = "x"  # type: ignore[misc]
+
+
+def _with_variants(files: dict[str, str], subject: dict[str, Any], required: list[str]) -> dict:
+    """The GLA contract, with its system prompt chosen by a ``subject`` input."""
+    raw = load_contract(GLA).model_dump(by_alias=True)
+    raw["input_schema"]["properties"]["subject"] = subject
+    raw["input_schema"]["required"] = [*raw["input_schema"].get("required", []), *required]
+    raw["steps"][0]["prompt"]["messages"][0] = {
+        "role": "system",
+        "variants": {
+            "input": "subject",
+            "files": {key: {"source_path": path} for key, path in files.items()},
+        },
+    }
+    return raw
+
+
+SUBJECT = {"type": "string", "enum": ["math", "ela"]}
+FILES = {"math": "system_math.txt", "ela": "system_ela.txt"}
+
+
+class TestPromptVariants:
+    def test_the_file_is_chosen_by_the_input_value(self) -> None:
+        contract = Contract.model_validate(_with_variants(FILES, SUBJECT, ["subject"]))
+        message = contract.steps[0].prompt.messages[0]  # type: ignore[union-attr]
+        assert message.source_for({"subject": "math"}) == "system_math.txt"
+        assert message.source_for({"subject": "ela"}) == "system_ela.txt"
+        assert [f.source_path for f in message.files] == ["system_math.txt", "system_ela.txt"]
+
+    def test_a_single_file_message_ignores_the_inputs(self) -> None:
+        message = load_contract(GLA).steps[0].prompt.messages[0]  # type: ignore[union-attr]
+        assert message.source_for({}) == message.source_path
+
+    @pytest.mark.parametrize(
+        "message",
+        [
+            {"role": "system"},
+            {
+                "role": "system",
+                "source_path": "system.txt",
+                "variants": {"input": "subject", "files": {}},
+            },
+        ],
+    )
+    def test_a_message_names_a_file_or_variants_not_both(self, message: dict) -> None:
+        with pytest.raises(ValidationError, match="source_path or variants, not both"):
+            PromptMessage.model_validate(message)
+
+    def test_only_a_system_message_may_declare_variants(self) -> None:
+        variants = {"input": "subject", "files": {"math": {"source_path": "m.txt"}}}
+        with pytest.raises(ValidationError, match="only a system message may declare variants"):
+            PromptMessage.model_validate({"role": "user", "variants": variants})
+
+    @pytest.mark.parametrize(
+        "subject",
+        [
+            {"type": "string", "enum": ["math", "ela", "science"]},
+            {"type": "string", "enum": ["math"]},
+        ],
+    )
+    def test_variants_that_differ_from_the_enum_are_refused(self, subject: dict) -> None:
+        with pytest.raises(ValidationError, match='"subject" accepts'):
+            Contract.model_validate(_with_variants(FILES, subject, ["subject"]))
+
+    @pytest.mark.parametrize(
+        ("subject", "required"),
+        [(SUBJECT, []), ({"type": "string"}, ["subject"])],
+    )
+    def test_a_variant_input_must_be_required_with_an_enum(
+        self, subject: dict, required: list[str]
+    ) -> None:
+        with pytest.raises(ValidationError, match="not a required input with an enum"):
+            Contract.model_validate(_with_variants(FILES, subject, required))

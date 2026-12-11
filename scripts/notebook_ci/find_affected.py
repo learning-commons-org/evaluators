@@ -5,7 +5,7 @@ An evaluator is "affected" if any file in its declared dependency closure
 changed -- not just the notebook itself. The closure is read straight out of
 each evaluator's own config.json (no hand-maintained map to drift):
   - config.json itself
-  - every prompt.messages[*].source_path (resolved relative to config.json's
+  - every prompt.messages[*].source_path, and each variant's (resolved relative to config.json's
     directory -- this also picks up cross-directory shares like Vocabulary's
     ../background-knowledge.txt)
   - input_schema / output_schema $ref targets
@@ -72,9 +72,10 @@ def config_closure(cfg_path: str) -> set[str]:
 
     for step in config.get("steps", []):
         for msg in step.get("prompt", {}).get("messages", []):
-            src = msg.get("source_path")
-            if src:
-                closure.add(os.path.normpath(os.path.join(base, src)))
+            files = msg.get("variants", {}).get("files", {})
+            for src in [msg.get("source_path"), *(f.get("source_path") for f in files.values())]:
+                if src:
+                    closure.add(os.path.normpath(os.path.join(base, src)))
 
     fixtures_path = config.get("fixtures", {}).get("path")
     if fixtures_path:

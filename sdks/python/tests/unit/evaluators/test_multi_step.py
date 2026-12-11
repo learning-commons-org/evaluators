@@ -328,6 +328,18 @@ class TestRefusesAContractItCannotRun:
         with pytest.raises(ValueError, match='Step "notes".*attaches text.*sends text only'):
             define(steps=raw["steps"])
 
+    def test_refuses_a_step_with_prompt_variants(self) -> None:
+        raw = contract().model_dump(by_alias=True)
+        raw["steps"][0]["prompt"]["messages"][0] = {
+            "role": "system",
+            "variants": {
+                "input": "grade_level",
+                "files": {g: {"source_path": f"system_{g}.txt"} for g in ("3", "4", "5")},
+            },
+        }
+        with pytest.raises(ValueError, match='Step "notes".*only the single-step base supports'):
+            define(steps=raw["steps"])
+
     def test_refuses_a_contract_with_model_only_output_fields(self) -> None:
         # This base returns the terminal step's output whole, so a marked field would reach
         # the caller; config.schema.json says to strip it or refuse the contract.

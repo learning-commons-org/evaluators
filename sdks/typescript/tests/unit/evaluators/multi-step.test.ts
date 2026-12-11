@@ -429,6 +429,16 @@ describe('defineMultiStepEvaluator — contract failures', () => {
     expect(() => defineFrom(single)).toThrow(/defineSingleStepEvaluator/);
   });
 
+  it('rejects a step whose system prompt has variants', () => {
+    const varied = contract();
+    varied.steps[0].prompt = {
+      ...varied.steps[0].prompt,
+      messages: [{ role: 'system', variants: { input: 'grade_level', files: {} } }],
+    } as never;
+
+    expect(() => defineFrom(varied)).toThrow(/only a single-step evaluator supports prompt variants/);
+  });
+
   it('rejects a step with no prompts supplied', () => {
     const renamed = contract();
     renamed.steps[1].id = 'unsupplied';

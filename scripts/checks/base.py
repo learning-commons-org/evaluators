@@ -94,3 +94,18 @@ def shared_schema_path(name: str) -> str:
 def load_json(path: str):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def message_files(prompt: dict) -> list[tuple[dict, dict]]:
+    """Each (message, file entry) pair: a message names one file, or one per variant."""
+    pairs: list[tuple[dict, dict]] = []
+    for msg in prompt.get("messages", []):
+        if not isinstance(msg, dict):
+            continue
+        variants = msg.get("variants")
+        files = variants.get("files") if isinstance(variants, dict) else None
+        if isinstance(files, dict):
+            pairs.extend((msg, entry) for entry in files.values() if isinstance(entry, dict))
+        else:
+            pairs.append((msg, msg))
+    return pairs

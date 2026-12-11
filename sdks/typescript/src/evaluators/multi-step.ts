@@ -60,7 +60,10 @@ export interface MultiStepContract extends CredentialDeclaringConfig {
     };
     /** The step runs only for these input values. Absent means it always runs. */
     condition?: DeclaredCondition;
-    prompt: { placeholders: Record<string, DeclaredPlaceholder | undefined> };
+    prompt: {
+      messages?: ReadonlyArray<{ role: string; variants?: unknown }>;
+      placeholders: Record<string, DeclaredPlaceholder | undefined>;
+    };
     required_credentials?: string[];
   }>;
   preprocessing?: Array<{
@@ -250,6 +253,14 @@ export function defineMultiStepEvaluator<TInput extends Record<string, string>, 
   // Resolved once so a contract naming a step, function or document the SDK does not
   // supply fails at module load rather than on the first evaluation.
   const RENDERERS = STEPS.map((step, index) => {
+    // Refused in both SDKs, so they stay at parity; support can be added here when a
+    // multi-step contract needs prompt variants.
+    if (step.prompt.messages?.some((m) => m.variants)) {
+      throw new Error(
+        `Step "${step.id}" declared by ${contract.evaluator.name} picks its system prompt by an input; ` +
+          'only a single-step evaluator supports prompt variants.',
+      );
+    }
     const parts = artifacts[step.id];
     if (!parts) {
       throw new Error(
