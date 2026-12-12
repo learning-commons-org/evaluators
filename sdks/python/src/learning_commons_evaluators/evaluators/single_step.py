@@ -28,7 +28,7 @@ from typing import Any, ClassVar, Generic, Literal, NoReturn, TypeGuard, TypeVar
 from pydantic import BaseModel
 
 from learning_commons_evaluators.contracts.loader import Contract, Preprocessing, Step
-from learning_commons_evaluators.errors import ConfigurationError
+from learning_commons_evaluators.errors import ConfigurationError, LLMOutputProcessingError
 from learning_commons_evaluators.evaluators.base import BaseEvaluator
 from learning_commons_evaluators.evaluators.inputs import (
     InputValue,
@@ -396,7 +396,12 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                 provider_context = self._provider_context(self.provider)
                 assert self._step.model is not None
 
+                #: The latest sample, when the output check refused it: the model answered and
+                #: the call was billed, so if resampling ends on it, its usage is reported.
+                refused: list[Any] = []
+
                 async def sample() -> Any:
+                    refused.clear()
                     sampled = await self.provider.generate_structured(
                         messages,
                         self.response_model or self.output_model,
@@ -405,16 +410,31 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                     )
                     # Inside the resampled call, so a response the check refuses is resampled
                     # like one that failed its schema.
-                    return replace(sampled, data=self._checked_output(sampled.data, validated))
+                    try:
+                        checked = self._checked_output(sampled.data, validated)
+                    except LLMOutputProcessingError:
+                        refused.append(sampled)
+                        raise
+                    return replace(sampled, data=checked)
 
-                response = await call_with_resampling(
-                    sample,
-                    max_retries=self.config.max_retries,
-                    dependency=provider_context.dependency,
-                    model=provider_context.model,
-                    model_source=provider_context.model_source,
-                    logger=self.logger,
-                )
+                try:
+                    response = await call_with_resampling(
+                        sample,
+                        max_retries=self.config.max_retries,
+                        dependency=provider_context.dependency,
+                        model=provider_context.model,
+                        model_source=provider_context.model_source,
+                        logger=self.logger,
+                    )
+                except LLMOutputProcessingError:
+                    if refused:
+                        run.step(
+                            self._step.id,
+                            self._telemetry_label(self.provider),
+                            refused[0].latency_ms,
+                            refused[0].usage,
+                        )
+                    raise
                 run.step(
                     self._step.id,
                     self._telemetry_label(self.provider),
