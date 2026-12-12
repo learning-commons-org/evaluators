@@ -28,6 +28,7 @@ from learning_commons_evaluators.evaluators.instructional_materials.multisubject
     Rubric,
 )
 from learning_commons_evaluators.evaluators.single_step import SingleStepEvaluator
+from tests.conftest import EventSink
 from tests.unit.conftest import ProviderFactory
 
 EVALS = Path(__file__).resolve().parents[7] / "evals/instructional-materials/multisubject"
@@ -180,8 +181,14 @@ class MultisubjectSuite:
         answered = self.ratings()[::-1]
         for rating in answered:
             rating["essential"] = not rating["essential"]
+        # Two names swapped: each still one the schema accepts, but on the wrong dimension.
+        answered[0]["dimension"], answered[1]["dimension"] = (
+            answered[1]["dimension"],
+            answered[0]["dimension"],
+        )
         self.responses = [self.payload(answered)]
         evaluation = await self.evaluator().evaluate(**self.inputs())
+        assert len(providers.calls) == 1, "corrected in place, not resampled"
         returned = evaluation.result.model_dump()["dimension_ratings"]
         assert [r["dimension_id"] for r in returned] == [
             d.dimension_id for d in self.rubric["math"]
@@ -217,6 +224,21 @@ class MultisubjectSuite:
         with pytest.raises(LLMOutputProcessingError, match="do not match the math rubric"):
             await self.evaluator(max_retries=1).evaluate(**self.inputs())
         assert len(providers.calls) == 2, "one resample, then the error"
+
+    async def test_reports_the_usage_of_a_refused_response(
+        self, providers: ProviderFactory, event_sink: EventSink
+    ) -> None:
+        # The model answered and the call was billed, so the error event counts it.
+        self.responses = [self.payload(self.ratings()[1:])]
+        evaluator = self.evaluator_class(google_api_key="test-key", max_retries=0)
+        with pytest.raises(LLMOutputProcessingError):
+            await evaluator.evaluate(**self.inputs())
+        [event] = event_sink.events()
+        assert event["status"] == "error"
+        assert event["error_code"] == "LLMOutputProcessingError"
+        [stage] = event["metadata"]["stage_details"]
+        assert stage["token_usage"] == {"input_tokens": 7, "output_tokens": 3}
+        assert event["token_usage"] == {"input_tokens": 7, "output_tokens": 3}
 
     def test_rubric_table_matches_the_contracts_rubric_json(self) -> None:
         declared = json.loads((self.contract_dir / "rubric.json").read_text(encoding="utf-8"))
