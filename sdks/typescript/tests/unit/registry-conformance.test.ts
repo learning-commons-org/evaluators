@@ -84,6 +84,21 @@ const llmCalls: Array<{
 
 vi.mock('../../src/providers/index.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+  // The instructional-materials evaluators require every dimension of the subject's rubric,
+  // so their schemas are answered with the math rubric, the subject INVOKE sends them.
+  const { SUBJECT_MATTER_ACCURACY_RUBRIC, CLASSROOM_READINESS_RUBRIC } = await import(
+    '../../src/evaluators/instructional-materials/multisubject/rubric.js'
+  );
+  const { SubjectMatterAccuracyOutputSchema } = await import(
+    '../../src/schemas/instructional-materials/multisubject/subject-matter-accuracy.js'
+  );
+  const { ClassroomReadinessOutputSchema } = await import(
+    '../../src/schemas/instructional-materials/multisubject/classroom-readiness.js'
+  );
+  const rubricFor = new Map<unknown, typeof SUBJECT_MATTER_ACCURACY_RUBRIC>([
+    [SubjectMatterAccuracyOutputSchema, SUBJECT_MATTER_ACCURACY_RUBRIC],
+    [ClassroomReadinessOutputSchema, CLASSROOM_READINESS_RUBRIC],
+  ]);
   return {
     ...actual,
     createProvider: vi.fn((config: { type: string; model: string }) => {
@@ -97,6 +112,17 @@ vi.mock('../../src/providers/index.js', async (importOriginal) => {
         supportsPdfAttachments: true,
         generateStructured: vi.fn(async (request: (typeof llmCalls)[number]) => {
           llmCalls.push({ temperature: request.temperature, messages: request.messages, schema: request.schema });
+          const rubric = rubricFor.get(request.schema);
+          if (rubric) {
+            return {
+              data: {
+                dimension_ratings: rubric.math.map((d) => ({ ...d, explanation: 'stub', score: 'PASS' })),
+              },
+              model: config.model,
+              usage: { inputTokens: 1, outputTokens: 1 },
+              latencyMs: 1,
+            };
+          }
           return {
             // One stub per field the model was asked for, so what an evaluator returns
             // shows which of them it keeps. A list field gets an empty list: Sentence

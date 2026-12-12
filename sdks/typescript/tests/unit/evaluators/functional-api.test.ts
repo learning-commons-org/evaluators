@@ -22,6 +22,10 @@ import {
 } from '../../../src/evaluators/index.js';
 import type { LLMProvider } from '../../../src/providers/base.js';
 import { join } from 'node:path';
+import {
+  CLASSROOM_READINESS_RUBRIC,
+  SUBJECT_MATTER_ACCURACY_RUBRIC,
+} from '../../../src/evaluators/instructional-materials/multisubject/rubric.js';
 
 /**
  * The functional wrappers are public API — every one is re-exported from the
@@ -282,7 +286,15 @@ describe('functional API wrappers — instructional materials', () => {
   it.each([
     ['evaluateSubjectMatterAccuracy', evaluateSubjectMatterAccuracy],
     ['evaluateClassroomReadiness', evaluateClassroomReadiness],
-  ] as const)('%s passes the PDF, subject and grade through', async (_name, fn) => {
+  ] as const)('%s passes the PDF, subject and grade through', async (name, fn) => {
+    // Each evaluator requires every dimension of the subject's rubric.
+    const rubric = name === 'evaluateSubjectMatterAccuracy' ? SUBJECT_MATTER_ACCURACY_RUBRIC : CLASSROOM_READINESS_RUBRIC;
+    vi.mocked(mockProvider.generateStructured).mockResolvedValueOnce({
+      data: { dimension_ratings: rubric.ela.map((d) => ({ ...d, explanation: 'stub', score: 'PASS' })) },
+      model: 'gemini-3.8-flash',
+      usage: { inputTokens: 1, outputTokens: 1 },
+      latencyMs: 1,
+    });
     const result = await fn({ resource_pdf_paths: [PDF], subject: 'ela', grade_level: '7' }, CONFIG);
 
     expect(result).toBeDefined();
