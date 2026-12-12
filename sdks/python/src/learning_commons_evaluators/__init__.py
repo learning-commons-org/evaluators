@@ -51,6 +51,7 @@ from learning_commons_evaluators.errors import (
 from learning_commons_evaluators.evaluators import (
     BackgroundKnowledgeDemandsEvaluator,
     BaseEvaluator,
+    ClassroomReadinessEvaluator,
     CriticalThinkingEvaluator,
     GradeLevelAppropriatenessEvaluator,
     GraphicsAccuracyEvaluator,
@@ -71,6 +72,7 @@ from learning_commons_evaluators.evaluators import (
     SingleStepEvaluator,
     StrengthAcknowledgmentEvaluator,
     StudentResponseSpecificityEvaluator,
+    SubjectMatterAccuracyEvaluator,
     ToneAppropriatenessEvaluator,
     VocabularyComplexityEvaluator,
     WithholdingAnswersEvaluator,
@@ -152,6 +154,14 @@ from learning_commons_evaluators.schemas.graphics.math.graphics_accuracy import 
     GraphicsAccuracyInput,
     GraphicsAccuracyOutput,
 )
+from learning_commons_evaluators.schemas.instructional_materials.multisubject.classroom_readiness import (
+    ClassroomReadinessInput,
+    ClassroomReadinessOutput,
+)
+from learning_commons_evaluators.schemas.instructional_materials.multisubject.subject_matter_accuracy import (
+    SubjectMatterAccuracyInput,
+    SubjectMatterAccuracyOutput,
+)
 from learning_commons_evaluators.schemas.text_complexity.ela_reading.background_knowledge_demands import (
     BackgroundKnowledgeDemandsInput,
     BackgroundKnowledgeDemandsOutput,
@@ -201,6 +211,9 @@ __all__ = [
     "BackgroundKnowledgeDemandsInput",
     "BackgroundKnowledgeDemandsOutput",
     "BaseEvaluator",
+    "ClassroomReadinessEvaluator",
+    "ClassroomReadinessInput",
+    "ClassroomReadinessOutput",
     "ConfigurationError",
     "CriticalThinkingEvaluator",
     "CriticalThinkingInput",
@@ -285,6 +298,9 @@ __all__ = [
     "StudentResponseSpecificityEvaluator",
     "StudentResponseSpecificityInput",
     "StudentResponseSpecificityOutput",
+    "SubjectMatterAccuracyEvaluator",
+    "SubjectMatterAccuracyInput",
+    "SubjectMatterAccuracyOutput",
     "TelemetryOptions",
     "ToneAppropriatenessEvaluator",
     "ToneAppropriatenessInput",

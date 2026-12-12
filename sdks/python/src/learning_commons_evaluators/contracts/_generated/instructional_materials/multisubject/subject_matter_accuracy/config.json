@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../_schemas/config.schema.json",
+  "evaluator": {
+    "id": "instructional_materials.multisubject.subject_matter_accuracy",
+    "stable_id": "e930ce27-bb6b-464f-80df-c716efeca25b",
+    "name": "Subject Matter Accuracy Evaluator",
+    "description": "Rates an AI-generated classroom resource on the Subject Matter Accuracy rubric dimensions. Subject (math, ela, science) is an input and selects the dimensions applied.",
+    "supported_grades": [
+      "6",
+      "7",
+      "8"
+    ]
+  },
+  "input_schema": {
+    "$ref": "input_schema.json"
+  },
+  "steps": [
+    {
+      "id": "evaluate_subject_matter_accuracy",
+      "type": "llm",
+      "description": "Single-call LLM step that rates every dimension for the subject.",
+      "prompt": {
+        "messages": [
+          {
+            "role": "system",
+            "variants": {
+              "input": "subject",
+              "files": {
+                "math": {
+                  "source_path": "prompts/system_math.txt",
+                  "sha256": "01f1295c846c081802e38665b8470cc22edf9a9fff4a3a05414834c29c2def43"
+                },
+                "ela": {
+                  "source_path": "prompts/system_ela.txt",
+                  "sha256": "0c5b427b7ad91b2092c072ebae346ba8807232c5e3eeafe8f7f30c554ec5d35a"
+                },
+                "science": {
+                  "source_path": "prompts/system_science.txt",
+                  "sha256": "19640f7aabdce45eb27e8fef0a20e0ac03d9cc2e87ccffb37adf1caccda7fb1c"
+                }
+              }
+            }
+          },
+          {
+            "role": "user",
+            "source_path": "user.txt",
+            "sha256": "473475a4500237186e3bfa2d8feb75fe5b19f406436a3301f6347d1895fbf263"
+          }
+        ],
+        "placeholders": {
+          "subject": {
+            "required": true,
+            "source": "input"
+          },
+          "grade_level": {
+            "required": false,
+            "source": "input"
+          }
+        }
+      },
+      "model": {
+        "provider": "google",
+        "name": "gemini-3.8-flash"
+      },
+      "generation": {
+        "temperature": null
+      },
+      "parser": {
+        "kind": "structured_output"
+      },
+      "attachments": [
+        {
+          "input": "resource_pdf_paths",
+          "kind": "pdf",
+          "position": "before_text"
+        },
+        {
+          "input": "image_paths",
+          "kind": "image",
+          "position": "before_text"
+        }
+      ]
+    }
+  ],
+  "output_schema": {
+    "$ref": "output_schema.json"
+  }
+}

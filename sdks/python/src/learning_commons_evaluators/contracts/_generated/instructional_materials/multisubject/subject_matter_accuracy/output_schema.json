@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "output_schema.json",
+  "title": "EvaluatorOutput",
+  "description": "Per-dimension ratings for the Subject Matter Accuracy evaluator.",
+  "type": "object",
+  "required": [
+    "dimension_ratings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "dimension_ratings": {
+      "type": "array",
+      "description": "One rating per dimension of the matching subject section, in rubric order.",
+      "items": {
+        "$ref": "#/$defs/DimensionRating"
+      }
+    }
+  },
+  "$defs": {
+    "DimensionRating": {
+      "type": "object",
+      "required": [
+        "dimension_id",
+        "dimension",
+        "essential",
+        "explanation",
+        "score"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "Mathematical accuracy of student-facing content",
+            "Real World Context Makes Mathematical Sense",
+            "Notation is correct and locale-appropriate",
+            "Mathematical integrity of figures",
+            "Construct fidelity",
+            "Task cannot be solved by surface cues",
+            "Linguistic load does not exceed the mathematical demand",
+            "The representation fits this mathematics",
+            "The numbers are chosen deliberately",
+            "The mathematics is unpacked, not compressed into a single rule",
+            "ELA content is accurate",
+            "The text is worth reading",
+            "The text is in band",
+            "Questions require this text",
+            "Writing is grounded in sources",
+            "The text is the right vehicle for the skill",
+            "Scientific Accuracy",
+            "Grade Band Alignment",
+            "Nature of Science",
+            "Visual Content Accuracy",
+            "Safety"
+          ],
+          "description": "Display name of the dimension, exactly as in the rubric."
+        },
+        "essential": {
+          "type": "boolean",
+          "description": "Fixed property of the rubric dimension; set from the rubric, not judged."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "1-4 sentences naming the item or passage relied on and the deciding rule. When the score is FAIL, also say what must change to fix it (the item, the problem and the fix)."
+        },
+        "score": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL",
+            "N/A"
+          ],
+          "description": "PASS, FAIL or N/A."
+        },
+        "dimension_id": {
+          "type": "string",
+          "enum": [
+            "SMA-M01",
+            "SMA-M02",
+            "SMA-M03",
+            "SMA-M04",
+            "SMA-M05",
+            "SMA-M06",
+            "SMA-M07",
+            "SMA-M08",
+            "SMA-M09",
+            "SMA-M10",
+            "SMA-E01",
+            "SMA-E02",
+            "SMA-E03",
+            "SMA-E04",
+            "SMA-E05",
+            "SMA-E06",
+            "SMA-E07",
+            "SMA-S01",
+            "SMA-S02",
+            "SMA-S03",
+            "SMA-S04",
+            "SMA-S05"
+          ],
+          "description": "Stable machine key of the dimension. Never changes when the display name is edited."
+        }
+      }
+    }
+  }
+}

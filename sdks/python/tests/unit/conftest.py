@@ -24,6 +24,11 @@ from learning_commons_evaluators.evaluators.academic_standards_alignment.mathema
     BatchedLCEvaluation,
     LCEvaluation,
 )
+from learning_commons_evaluators.evaluators.instructional_materials.multisubject._rubric import (
+    CLASSROOM_READINESS_RUBRIC,
+    SUBJECT_MATTER_ACCURACY_RUBRIC,
+    Rubric,
+)
 from learning_commons_evaluators.providers import (
     Attachment,
     LLMResponse,
@@ -33,11 +38,23 @@ from learning_commons_evaluators.providers import (
     TokenUsage,
     provider_label,
 )
+from learning_commons_evaluators.schemas.instructional_materials.multisubject.classroom_readiness import (
+    ClassroomReadinessOutput,
+)
+from learning_commons_evaluators.schemas.instructional_materials.multisubject.subject_matter_accuracy import (
+    SubjectMatterAccuracyOutput,
+)
 from learning_commons_evaluators.schemas.kg_taxonomy import (
     DEFAULT_JURISDICTION,
     AcademicSubject,
     GradeLevel,
 )
+
+#: The instructional-materials output models, with the rubric each must answer in full.
+INSTRUCTIONAL_MATERIALS_RUBRICS: dict[type[BaseModel], Rubric] = {
+    SubjectMatterAccuracyOutput: SUBJECT_MATTER_ACCURACY_RUBRIC,
+    ClassroomReadinessOutput: CLASSROOM_READINESS_RUBRIC,
+}
 
 #: What a fake records for a keyword its caller left out, so a test can tell "not passed" from
 #: an explicit ``None``.
@@ -185,7 +202,9 @@ def sample_for(schema: type[BaseModel]) -> BaseModel:
     learning components it wants judged and checks that every one came back, so a sample
     built from the schema would be rejected as a model that ignored what it was asked.
     That case echoes the identifiers :class:`FakeKnowledgeGraph` serves, which is what the
-    evaluator will have sent.
+    evaluator will have sent. The instructional-materials evaluators likewise require every
+    dimension of the subject's rubric, so they get the math rubric: the subject of each
+    contract's first fixture, which is what the shared tests send.
     """
     from tests.unit.schemas.test_generated_outputs import sample
 
@@ -200,6 +219,22 @@ def sample_for(schema: type[BaseModel]) -> BaseModel:
                 )
                 for identifier, _ in LEARNING_COMPONENTS
             ]
+        )
+    rubric = INSTRUCTIONAL_MATERIALS_RUBRICS.get(schema)
+    if rubric is not None:
+        return schema.model_validate(
+            {
+                "dimension_ratings": [
+                    {
+                        "dimension_id": d.dimension_id,
+                        "dimension": d.dimension,
+                        "essential": d.essential,
+                        "explanation": "the worksheet's items check out",
+                        "score": "PASS",
+                    }
+                    for d in rubric["math"]
+                ]
+            }
         )
     json_schema = schema.model_json_schema()
     return schema.model_validate(sample(json_schema, json_schema.get("$defs", {})))
