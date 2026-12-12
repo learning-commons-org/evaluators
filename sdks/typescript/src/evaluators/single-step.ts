@@ -88,6 +88,13 @@ interface SingleStepFields<TInput, TResult> {
    * telemetered like any other failure.
    */
   prepareInputs?: (input: TInput) => TInput;
+  /**
+   * Checks the model's parsed response against what its schema cannot express, with the
+   * validated inputs, and returns it, corrected where it may be. Throws
+   * `LLMOutputProcessingError` when the response cannot be used; it reaches the caller like a
+   * response that failed its schema.
+   */
+  checkOutput?: (data: TResult, input: TInput) => TResult;
   /** The contract's `user.txt`, verbatim. Placeholders are substituted per call. */
   userPrompt: string;
 }
@@ -351,7 +358,7 @@ export function defineSingleStepEvaluator<
 >(
   definition: SingleStepDefinition<TInput, TResult>,
 ): SingleStepEvaluatorClass<TInput, TResult> {
-  const { contract, inputSchema, outputSchema, responseSchema, prepareInputs, userPrompt } = definition;
+  const { contract, inputSchema, outputSchema, responseSchema, prepareInputs, checkOutput, userPrompt } = definition;
 
   const STEP = stepFor(contract);
   const VENDOR = vendorOf(STEP, contract.evaluator.name);
@@ -531,24 +538,28 @@ export function defineSingleStepEvaluator<
           ...withReasoningEffort(this.effectiveReasoningEffort(REASONING_EFFORT)),
           ...withMaxTokens(this.effectiveMaxOutputTokens(MAX_OUTPUT_TOKENS)),
         });
-        const data = RETURNED_FIELDS
+        const returned = RETURNED_FIELDS
           ? (Object.fromEntries(
               RETURNED_FIELDS.map((field) => [field, (response.data as Record<string, unknown>)[field]]),
             ) as TResult)
           : (response.data as TResult);
 
-        const latencyMs = Date.now() - startTime;
         const tokenUsage = {
           input_tokens: response.usage.inputTokens,
           output_tokens: response.usage.outputTokens,
         };
 
+        // Recorded before the output check: the model answered and the call was billed, so a
+        // response the check refuses is still counted in the error event.
         stageDetails.push({
           stage: STEP.id,
           provider: this.telemetryLabel(this.provider),
           latency_ms: response.latencyMs,
           token_usage: tokenUsage,
         });
+
+        const data = checkOutput ? checkOutput(returned, all as TInput) : returned;
+        const latencyMs = Date.now() - startTime;
 
         const result: EvaluationResult<TResult> = {
           evaluator: METADATA.id,

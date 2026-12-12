@@ -17,8 +17,15 @@ import {
   evaluateToneAppropriateness,
   evaluateWithholdingAnswers,
   evaluateCriticalThinking,
+  evaluateClassroomReadiness,
+  evaluateSubjectMatterAccuracy,
 } from '../../../src/evaluators/index.js';
 import type { LLMProvider } from '../../../src/providers/base.js';
+import { join } from 'node:path';
+import {
+  CLASSROOM_READINESS_RUBRIC,
+  SUBJECT_MATTER_ACCURACY_RUBRIC,
+} from '../../../src/evaluators/instructional-materials/multisubject/rubric.js';
 
 /**
  * The functional wrappers are public API — every one is re-exported from the
@@ -28,6 +35,9 @@ import type { LLMProvider } from '../../../src/providers/base.js';
 
 const mockProvider: LLMProvider = {
   label: 'google:gemini-3-flash-preview',
+  // The instructional-materials evaluators attach a PDF and refuse a provider that can't.
+  supportsAttachments: true,
+  supportsPdfAttachments: true,
   generateStructured: vi.fn(),
   generateText: vi.fn(),
 };
@@ -267,5 +277,31 @@ describe('functional API wrappers — durable skills', () => {
       .join('\n');
     expect(prompts).toContain('Number of source passages provided: 1');
     expect(prompts).toContain('### Source 1: Unmasking the Face on Mars');
+  });
+});
+
+describe('functional API wrappers — instructional materials', () => {
+  const PDF = join(process.cwd(), 'tests/fixtures/pdfs/3-pages.pdf');
+
+  it.each([
+    ['evaluateSubjectMatterAccuracy', evaluateSubjectMatterAccuracy],
+    ['evaluateClassroomReadiness', evaluateClassroomReadiness],
+  ] as const)('%s passes the PDF, subject and grade through', async (name, fn) => {
+    // Each evaluator requires every dimension of the subject's rubric.
+    const rubric = name === 'evaluateSubjectMatterAccuracy' ? SUBJECT_MATTER_ACCURACY_RUBRIC : CLASSROOM_READINESS_RUBRIC;
+    vi.mocked(mockProvider.generateStructured).mockResolvedValueOnce({
+      data: { dimension_ratings: rubric.ela.map((d) => ({ ...d, explanation: 'stub', score: 'PASS' })) },
+      model: 'gemini-3.8-flash',
+      usage: { inputTokens: 1, outputTokens: 1 },
+      latencyMs: 1,
+    });
+    const result = await fn({ resource_pdf_paths: [PDF], subject: 'ela', grade_level: '7' }, CONFIG);
+
+    expect(result).toBeDefined();
+    const [request] = vi.mocked(mockProvider.generateStructured).mock.calls[0];
+    expect(request.attachments).toHaveLength(1);
+    expect(request.attachments?.[0].type).toBe('pdf');
+    expect(request.messages[1].content).toContain('Subject: ela');
+    expect(request.messages[1].content).toContain('Grade: 7');
   });
 });

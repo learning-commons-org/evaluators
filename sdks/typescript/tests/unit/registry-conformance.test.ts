@@ -33,6 +33,10 @@ import { ToneAppropriatenessOutputSchema } from '../../src/schemas/feedback/ela-
 import { WithholdingAnswersOutputSchema } from '../../src/schemas/feedback/ela-writing/withholding-answers.js';
 import { CriticalThinkingOutputSchema } from '../../src/schemas/durable-skills/ela-writing/critical-thinking.js';
 import { GraphicsAccuracyEvaluator } from '../../src/evaluators/graphics/math/graphics-accuracy.js';
+import { ClassroomReadinessEvaluator } from '../../src/evaluators/instructional-materials/multisubject/classroom-readiness.js';
+import { SubjectMatterAccuracyEvaluator } from '../../src/evaluators/instructional-materials/multisubject/subject-matter-accuracy.js';
+import { ClassroomReadinessOutputSchema } from '../../src/schemas/instructional-materials/multisubject/classroom-readiness.js';
+import { SubjectMatterAccuracyOutputSchema } from '../../src/schemas/instructional-materials/multisubject/subject-matter-accuracy.js';
 import { GraphicsAccuracyOutputSchema } from '../../src/schemas/graphics/math/graphics-accuracy.js';
 import { GraphicsComplexityEvaluator } from '../../src/evaluators/graphics/ela/graphics-complexity.js';
 import { GraphicsComplexityResponseSchema } from '../../src/schemas/graphics/ela/graphics-complexity.js';
@@ -80,6 +84,21 @@ const llmCalls: Array<{
 
 vi.mock('../../src/providers/index.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+  // The instructional-materials evaluators require every dimension of the subject's rubric,
+  // so their schemas are answered with the math rubric, the subject INVOKE sends them.
+  const { SUBJECT_MATTER_ACCURACY_RUBRIC, CLASSROOM_READINESS_RUBRIC } = await import(
+    '../../src/evaluators/instructional-materials/multisubject/rubric.js'
+  );
+  const { SubjectMatterAccuracyOutputSchema } = await import(
+    '../../src/schemas/instructional-materials/multisubject/subject-matter-accuracy.js'
+  );
+  const { ClassroomReadinessOutputSchema } = await import(
+    '../../src/schemas/instructional-materials/multisubject/classroom-readiness.js'
+  );
+  const rubricFor = new Map<unknown, typeof SUBJECT_MATTER_ACCURACY_RUBRIC>([
+    [SubjectMatterAccuracyOutputSchema, SUBJECT_MATTER_ACCURACY_RUBRIC],
+    [ClassroomReadinessOutputSchema, CLASSROOM_READINESS_RUBRIC],
+  ]);
   return {
     ...actual,
     createProvider: vi.fn((config: { type: string; model: string }) => {
@@ -89,8 +108,21 @@ vi.mock('../../src/providers/index.js', async (importOriginal) => {
         // Stands in for the real provider, which attaches images; without this the image
         // evaluator refuses the mock at construction and its checks never run.
         supportsAttachments: true,
+        // And PDFs, for the instructional-materials evaluators.
+        supportsPdfAttachments: true,
         generateStructured: vi.fn(async (request: (typeof llmCalls)[number]) => {
           llmCalls.push({ temperature: request.temperature, messages: request.messages, schema: request.schema });
+          const rubric = rubricFor.get(request.schema);
+          if (rubric) {
+            return {
+              data: {
+                dimension_ratings: rubric.math.map((d) => ({ ...d, explanation: 'stub', score: 'PASS' })),
+              },
+              model: config.model,
+              usage: { inputTokens: 1, outputTokens: 1 },
+              latencyMs: 1,
+            };
+          }
           return {
             // One stub per field the model was asked for, so what an evaluator returns
             // shows which of them it keeps. A list field gets an empty list: Sentence
@@ -226,7 +258,11 @@ const PREPROCESSING_GAPS = new Set<string>([
  * Evaluators whose schema rejects the values its own contract fixtures record.
  */
 const FIXTURE_VALUE_GAPS = new Set<string>([
-  // Empty: every schema accepts the values its own fixtures record.
+  // Each fixture pins one rubric dimension's label (`{ dimension, label, score }`), not a
+  // top-level output field, so `expected` cannot match the `dimension_ratings` payload.
+  // How these fixtures assert a single dimension is open on the contract PR (#485).
+  ClassroomReadinessEvaluator.metadata.id,
+  SubjectMatterAccuracyEvaluator.metadata.id,
 ]);
 
 /**
@@ -243,6 +279,8 @@ const SDK_OUTPUT_SCHEMAS: Record<string, { shape: Record<string, unknown> }> = {
   // The response schema, not the output schema: the model fills in the x-model-only fields too.
   [GraphicsComplexityEvaluator.metadata.id]: GraphicsComplexityResponseSchema,
   [GraphicsAccuracyEvaluator.metadata.id]: GraphicsAccuracyOutputSchema,
+  [ClassroomReadinessEvaluator.metadata.id]: ClassroomReadinessOutputSchema,
+  [SubjectMatterAccuracyEvaluator.metadata.id]: SubjectMatterAccuracyOutputSchema,
   [RevisionAccuracyEvaluator.metadata.id]: RevisionAccuracyOutputSchema,
   [RevisionActionabilityEvaluator.metadata.id]: RevisionActionabilityOutputSchema,
   [RevisionManageabilityEvaluator.metadata.id]: RevisionManageabilityOutputSchema,
@@ -352,7 +390,15 @@ const FIXTURE_IMAGE = join(
   'evals/graphics/math/graphics-accuracy/images/apples-in-baskets.png',
 );
 
+/** A valid three-page PDF from the SDK's own test fixtures, so the PDF loader runs on real bytes. */
+const FIXTURE_PDF = join(REPO_ROOT, 'sdks/typescript/tests/fixtures/pdfs/3-pages.pdf');
+
 const INVOKE: Record<string, (E: EvaluatorClass, text: string) => Promise<unknown>> = {
+  // These take no free text: a PDF and two enumerated choices.
+  [ClassroomReadinessEvaluator.metadata.id]: (E) =>
+    construct(E).evaluate({ resource_pdf_paths: [FIXTURE_PDF], subject: 'math', grade_level: '6' }),
+  [SubjectMatterAccuracyEvaluator.metadata.id]: (E) =>
+    construct(E).evaluate({ resource_pdf_paths: [FIXTURE_PDF], subject: 'math', grade_level: '6' }),
   [GraphicsAccuracyEvaluator.metadata.id]: (E, text) =>
     construct(E).evaluate({ image_paths: [FIXTURE_IMAGE], claim: text }),
   [GraphicsComplexityEvaluator.metadata.id]: (E, text) =>
@@ -693,6 +739,12 @@ describe('readOutcome finds a verdict in the payload the SDK actually returns', 
     // payload agree, which is exactly what would drift.
     const { outcome } = contractFor(E.metadata.id).config;
 
+    // An evaluator whose output is not one judgement (the instructional-materials ones rate
+    // each rubric dimension) declares no outcome, and reports get an absent score.
+    if (!outcome) {
+      expect(readOutcome(envelope, outcome).score).toBeUndefined();
+      return;
+    }
     expect(
       readOutcome(envelope, outcome).score,
       `${E.metadata.name}: the payload the SDK returns has no ${outcome?.score ?? 'declared verdict'}`,

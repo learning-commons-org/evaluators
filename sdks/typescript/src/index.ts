@@ -128,6 +128,10 @@ export type { GraphicsComplexityResult } from './schemas/graphics/ela/graphics-c
 export { GraphicsComplexityOutputSchema } from './schemas/graphics/ela/graphics-complexity.js';
 export type { GraphicsAccuracyResult } from './schemas/graphics/math/graphics-accuracy.js';
 export { GraphicsAccuracyOutputSchema } from './schemas/graphics/math/graphics-accuracy.js';
+export type { ClassroomReadinessResult } from './schemas/instructional-materials/multisubject/classroom-readiness.js';
+export { ClassroomReadinessOutputSchema } from './schemas/instructional-materials/multisubject/classroom-readiness.js';
+export type { SubjectMatterAccuracyResult } from './schemas/instructional-materials/multisubject/subject-matter-accuracy.js';
+export { SubjectMatterAccuracyOutputSchema } from './schemas/instructional-materials/multisubject/subject-matter-accuracy.js';
 
 // Durable Skills exports
 export type { CriticalThinkingResult } from './schemas/durable-skills/ela-writing/critical-thinking.js';
@@ -196,6 +200,12 @@ export {
   evaluateGraphicsAccuracy,
   composeGraphicsAccuracyClaim,
   type GraphicsAccuracyInput,
+  ClassroomReadinessEvaluator,
+  evaluateClassroomReadiness,
+  type ClassroomReadinessInput,
+  SubjectMatterAccuracyEvaluator,
+  evaluateSubjectMatterAccuracy,
+  type SubjectMatterAccuracyInput,
   type MathStandardsAlignmentEvaluatorConfig,
   type LearningComponentResult,
   type MathStandardsAlignmentResult,
