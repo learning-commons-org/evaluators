@@ -220,8 +220,11 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
       const answered = ratingsFor(rubric, 'math')
         .reverse()
         .map((r) => ({ ...r, essential: !r.essential }));
+      // Two names swapped: each still one the schema accepts, but on the wrong dimension.
+      [answered[0].dimension, answered[1].dimension] = [answered[1].dimension, answered[0].dimension];
       answer(answered);
       const { result } = await evaluator.evaluate(input());
+      expect(mockProvider.generateStructured).toHaveBeenCalledTimes(1);
       const math = rubric.math;
       expect(result.dimension_ratings.map((r) => r.dimension_id)).toEqual(math.map((d) => d.dimension_id));
       expect(result.dimension_ratings.map((r) => r.essential)).toEqual(math.map((d) => d.essential));
@@ -242,6 +245,30 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
       answer(fault(ratingsFor(rubric, 'math')));
       await expect(evaluator.evaluate(input())).rejects.toThrow(LLMOutputProcessingError);
       await expect(evaluator.evaluate(input())).rejects.toThrow(/do not match the math rubric/);
+    });
+
+    it('reports the usage of a refused response in the error event', async () => {
+      // The model answered and the call was billed, so the error event counts it.
+      const telemetered = new Evaluator({ googleApiKey: 'test-key' });
+      // @ts-expect-error accessing private for testing
+      const provider: LLMProvider = telemetered.provider;
+      vi.mocked(provider.generateStructured).mockResolvedValue({
+        data: { dimension_ratings: ratingsFor(rubric, 'math').slice(1) },
+        model: step.model.name,
+        usage: { inputTokens: 900, outputTokens: 150 },
+        latencyMs: 700,
+      });
+      await expect(telemetered.evaluate(input())).rejects.toThrow(LLMOutputProcessingError);
+      // @ts-expect-error accessing private for testing
+      const send = vi.mocked(telemetered.telemetryClient.send);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      const [event] = send.mock.calls[0];
+      expect(event.status).toBe('error');
+      expect(event.error_code).toBe('LLMOutputProcessingError');
+      expect(event.token_usage).toEqual({ input_tokens: 900, output_tokens: 150 });
+      expect(event.metadata?.stage_details).toEqual([
+        expect.objectContaining({ stage: step.id, token_usage: { input_tokens: 900, output_tokens: 150 } }),
+      ]);
     });
 
     it('holds the rubric table equal to the contract’s rubric.json', () => {

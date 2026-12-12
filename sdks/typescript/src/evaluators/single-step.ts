@@ -543,20 +543,23 @@ export function defineSingleStepEvaluator<
               RETURNED_FIELDS.map((field) => [field, (response.data as Record<string, unknown>)[field]]),
             ) as TResult)
           : (response.data as TResult);
-        const data = checkOutput ? checkOutput(returned, all as TInput) : returned;
 
-        const latencyMs = Date.now() - startTime;
         const tokenUsage = {
           input_tokens: response.usage.inputTokens,
           output_tokens: response.usage.outputTokens,
         };
 
+        // Recorded before the output check: the model answered and the call was billed, so a
+        // response the check refuses is still counted in the error event.
         stageDetails.push({
           stage: STEP.id,
           provider: this.telemetryLabel(this.provider),
           latency_ms: response.latencyMs,
           token_usage: tokenUsage,
         });
+
+        const data = checkOutput ? checkOutput(returned, all as TInput) : returned;
+        const latencyMs = Date.now() - startTime;
 
         const result: EvaluationResult<TResult> = {
           evaluator: METADATA.id,
