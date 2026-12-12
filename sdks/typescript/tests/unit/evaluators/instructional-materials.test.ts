@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import SMA_CONFIG from '../../../../../evals/instructional-materials/multisubject/subject-matter-accuracy/config.json';
 import CR_CONFIG from '../../../../../evals/instructional-materials/multisubject/classroom-readiness/config.json';
 import { SubjectMatterAccuracyEvaluator } from '../../../src/evaluators/instructional-materials/multisubject/subject-matter-accuracy.js';
 import { ClassroomReadinessEvaluator } from '../../../src/evaluators/instructional-materials/multisubject/classroom-readiness.js';
 import { Provider } from '../../../src/evaluators/base.js';
-import { ConfigurationError, InputValidationError } from '../../../src/errors.js';
+import { ConfigurationError, InputValidationError, LLMOutputProcessingError } from '../../../src/errors.js';
+import {
+  CLASSROOM_READINESS_RUBRIC,
+  SUBJECT_MATTER_ACCURACY_RUBRIC,
+  type Rubric,
+} from '../../../src/evaluators/instructional-materials/multisubject/rubric.js';
 import type { LLMProvider } from '../../../src/providers/base.js';
 import { readOutcome } from '../../../src/schemas/outcome.js';
 
@@ -34,18 +39,23 @@ vi.mock('../../../src/telemetry/client.js', () => ({
   },
 }));
 
-const RATINGS = {
-  dimension_ratings: [
-    {
-      dimension: 'Task Clarity',
-      essential: true,
-      explanation: 'Item 3 names the activity without saying what it must contain.',
-      label: 'FAIL' as const,
-      score: 0 as const,
-    },
-    { dimension: 'Visuals serve the reading', essential: false, explanation: 'No visuals present.', label: 'N/A' as const, score: null },
-  ],
-};
+interface Rating {
+  dimension_id: string;
+  dimension: string;
+  essential: boolean;
+  explanation: string;
+  score: 'PASS' | 'FAIL' | 'N/A';
+}
+
+/** One rating per dimension of `subject`'s rubric, as a well-behaved model returns them. */
+const ratingsFor = (rubric: Rubric, subject: string): Rating[] =>
+  rubric[subject].map((d) => ({
+    dimension_id: d.dimension_id,
+    dimension: d.dimension,
+    essential: d.essential,
+    explanation: `Rated ${d.dimension_id} on item 3.`,
+    score: d.essential ? 'FAIL' : 'N/A',
+  }));
 
 const SUBJECTS = ['math', 'ela', 'science'] as const;
 
@@ -54,19 +64,40 @@ type Variant = {
   Evaluator: typeof SubjectMatterAccuracyEvaluator | typeof ClassroomReadinessEvaluator;
   config: typeof SMA_CONFIG;
   dir: string;
+  rubric: Rubric;
 };
 
 const VARIANTS: Variant[] = [
-  { name: 'SubjectMatterAccuracyEvaluator', Evaluator: SubjectMatterAccuracyEvaluator, config: SMA_CONFIG, dir: join(EVALS, 'subject-matter-accuracy') },
-  { name: 'ClassroomReadinessEvaluator', Evaluator: ClassroomReadinessEvaluator, config: CR_CONFIG as typeof SMA_CONFIG, dir: join(EVALS, 'classroom-readiness') },
+  {
+    name: 'SubjectMatterAccuracyEvaluator',
+    Evaluator: SubjectMatterAccuracyEvaluator,
+    config: SMA_CONFIG,
+    dir: join(EVALS, 'subject-matter-accuracy'),
+    rubric: SUBJECT_MATTER_ACCURACY_RUBRIC,
+  },
+  {
+    name: 'ClassroomReadinessEvaluator',
+    Evaluator: ClassroomReadinessEvaluator,
+    config: CR_CONFIG as typeof SMA_CONFIG,
+    dir: join(EVALS, 'classroom-readiness'),
+    rubric: CLASSROOM_READINESS_RUBRIC,
+  },
 ];
 
-describe.each(VARIANTS)('$name', ({ Evaluator, config, dir }) => {
+describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
   const step = config.steps[0];
+  type Input = Parameters<InstanceType<typeof Evaluator>['evaluate']>[0];
   const input = (overrides: Record<string, unknown> = {}) =>
-    ({ resource_pdf_paths: [PDF], subject: 'math', grade_level: '6', ...overrides }) as Parameters<
-      InstanceType<typeof Evaluator>['evaluate']
-    >[0];
+    ({ resource_pdf_paths: [PDF], subject: 'math', grade_level: '6', ...overrides }) as Input;
+  /** The page images of one of the contract's synthetic worksheets, in page order. */
+  const pagesDir = join(dir, 'resources/synthetic-math-g8-30');
+  const PAGES = readdirSync(pagesDir)
+    .filter((f) => /^page-\d+\.png$/.test(f))
+    .sort()
+    .map((f) => join(pagesDir, f));
+  const pageInput = (overrides: Record<string, unknown> = {}) =>
+    ({ image_paths: PAGES, subject: 'math', grade_level: '8', ...overrides }) as Input;
+  const RATINGS = { dimension_ratings: ratingsFor(rubric, 'math') };
 
   describe('construction and metadata', () => {
     it('throws when the Google API key is missing', () => {
@@ -113,6 +144,13 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir }) => {
     afterEach(() => vi.restoreAllMocks());
 
     const call = () => vi.mocked(mockProvider.generateStructured).mock.calls[0][0];
+    const answer = (ratings: Rating[]) =>
+      vi.mocked(mockProvider.generateStructured).mockResolvedValue({
+        data: { dimension_ratings: ratings },
+        model: step.model.name,
+        usage: { inputTokens: 900, outputTokens: 150 },
+        latencyMs: 700,
+      });
 
     it('attaches the PDF ahead of the text and keeps its path out of the prompt', async () => {
       await evaluator.evaluate(input());
@@ -123,12 +161,14 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir }) => {
     // Python reads each subject's file by the path the contract names; this holds the
     // TypeScript imports to the same files, so a swapped import cannot send the wrong rubric.
     it.each(SUBJECTS)('sends the contract’s %s system prompt for that subject', async (subject) => {
+      answer(ratingsFor(rubric, subject));
       await evaluator.evaluate(input({ subject }));
       const files = (step.prompt.messages[0] as { variants: { files: Record<string, { source_path: string }> } }).variants.files;
       expect(call().messages[0].content).toBe(readFileSync(join(dir, files[subject].source_path), 'utf-8'));
     });
 
     it('fills the subject and grade into the user prompt', async () => {
+      answer(ratingsFor(rubric, 'science'));
       await evaluator.evaluate(input({ subject: 'science', grade_level: '7' }));
       const template = readFileSync(join(dir, 'user.txt'), 'utf-8');
       expect(call().messages[1].content).toBe(template.replace('{subject}', 'science').replace('{grade_level}', '7'));
@@ -146,6 +186,76 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir }) => {
       expect(result.result).toEqual(RATINGS);
       expect(result.metadata.model).toBe(`${step.model.provider}:${step.model.name}`);
       expect(readOutcome(result, Evaluator.metadata.outcome).score).toBeUndefined();
+    });
+
+    it('attaches page images in page order and keeps their paths out of the prompt', async () => {
+      await evaluator.evaluate(pageInput());
+      expect(call().attachments).toEqual(
+        PAGES.map((page) => ({ type: 'image', data: new Uint8Array(readFileSync(page)), mediaType: 'image/png', position: 'before_text' })),
+      );
+      for (const message of call().messages) for (const page of PAGES) expect(message.content).not.toContain(page);
+    });
+  });
+
+  describe('the rubric check', () => {
+    let evaluator: InstanceType<typeof Evaluator>;
+    let mockProvider: LLMProvider;
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      evaluator = new Evaluator({ googleApiKey: 'test-key', telemetry: false });
+      // @ts-expect-error accessing private for testing
+      mockProvider = evaluator.provider;
+    });
+
+    const answer = (ratings: Rating[]) =>
+      vi.mocked(mockProvider.generateStructured).mockResolvedValue({
+        data: { dimension_ratings: ratings },
+        model: step.model.name,
+        usage: { inputTokens: 900, outputTokens: 150 },
+        latencyMs: 700,
+      });
+
+    it('sets names and essential from the rubric and returns rubric order', async () => {
+      const answered = ratingsFor(rubric, 'math')
+        .reverse()
+        .map((r) => ({ ...r, essential: !r.essential }));
+      answer(answered);
+      const { result } = await evaluator.evaluate(input());
+      const math = rubric.math;
+      expect(result.dimension_ratings.map((r) => r.dimension_id)).toEqual(math.map((d) => d.dimension_id));
+      expect(result.dimension_ratings.map((r) => r.essential)).toEqual(math.map((d) => d.essential));
+      expect(result.dimension_ratings.map((r) => r.dimension)).toEqual(math.map((d) => d.dimension));
+      // Scores and explanations are the model's own, untouched.
+      const byId = new Map(answered.map((r) => [r.dimension_id, r]));
+      for (const r of result.dimension_ratings) {
+        expect(r.score).toBe(byId.get(r.dimension_id)!.score);
+        expect(r.explanation).toBe(byId.get(r.dimension_id)!.explanation);
+      }
+    });
+
+    it.each([
+      ['missing', (rs: Rating[]) => rs.slice(0, -1)],
+      ['repeated', (rs: Rating[]) => [...rs, rs[0]]],
+      ['other subject', (rs: Rating[]) => [...rs.slice(0, -1), ratingsFor(rubric, 'ela')[0]]],
+    ] as const)('raises when a dimension is %s', async (_fault, fault) => {
+      answer(fault(ratingsFor(rubric, 'math')));
+      await expect(evaluator.evaluate(input())).rejects.toThrow(LLMOutputProcessingError);
+      await expect(evaluator.evaluate(input())).rejects.toThrow(/do not match the math rubric/);
+    });
+
+    it('holds the rubric table equal to the contract’s rubric.json', () => {
+      const declared = JSON.parse(readFileSync(join(dir, 'rubric.json'), 'utf-8')) as Record<string, unknown>;
+      const subjects = Object.fromEntries(Object.entries(declared).filter(([k]) => !k.startsWith('$')));
+      expect(JSON.parse(JSON.stringify(rubric))).toEqual(subjects);
+    });
+
+    it('holds the rubric ids and names equal to the output schema’s enums', () => {
+      const output = JSON.parse(readFileSync(join(dir, 'output_schema.json'), 'utf-8'));
+      const rating = output.$defs.DimensionRating.properties;
+      const all = Object.values(rubric).flat();
+      expect(all.map((d) => d.dimension_id).sort()).toEqual([...rating.dimension_id.enum].sort());
+      expect([...new Set(all.map((d) => d.dimension))].sort()).toEqual([...rating.dimension.enum].sort());
     });
   });
 
@@ -170,7 +280,14 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir }) => {
 
     it('rejects a subject outside its enum', () => reject({ resource_pdf_paths: [PDF], subject: 'history' }, /subject/));
     it('rejects a missing subject', () => reject({ resource_pdf_paths: [PDF] }, /subject is required/));
-    it('rejects a missing PDF', () => reject({ subject: 'math' }, /resource_pdf_paths is required/));
+    it('rejects neither a PDF nor images', () =>
+      reject({ subject: 'math' }, /Provide exactly one of resource_pdf_paths, image_paths; received none/));
+    it('rejects both a PDF and images', () =>
+      reject({ resource_pdf_paths: [PDF], image_paths: PAGES, subject: 'math' }, /received resource_pdf_paths, image_paths/));
+    it('rejects a page that is not an image by its bytes', () =>
+      reject({ image_paths: [PAGES[0], PDF], subject: 'math' }, /image_paths\[1\]/));
+    it('rejects more than 25 pages', () =>
+      reject({ image_paths: Array(26).fill(PAGES[0]), subject: 'math' }, /at most 25 items; received 26/));
     it('rejects a single path passed as a string', () =>
       reject({ resource_pdf_paths: PDF, subject: 'math' }, /resource_pdf_paths must be an array/));
     it('rejects more than one PDF', () => reject({ resource_pdf_paths: [PDF, PDF], subject: 'math' }, /at most 1 item; received 2/));
