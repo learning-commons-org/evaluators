@@ -479,7 +479,9 @@ class TestBundling:
         assert generator.discover_contracts(evals_root) == []
 
         (schemas_root / "a" / "b").mkdir(parents=True)
-        (schemas_root / "a" / "b" / "old.py").write_text(f"{generator.GENERATED_MARKER}\n")
+        (schemas_root / "a" / "b" / "old.py").write_text(
+            f"{generator.GENERATED_MARKER}\n", encoding="utf-8"
+        )
         assert generator.discover_contracts(evals_root) == [config_path]
 
     def test_a_hand_written_module_does_not_opt_a_contract_in(
@@ -494,7 +496,7 @@ class TestBundling:
         )
         monkeypatch.setattr(generator, "_SCHEMAS_ROOT", schemas_root)
         (schemas_root / "a" / "b").mkdir(parents=True)
-        (schemas_root / "a" / "b" / "c.py").write_text("# hand-written\n")
+        (schemas_root / "a" / "b" / "c.py").write_text("# hand-written\n", encoding="utf-8")
         assert generator.discover_contracts(evals_root) == []
 
     def test_sha256_drift_fails_the_build(self, tmp_path: Path) -> None:
