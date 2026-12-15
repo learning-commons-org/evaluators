@@ -6,7 +6,8 @@ on:
       - main
     paths:
       - "sdks/python/**"
-      # The package bundles evals/ contracts; a registry change must re-run check-generated.
+      # The package bundles evals/ contracts at build time; a registry change must re-run
+      # check-generated and check-package.
       - "evals/**"
       - ".github/workflows/test-sdk-python.yml"
       # The coverage job uploads under the flags and thresholds this file defines.

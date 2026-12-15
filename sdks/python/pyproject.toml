@@ -116,6 +116,8 @@ dev = [
     # Reads the vendored OpenAPI spec for the taxonomy drift check in the same script.
     # Declared rather than leaned on as a transitive dependency of the generator above.
     "ruamel.yaml>=0.18,<1",
+    # `make check-package` builds the sdist and wheel the way the publish workflow does.
+    "build>=1.2",
 ]
 
 [project.urls]
@@ -131,9 +133,9 @@ where = ["src"]
 learning_commons_evaluators = [
     "py.typed",
     # The evals/ registry as the package ships it: config.json, input and output
-    # schemas, and the prompt files each contract names. Written by
-    # `make generate-contracts` (scripts/generate_contracts.py) and read by
-    # contracts/loader.py; the canonical copy is evals/ at the repo root.
+    # schemas, and the prompt files each contract names. Not committed: setup.py writes
+    # it from evals/ at the start of every build (scripts/generate_contracts.py --bundle),
+    # and contracts/loader.py reads it. `make check-package` verifies both archives carry it.
     "contracts/_generated/**/*.json",
     "contracts/_generated/**/*.txt",
 ]

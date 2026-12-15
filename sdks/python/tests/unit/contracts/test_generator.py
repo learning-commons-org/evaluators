@@ -456,15 +456,16 @@ class TestEmitter:
 
 
 class TestBundling:
-    def test_discovers_every_bundled_contract(self) -> None:
+    def test_discovers_a_contract_for_every_schema_module(self) -> None:
         paths = generator.discover_contracts()
-        assert len(paths) == len(list(generator._BUNDLE_ROOT.glob("*/*/*/config.json")))
+        modules = {p for p in generator.existing_schema_modules() if p.name != "__init__.py"}
+        assert len(paths) == len(modules)
         assert paths == sorted(paths)
 
     def test_a_renamed_contract_stays_bundled(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        evals_root, bundle_root = tmp_path / "evals", tmp_path / "bundle"
+        evals_root, schemas_root = tmp_path / "evals", tmp_path / "schemas"
         config_path = _write_contract(
             evals_root / "a" / "b" / "c",
             evaluator_id="a.b.new",
@@ -474,12 +475,27 @@ class TestBundling:
         config = json.loads(config_path.read_text(encoding="utf-8"))
         config["evaluator"]["id_history"] = ["a.b.old"]
         config_path.write_text(json.dumps(config))
-        monkeypatch.setattr(generator, "_BUNDLE_ROOT", bundle_root)
+        monkeypatch.setattr(generator, "_SCHEMAS_ROOT", schemas_root)
         assert generator.discover_contracts(evals_root) == []
 
-        (bundle_root / "a" / "b" / "old").mkdir(parents=True)
-        (bundle_root / "a" / "b" / "old" / "config.json").write_text("{}")
+        (schemas_root / "a" / "b").mkdir(parents=True)
+        (schemas_root / "a" / "b" / "old.py").write_text(f"{generator.GENERATED_MARKER}\n")
         assert generator.discover_contracts(evals_root) == [config_path]
+
+    def test_a_hand_written_module_does_not_opt_a_contract_in(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        evals_root, schemas_root = tmp_path / "evals", tmp_path / "schemas"
+        _write_contract(
+            evals_root / "a" / "b" / "c",
+            evaluator_id="a.b.c",
+            input_schema={"type": "object", "properties": {}},
+            output_schema={"type": "object", "properties": {}},
+        )
+        monkeypatch.setattr(generator, "_SCHEMAS_ROOT", schemas_root)
+        (schemas_root / "a" / "b").mkdir(parents=True)
+        (schemas_root / "a" / "b" / "c.py").write_text("# hand-written\n")
+        assert generator.discover_contracts(evals_root) == []
 
     def test_sha256_drift_fails_the_build(self, tmp_path: Path) -> None:
         directory = tmp_path / "a" / "b" / "c"
@@ -552,10 +568,46 @@ class TestBundling:
             generator.plan_contract(config_path)
 
     def test_committed_files_are_up_to_date(self) -> None:
-        # The same assertion CI makes with ``make check-generated``: the bundle and the
-        # schema modules match evals/ exactly, and nothing generated is orphaned.
-        planned = generator.plan_all(generator.discover_contracts())
+        # The same assertion CI makes with ``make check-generated``: the schema modules
+        # match evals/ exactly, and none is orphaned.
+        planned = [f for f in generator.plan_all(generator.discover_contracts()) if not f.bundled]
         for item in planned:
             assert item.path.exists(), item.path
             assert item.path.read_bytes() == item.content, item.path
-        assert generator.existing_generated_files() == {item.path for item in planned}
+        assert generator.existing_schema_modules() == {item.path for item in planned}
+
+    def test_the_bundle_matches_evals(self) -> None:
+        # The bundle the tests read is the one a build would ship; `make test` rebuilds it.
+        planned = [f for f in generator.plan_all(generator.discover_contracts()) if f.bundled]
+        for item in planned:
+            assert item.path.read_bytes() == item.content, item.path
+        assert generator.existing_bundle_files() == {item.path for item in planned}
+
+    def test_check_ignores_the_bundle(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        monkeypatch.setattr(generator, "_BUNDLE_ROOT", tmp_path / "absent")
+        assert generator.main(["--check"]) == 0
+        assert "MISSING" not in capsys.readouterr().out
+
+    def test_bundle_mode_writes_only_the_bundle(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        bundle_root, schemas_root = tmp_path / "bundle", tmp_path / "schemas"
+        config_path = _write_contract(
+            tmp_path / "evals" / "a" / "b" / "c",
+            evaluator_id="a.b.c",
+            input_schema={"type": "object", "properties": {}},
+            output_schema={"type": "object", "properties": {}},
+        )
+        monkeypatch.setattr(generator, "_BUNDLE_ROOT", bundle_root)
+        monkeypatch.setattr(generator, "_SCHEMAS_ROOT", schemas_root)
+        (bundle_root / "x" / "y" / "orphan").mkdir(parents=True)
+        (bundle_root / "x" / "y" / "orphan" / "config.json").write_text("{}")
+
+        assert generator.cmd_generate([config_path], bundle_only=True) == 0
+        assert (bundle_root / "a" / "b" / "c" / "config.json").read_bytes() == (
+            config_path.read_bytes()
+        )
+        assert not (bundle_root / "x").exists()
+        assert not schemas_root.exists()
