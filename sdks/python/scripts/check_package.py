@@ -33,10 +33,9 @@ from types import ModuleType
 _SDK_ROOT = Path(__file__).resolve().parent.parent
 _REPO_ROOT = _SDK_ROOT.parent.parent
 
-#: Never copied into the clean source tree: the bundle itself, anything a previous build or
-#: install left behind, and local environments and caches.
-_NOT_SOURCE = shutil.ignore_patterns(
-    "_generated",
+#: Never copied into the clean source tree: anything a previous build or install left
+#: behind, and local environments and caches.
+_ARTIFACTS = shutil.ignore_patterns(
     "build",
     "dist",
     "*.egg-info",
@@ -48,11 +47,19 @@ _NOT_SOURCE = shutil.ignore_patterns(
 )
 
 
+def _not_source(directory: str, names: list[str]) -> set[str]:
+    """Build artifacts, and the contract bundle; other ``_generated`` trees are source."""
+    ignored = set(_ARTIFACTS(directory, names))
+    if Path(directory).name == "contracts":
+        ignored.add("_generated")
+    return ignored
+
+
 def _clean_source(root: Path) -> Path:
     """A copy of sdks/python with no bundle, at the same path relative to a copy of evals/."""
     sdk = root / "sdks" / "python"
-    shutil.copytree(_SDK_ROOT, sdk, ignore=_NOT_SOURCE)
-    shutil.copytree(_REPO_ROOT / "evals", root / "evals", ignore=_NOT_SOURCE)
+    shutil.copytree(_SDK_ROOT, sdk, ignore=_not_source)
+    shutil.copytree(_REPO_ROOT / "evals", root / "evals", ignore=_ARTIFACTS)
     return sdk
 
 
