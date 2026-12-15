@@ -11,7 +11,7 @@
   "properties": {
     "resource_pdf_paths": {
       "type": "array",
-      "description": "Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or image_paths, not both.",
+      "description": "Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or resource_image_paths, not both.",
       "minItems": 1,
       "maxItems": 1,
       "items": {
@@ -29,7 +29,7 @@
         }
       }
     },
-    "image_paths": {
+    "resource_image_paths": {
       "type": "array",
       "description": "Alternative to resource_pdf_paths: the same resource as page images, one path per page, in page order (the first path is page 1). Include any answer key pages. Provide either this or resource_pdf_paths, not both.",
       "minItems": 1,
@@ -45,7 +45,7 @@
           ],
           "detect": "signature",
           "min_bytes": 64,
-          "max_bytes": 5242880,
+          "max_bytes": 500000,
           "min_edge": 16,
           "max_edge": 2560
         }
@@ -67,7 +67,7 @@
         "7",
         "8"
       ],
-      "description": "Optional target grade: 6, 7 or 8, matching the evaluator's supported grades."
+      "description": "Target grade: 6, 7 or 8, matching the evaluator's supported grades."
     }
   },
   "oneOf": [
@@ -78,7 +78,7 @@
     },
     {
       "required": [
-        "image_paths"
+        "resource_image_paths"
       ]
     }
   ]

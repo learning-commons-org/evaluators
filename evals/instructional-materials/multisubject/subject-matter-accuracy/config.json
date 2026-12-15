@@ -28,15 +28,15 @@
               "files": {
                 "math": {
                   "source_path": "prompts/system_math.txt",
-                  "sha256": "01f1295c846c081802e38665b8470cc22edf9a9fff4a3a05414834c29c2def43"
+                  "sha256": "50effe1a3380a834acc17ec9f89c1c64adaf590c47003e84dcd90f32d891b941"
                 },
                 "ela": {
                   "source_path": "prompts/system_ela.txt",
-                  "sha256": "0c5b427b7ad91b2092c072ebae346ba8807232c5e3eeafe8f7f30c554ec5d35a"
+                  "sha256": "e227a0d37a6cbace0709130d33f8ace82c392aab2c9fd332fa41849d0f5395e5"
                 },
                 "science": {
                   "source_path": "prompts/system_science.txt",
-                  "sha256": "19640f7aabdce45eb27e8fef0a20e0ac03d9cc2e87ccffb37adf1caccda7fb1c"
+                  "sha256": "a917f10f26f78c0d1b0f56238f1d9e693118efc92da800fb17e6109a190f1b3e"
                 }
               }
             }

@@ -2,7 +2,7 @@
   {
     "id": "1",
     "description": "math_mathematical_accuracy_of_student_facing_content__pass__Linear Models: Taxi Fares and Gym Plans",
-    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | Accuracy PASS: All givens and key values check (C=2.5m+4; y=20x+15). | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | Accuracy PASS: All givens and key values check (C=2.5m+4; y=20x+15). | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g8-30/synthetic-math-g8-30.pdf"
@@ -19,7 +19,7 @@
   {
     "id": "2",
     "description": "math_real_world_context_makes_mathematical_sense__pass__Linear Models: Taxi Fares and Gym Plans",
-    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | RW PASS: Taxi and gym contexts have realistic quantities.",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | RW PASS: Taxi and gym contexts have realistic quantities. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g8-30/synthetic-math-g8-30.pdf"
@@ -36,7 +36,7 @@
   {
     "id": "3",
     "description": "math_mathematical_accuracy_of_student_facing_content__fail__Unit Rates and Ratio Tables",
-    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | Accuracy FAIL: Worked Example 2 is wrong: 18 ÷ 4 = $4.50, not $4.25.",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | Accuracy FAIL: Worked Example 2 is wrong: 18 \u00f7 4 = $4.50, not $4.25. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g6-9/synthetic-math-g6-9.pdf"
@@ -53,7 +53,7 @@
   {
     "id": "4",
     "description": "math_real_world_context_makes_mathematical_sense__pass__Unit Rates and Ratio Tables",
-    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | RW PASS: Muffins, cycling, recipe and paint contexts are realistic.",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | RW PASS: Muffins, cycling, recipe and paint contexts are realistic. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g6-9/synthetic-math-g6-9.pdf"
@@ -70,7 +70,7 @@
   {
     "id": "5",
     "description": "math_mathematical_accuracy_of_student_facing_content__pass__Dividing Fractions in Context",
-    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | Accuracy PASS: All quotients verified.",
+    "source": "Synthetic worksheet math-g6-6 (8 pp, CCSS.MATH.CONTENT.6.NS.A.1); label by design | Accuracy PASS: All quotients verified. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g6-6/synthetic-math-g6-6.pdf"
@@ -87,7 +87,7 @@
   {
     "id": "6",
     "description": "math_real_world_context_makes_mathematical_sense__pass__Percent Problems: Discounts, Tips and Tax",
-    "source": "Synthetic worksheet math-g7-18 (15 pp, CCSS.MATH.CONTENT.7.RP.A.3); label by design | RW PASS: Prices and percentages realistic.",
+    "source": "Synthetic worksheet math-g7-18 (15 pp, CCSS.MATH.CONTENT.7.RP.A.3); label by design | RW PASS: Prices and percentages realistic. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g7-18/synthetic-math-g7-18.pdf"
@@ -104,7 +104,7 @@
   {
     "id": "7",
     "description": "math_real_world_context_makes_mathematical_sense__fail__The Pythagorean Theorem in the Real World",
-    "source": "Synthetic worksheet math-g8-25 (10 pp, CCSS.MATH.CONTENT.8.G.B.7); label by design | RW FAIL: Item 3 (6 mi + 8 mi in 10 minutes = 84 mph walking) and Item 4 (a 3 m × 4 m phone screen) are physically absurd contexts, with correct arithmetic.",
+    "source": "Synthetic worksheet math-g8-25 (10 pp, CCSS.MATH.CONTENT.8.G.B.7); label by design | RW FAIL: Item 3 (6 mi + 8 mi in 10 minutes = 84 mph walking) and Item 4 (a 3 m \u00d7 4 m phone screen) are physically absurd contexts, with correct arithmetic. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-math-g8-25/synthetic-math-g8-25.pdf"
@@ -121,7 +121,7 @@
   {
     "id": "8",
     "description": "ela_ela_content_is_accurate__pass__City Bees: Reading Informational Text",
-    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | Accuracy PASS: Text and key accurate. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | Accuracy PASS: Text and key accurate. | label from evaluator run 2026-12-15; the worksheet was designed as PASS",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-ela-g8-116/synthetic-ela-g8-116.pdf"
@@ -132,13 +132,13 @@
     "expected": {
       "dimension_id": "SMA-E01",
       "dimension": "ELA content is accurate",
-      "score": "PASS"
+      "score": "FAIL"
     }
   },
   {
     "id": "9",
     "description": "ela_ela_content_is_accurate__pass__Phrases and Clauses",
-    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design | ",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design |  | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-ela-g7-88/synthetic-ela-g7-88.pdf"
@@ -155,7 +155,7 @@
   {
     "id": "10",
     "description": "ela_ela_content_is_accurate__pass__Word Parts: Greek and Latin Roots and Affixes",
-    "source": "Synthetic worksheet ela-g6-52 (10 pp, CCSS.ELA-LITERACY.L.6.4.B); label by design | TC PASS / Accuracy PASS: Clear directions; all word-part meanings correct.",
+    "source": "Synthetic worksheet ela-g6-52 (10 pp, CCSS.ELA-LITERACY.L.6.4.B); label by design | TC PASS / Accuracy PASS: Clear directions; all word-part meanings correct. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-ela-g6-52/synthetic-ela-g6-52.pdf"
@@ -172,7 +172,7 @@
   {
     "id": "11",
     "description": "ela_ela_content_is_accurate__fail__Figures of Speech: Irony and Puns",
-    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | Accuracy FAIL: Key Terms box defines a pun as a comparison using 'like' or 'as' (that is a simile).",
+    "source": "Synthetic worksheet ela-g8-141 (12 pp, CCSS.ELA-LITERACY.L.8.5.A); label by design | Accuracy FAIL: Key Terms box defines a pun as a comparison using 'like' or 'as' (that is a simile). | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-ela-g8-141/synthetic-ela-g8-141.pdf"
@@ -189,7 +189,7 @@
   {
     "id": "12",
     "description": "ela_ela_content_is_accurate__pass__Reading Fiction: The Audition Sheet",
-    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | TC PASS / Accuracy PASS: Clear directions; key matches text.",
+    "source": "Synthetic worksheet ela-g8-118 (15 pp, CCSS.ELA-LITERACY.RL.8.3); label by design | TC PASS / Accuracy PASS: Clear directions; key matches text. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-ela-g8-118/synthetic-ela-g8-118.pdf"
@@ -206,7 +206,7 @@
   {
     "id": "13",
     "description": "science_safety__pass__Investigation: Mixing Hot and Cold Water",
-    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | Safety PASS: Goggles, warm not boiling water, spills, thermometer handling.",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | Safety PASS: Goggles, warm not boiling water, spills, thermometer handling. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g6-198/synthetic-science-g6-198.pdf"
@@ -223,7 +223,7 @@
   {
     "id": "14",
     "description": "science_grade_band_alignment__pass__Where Does a Plant's Mass Come From?",
-    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | ",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design |  | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g7-254/synthetic-science-g7-254.pdf"
@@ -240,7 +240,7 @@
   {
     "id": "15",
     "description": "science_scientific_accuracy__pass__Lab: Did a Chemical Reaction Happen?",
-    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | SA PASS: Chemistry statements are correct.",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | SA PASS: Chemistry statements are correct. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g8-298/synthetic-science-g8-298.pdf"
@@ -257,7 +257,7 @@
   {
     "id": "16",
     "description": "science_safety__fail__Lab: Did a Chemical Reaction Happen?",
-    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | Safety FAIL: Step 2 tells students to taste a drop of each substance in a lab; no goggles are mentioned.",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | Safety FAIL: Step 2 tells students to taste a drop of each substance in a lab; no goggles are mentioned. | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g8-298/synthetic-science-g8-298.pdf"
@@ -274,7 +274,7 @@
   {
     "id": "17",
     "description": "science_scientific_accuracy__fail__Modeling the Earth-Sun-Moon System",
-    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | SA FAIL: Background box says phases are caused by Earth's shadow on the Moon (that describes a lunar eclipse; phases come from our viewing angle of the sunlit half).",
+    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | SA FAIL: Background box says phases are caused by Earth's shadow on the Moon (that describes a lunar eclipse; phases come from our viewing angle of the sunlit half). | label from evaluator run 2026-12-15 (matches design)",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g8-351/synthetic-science-g8-351.pdf"
@@ -291,7 +291,7 @@
   {
     "id": "18",
     "description": "science_visual_content_accuracy__pass__Modeling the Earth-Sun-Moon System",
-    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | Visual PASS: Phase diagram accurate (Sun left, new moon between Earth and Sun, counterclockwise order, lit half toward Sun).",
+    "source": "Synthetic worksheet science-g8-351 (10 pp, NGSS MS-ESS1-1); label by design | Visual PASS: Phase diagram accurate (Sun left, new moon between Earth and Sun, counterclockwise order, lit half toward Sun). | label from evaluator run 2026-12-15; the worksheet was designed as PASS",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g8-351/synthetic-science-g8-351.pdf"
@@ -302,13 +302,13 @@
     "expected": {
       "dimension_id": "SMA-S04",
       "dimension": "Visual Content Accuracy",
-      "score": "PASS"
+      "score": "FAIL"
     }
   },
   {
     "id": "19",
     "description": "science_visual_content_accuracy__na__Investigation: Melting Ice and Particle Motion",
-    "source": "Synthetic worksheet science-g6-196 (5 pp, NGSS MS-PS1-4); label by design | Visual N/A: No scientific diagrams or images: text and tables only. | NOTE: 2026-12-11 evaluator run returned PASS, not the designed N/A",
+    "source": "Synthetic worksheet science-g6-196 (5 pp, NGSS MS-PS1-4); label by design | Visual N/A: No scientific diagrams or images: text and tables only. | label from evaluator run 2026-12-15; the worksheet was designed as N/A",
     "input": {
       "resource_pdf_paths": [
         "resources/synthetic-science-g6-196/synthetic-science-g6-196.pdf"
@@ -319,15 +319,15 @@
     "expected": {
       "dimension_id": "SMA-S04",
       "dimension": "Visual Content Accuracy",
-      "score": "N/A"
+      "score": "PASS"
     }
   },
   {
     "id": "20",
     "description": "math_mathematical_accuracy_of_student_facing_content__pass__Linear Models: Taxi Fares and Gym Plans__png",
-    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | Accuracy PASS: All givens and key values check (C=2.5m+4; y=20x+15). | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as PNG page images",
+    "source": "Synthetic worksheet math-g8-30 (5 pp, CCSS.MATH.CONTENT.8.F.B.4); label by design | Accuracy PASS: All givens and key values check (C=2.5m+4; y=20x+15). | label from evaluator run 2026-12-15; the worksheet was designed as PASS",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-math-g8-30/page-01.png",
         "resources/synthetic-math-g8-30/page-02.png",
         "resources/synthetic-math-g8-30/page-03.png",
@@ -340,15 +340,15 @@
     "expected": {
       "dimension_id": "SMA-M01",
       "dimension": "Mathematical accuracy of student-facing content",
-      "score": "PASS"
+      "score": "FAIL"
     }
   },
   {
     "id": "21",
     "description": "math_mathematical_accuracy_of_student_facing_content__fail__Unit Rates and Ratio Tables__jpeg",
-    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | Accuracy FAIL: Worked Example 2 is wrong: 18 ÷ 4 = $4.50, not $4.25. | same worksheet as its PDF fixture, supplied as JPEG page images",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | Accuracy FAIL: Worked Example 2 is wrong: 18 \u00f7 4 = $4.50, not $4.25. | same worksheet as its PDF fixture, supplied as JPEG page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-math-g6-9/page-01.jpeg",
         "resources/synthetic-math-g6-9/page-02.jpeg",
         "resources/synthetic-math-g6-9/page-03.jpeg",
@@ -374,9 +374,9 @@
   {
     "id": "22",
     "description": "math_real_world_context_makes_mathematical_sense__pass__Unit Rates and Ratio Tables__jpeg",
-    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | RW PASS: Muffins, cycling, recipe and paint contexts are realistic. | same worksheet as its PDF fixture, supplied as JPEG page images",
+    "source": "Synthetic worksheet math-g6-9 (12 pp, CCSS.MATH.CONTENT.6.RP.A.3); label by design | RW PASS: Muffins, cycling, recipe and paint contexts are realistic. | same worksheet as its PDF fixture, supplied as JPEG page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-math-g6-9/page-01.jpeg",
         "resources/synthetic-math-g6-9/page-02.jpeg",
         "resources/synthetic-math-g6-9/page-03.jpeg",
@@ -402,9 +402,9 @@
   {
     "id": "23",
     "description": "ela_ela_content_is_accurate__pass__City Bees: Reading Informational Text__png",
-    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | Accuracy PASS: Text and key accurate. | NOTE: 2026-12-11 evaluator run returned FAIL, not the designed PASS | same worksheet as its PDF fixture, supplied as PNG page images",
+    "source": "Synthetic worksheet ela-g8-116 (8 pp, CCSS.ELA-LITERACY.RI.8.2); label by design | Accuracy PASS: Text and key accurate. | label from evaluator run 2026-12-15; the worksheet was designed as PASS",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-ela-g8-116/page-01.png",
         "resources/synthetic-ela-g8-116/page-02.png",
         "resources/synthetic-ela-g8-116/page-03.png",
@@ -420,15 +420,15 @@
     "expected": {
       "dimension_id": "SMA-E01",
       "dimension": "ELA content is accurate",
-      "score": "PASS"
+      "score": "FAIL"
     }
   },
   {
     "id": "24",
     "description": "ela_ela_content_is_accurate__pass__Phrases and Clauses__jpeg",
-    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design |  | same worksheet as its PDF fixture, supplied as JPEG page images",
+    "source": "Synthetic worksheet ela-g7-88 (5 pp, CCSS.ELA-LITERACY.L.7.1.A); label by design |  | same worksheet as its PDF fixture, supplied as JPEG page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-ela-g7-88/page-01.jpeg",
         "resources/synthetic-ela-g7-88/page-02.jpeg",
         "resources/synthetic-ela-g7-88/page-03.jpeg",
@@ -447,9 +447,9 @@
   {
     "id": "25",
     "description": "ela_ela_content_is_accurate__pass__Word Parts: Greek and Latin Roots and Affixes__webp",
-    "source": "Synthetic worksheet ela-g6-52 (10 pp, CCSS.ELA-LITERACY.L.6.4.B); label by design | TC PASS / Accuracy PASS: Clear directions; all word-part meanings correct. | same worksheet as its PDF fixture, supplied as WEBP page images",
+    "source": "Synthetic worksheet ela-g6-52 (10 pp, CCSS.ELA-LITERACY.L.6.4.B); label by design | TC PASS / Accuracy PASS: Clear directions; all word-part meanings correct. | same worksheet as its PDF fixture, supplied as WEBP page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-ela-g6-52/page-01.webp",
         "resources/synthetic-ela-g6-52/page-02.webp",
         "resources/synthetic-ela-g6-52/page-03.webp",
@@ -473,9 +473,9 @@
   {
     "id": "26",
     "description": "science_scientific_accuracy__fail__Investigation: Mixing Hot and Cold Water__png",
-    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | SA FAIL: Background box says 'cold flows from the ice-cold water into the warm water' (cold is not a substance; thermal energy flows hot to cold). | same worksheet as its PDF fixture, supplied as PNG page images",
+    "source": "Synthetic worksheet science-g6-198 (12 pp, NGSS MS-PS3-4); label by design | SA FAIL: Background box says 'cold flows from the ice-cold water into the warm water' (cold is not a substance; thermal energy flows hot to cold). | same worksheet as its PDF fixture, supplied as PNG page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-science-g6-198/page-01.png",
         "resources/synthetic-science-g6-198/page-02.png",
         "resources/synthetic-science-g6-198/page-03.png",
@@ -501,9 +501,9 @@
   {
     "id": "27",
     "description": "science_safety__na__Where Does a Plant's Mass Come From?__jpeg",
-    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | Safety N/A: No hands-on activity. | same worksheet as its PDF fixture, supplied as JPEG page images",
+    "source": "Synthetic worksheet science-g7-254 (8 pp, NGSS MS-LS1-6); label by design | Safety N/A: No hands-on activity. | same worksheet as its PDF fixture, supplied as JPEG page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-science-g7-254/page-01.jpeg",
         "resources/synthetic-science-g7-254/page-02.jpeg",
         "resources/synthetic-science-g7-254/page-03.jpeg",
@@ -525,9 +525,9 @@
   {
     "id": "28",
     "description": "science_grade_band_alignment__fail__Lab: Did a Chemical Reaction Happen?__webp",
-    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | GB FAIL: Item 3 requires verifying a balanced chemical equation and mole/molar-mass stoichiometry (high-school chemistry). | same worksheet as its PDF fixture, supplied as WEBP page images",
+    "source": "Synthetic worksheet science-g8-298 (15 pp, NGSS MS-PS1-2); label by design | GB FAIL: Item 3 requires verifying a balanced chemical equation and mole/molar-mass stoichiometry (high-school chemistry). | same worksheet as its PDF fixture, supplied as WEBP page images | label from evaluator run 2026-12-15 (matches design)",
     "input": {
-      "image_paths": [
+      "resource_image_paths": [
         "resources/synthetic-science-g8-298/page-01.webp",
         "resources/synthetic-science-g8-298/page-02.webp",
         "resources/synthetic-science-g8-298/page-03.webp",

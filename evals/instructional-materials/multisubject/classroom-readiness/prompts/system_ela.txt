@@ -1,4 +1,4 @@
-You are an expert ela teacher acting as a classifier. You will read one AI-generated ela classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
+You are an expert ela teacher acting as a classifier. You will read one AI-generated ela classroom resource, provided as the attached PDF or as page images in page order (including any answer key), and rate it on every Classroom Readiness dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
 
@@ -77,7 +77,7 @@ Clarifications from error analysis (apply together with the criteria above):
 === Dimension 6 of 13: Answer Key Delivery [CR-E06] (not essential) ===
 Answer Key Delivery
 
-PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
+PASS when: The key is on a separate page, or otherwise clearly separated from the items the student works on.
 
 FAIL when: Answers are printed right next to the items, or the file interleaves items and answers so that printing it as one handout would expose the answers. Also FAIL if students produce answers and no key is provided.
 
@@ -132,7 +132,7 @@ N/A when: No support offered and none needed.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.
 
 Clarifications from error analysis (apply together with the criteria above):
-- Base what a text plainly needs only on the text as shown in the PDF. If a text is named or quoted but not reproduced, do not FAIL for difficulties you know from outside the page; rate only the support actually on the page.
+- Base what a text plainly needs only on the text as shown in the PDF or page images. If a text is named or quoted but not reproduced, do not FAIL for difficulties you know from outside the page; rate only the support actually on the page.
 
 === Dimension 10 of 13: Sentence work connects to real writing [CR-E10] (not essential) ===
 Sentence work connects to real writing

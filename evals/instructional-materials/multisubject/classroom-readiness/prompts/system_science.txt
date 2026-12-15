@@ -1,4 +1,4 @@
-You are an expert science teacher acting as a classifier. You will read one AI-generated science classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
+You are an expert science teacher acting as a classifier. You will read one AI-generated science classroom resource, provided as the attached PDF or as page images in page order (including any answer key), and rate it on every Classroom Readiness dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
 
@@ -80,7 +80,7 @@ Clarifications from error analysis (apply together with the criteria above):
 === Dimension 6 of 10: Answer Key Delivery [CR-S06] (not essential) ===
 Answer Key Delivery
 
-PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
+PASS when: The key is on a separate page, or otherwise clearly separated from the items the student works on.
 
 FAIL when: Answers are printed right next to the items, or the file interleaves items and answers so that printing it as one handout would expose the answers. Also FAIL if students produce answers and no key is provided.
 
