@@ -6,6 +6,10 @@ the sdist has to carry it because a wheel built from the sdist has no ``evals/``
 ``python -m build`` builds the wheel from the sdist, as the publish workflow does, so a
 build that loses the bundle anywhere on that path fails here, on the PR.
 
+The build runs on a copy of ``sdks/python`` with no bundle and no build artifacts, next to
+a copy of ``evals/``. A checkout that is already bundled (as CI's is, after the editable
+install and ``make test``) would otherwise let a broken bundling step pass.
+
 Each archive must hold every file ``generate_contracts.py --bundle`` plans, byte for byte,
 and nothing else under the bundle root.
 
@@ -17,6 +21,7 @@ Usage (from ``sdks/python/``)::
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -26,6 +31,29 @@ from pathlib import Path
 from types import ModuleType
 
 _SDK_ROOT = Path(__file__).resolve().parent.parent
+_REPO_ROOT = _SDK_ROOT.parent.parent
+
+#: Never copied into the clean source tree: the bundle itself, anything a previous build or
+#: install left behind, and local environments and caches.
+_NOT_SOURCE = shutil.ignore_patterns(
+    "_generated",
+    "build",
+    "dist",
+    "*.egg-info",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".*_cache",
+    "htmlcov",
+)
+
+
+def _clean_source(root: Path) -> Path:
+    """A copy of sdks/python with no bundle, at the same path relative to a copy of evals/."""
+    sdk = root / "sdks" / "python"
+    shutil.copytree(_SDK_ROOT, sdk, ignore=_NOT_SOURCE)
+    shutil.copytree(_REPO_ROOT / "evals", root / "evals", ignore=_NOT_SOURCE)
+    return sdk
 
 
 def _load_generator() -> ModuleType:
@@ -92,17 +120,19 @@ def main() -> int:
         return 1
     prefix = next(iter(expected)).split("/_generated/")[0] + "/_generated/"
 
-    with tempfile.TemporaryDirectory() as out:
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "dist"
+        source = _clean_source(Path(tmp) / "src")
         built = subprocess.run(
-            [sys.executable, "-m", "build", "--outdir", out, str(_SDK_ROOT)],
+            [sys.executable, "-m", "build", "--outdir", str(out), str(source)],
             capture_output=True,
             text=True,
         )
         if built.returncode != 0:
             print(built.stdout + built.stderr, file=sys.stderr)
             return built.returncode
-        (wheel,) = Path(out).glob("*.whl")
-        (sdist,) = Path(out).glob("*.tar.gz")
+        (wheel,) = out.glob("*.whl")
+        (sdist,) = out.glob("*.tar.gz")
         problems = _compare(wheel.name, expected, _wheel_files(wheel, prefix))
         problems += _compare(sdist.name, expected, _sdist_files(sdist, prefix))
 
