@@ -3,10 +3,11 @@
 The resource comes as exactly one of two inputs, both lists of local paths read in the
 caller's environment and checked against the contract's bounds before any model call:
 ``resource_pdf_paths``, one PDF with any answer key and teacher notes (``x-pdf``), or
-``image_paths``, one image per page in page order (``x-image``: PNG, JPEG or WebP). The files
+``resource_image_paths``, one image per page in page order (``x-image``: PNG, JPEG or WebP). The files
 are attached to the model request ahead of the text. ``subject`` (``math``, ``ela`` or
 ``science``) selects the system prompt, and with it the rubric dimensions rated;
-``grade_level`` is optional.
+``grade_level``
+(6 to 12) is required.
 
 One model call on Google, so the flow comes from :class:`SingleStepEvaluator`; the model,
 the omitted temperature, the prompt per subject, and the attachments are read from the

@@ -2,7 +2,7 @@
 
 Subject Matter Accuracy and Classroom Readiness share one contract shape: a PDF or page
 images attached ahead of the text, a system prompt chosen by ``subject``, an optional
-``grade_level``, a rating per rubric dimension checked against the rubric, and no single
+``grade_level`` (6-12, required), a rating per rubric dimension checked against the rubric, and no single
 verdict. Each evaluator's test module subclasses
 :class:`MultisubjectSuite` with its own evaluator, models and contract directory.
 """
@@ -95,7 +95,11 @@ class MultisubjectSuite:
         return [str(path) for path in sorted(folder.glob("page-*.png"))]
 
     def page_inputs(self, **overrides: Any) -> dict[str, Any]:
-        return {"image_paths": self.pages(), "subject": "math", "grade_level": "8"} | overrides
+        return {
+            "resource_image_paths": self.pages(),
+            "subject": "math",
+            "grade_level": "8",
+        } | overrides
 
     # Construction and metadata -------------------------------------------------------------
 
@@ -149,7 +153,7 @@ class MultisubjectSuite:
         self.responses = [self.payload(self.ratings("science"))]
         await self.evaluator().evaluate(**self.inputs(subject="science", grade_level="7"))
         user = providers.calls[0]["messages"][1]["content"]
-        template = (self.contract_dir / "user.txt").read_text(encoding="utf-8")
+        template = (self.contract_dir / "prompts/user.txt").read_text(encoding="utf-8")
         assert user == template.replace("{subject}", "science").replace("{grade_level}", "7")
 
     async def test_omits_the_temperature_as_the_contract_declares(
@@ -278,20 +282,35 @@ class MultisubjectSuite:
         await self.reject(providers, "subject", **self.inputs(subject="history"))
 
     async def test_rejects_a_missing_subject(self, providers: ProviderFactory) -> None:
-        await self.reject(providers, "subject is required", resource_pdf_paths=[str(PDF)])
+        await self.reject(
+            providers, "subject is required", resource_pdf_paths=[str(PDF)], grade_level="6"
+        )
+
+    async def test_rejects_a_missing_grade(self, providers: ProviderFactory) -> None:
+        await self.reject(
+            providers, "grade_level is required", resource_pdf_paths=[str(PDF)], subject="math"
+        )
+
+    async def test_rejects_a_grade_outside_6_to_12(self, providers: ProviderFactory) -> None:
+        await self.reject(providers, "grade_level", **self.inputs(grade_level="5"))
+
+    async def test_accepts_every_grade_from_6_to_12(self, providers: ProviderFactory) -> None:
+        for grade in ("6", "7", "8", "9", "10", "11", "12"):
+            await self.evaluator().evaluate(**self.inputs(grade_level=grade))
+        assert len(providers.calls) == 7
 
     async def test_rejects_neither_a_pdf_nor_images(self, providers: ProviderFactory) -> None:
         await self.reject(
             providers,
-            "Provide exactly one of resource_pdf_paths, image_paths; received none",
+            "Provide exactly one of resource_pdf_paths, resource_image_paths; received none",
             subject="math",
         )
 
     async def test_rejects_both_a_pdf_and_images(self, providers: ProviderFactory) -> None:
         await self.reject(
             providers,
-            "received resource_pdf_paths, image_paths",
-            **self.inputs(image_paths=self.pages()),
+            "received resource_pdf_paths, resource_image_paths",
+            **self.inputs(resource_image_paths=self.pages()),
         )
 
     async def test_rejects_a_page_that_is_not_an_image_by_its_bytes(
@@ -299,15 +318,15 @@ class MultisubjectSuite:
     ) -> None:
         await self.reject(
             providers,
-            r"image_paths\[1\]",
-            **self.page_inputs(image_paths=[self.pages()[0], str(PDF)]),
+            r"resource_image_paths\[1\]",
+            **self.page_inputs(resource_image_paths=[self.pages()[0], str(PDF)]),
         )
 
     async def test_rejects_more_than_25_pages(self, providers: ProviderFactory) -> None:
         await self.reject(
             providers,
             "at most 25 items; received 26",
-            **self.page_inputs(image_paths=[self.pages()[0]] * 26),
+            **self.page_inputs(resource_image_paths=[self.pages()[0]] * 26),
         )
 
     async def test_rejects_a_single_path_passed_as_a_string(
@@ -329,7 +348,7 @@ class MultisubjectSuite:
     async def test_rejects_a_file_that_is_not_a_pdf_by_its_bytes(
         self, providers: ProviderFactory
     ) -> None:
-        not_a_pdf = str(self.contract_dir / "user.txt")
+        not_a_pdf = str(self.contract_dir / "prompts/user.txt")
         await self.reject(
             providers, "is not a readable PDF", **self.inputs(resource_pdf_paths=[not_a_pdf])
         )

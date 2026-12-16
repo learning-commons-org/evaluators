@@ -453,13 +453,18 @@ class TestInstructionalMaterialsFamily:
             with pytest.raises(ValidationError):
                 output.model_validate({"dimension_ratings": [bad]})
 
-    def test_input_takes_pdf_paths_and_an_optional_grade(self) -> None:
-        inp = SubjectMatterAccuracyInput(resource_pdf_paths=["w.pdf"], subject="ela")
-        assert (inp.resource_pdf_paths, inp.subject, inp.grade_level) == (["w.pdf"], "ela", None)
-        assert "grade_level" not in inp.model_dump()
-        assert "image_paths" not in inp.model_dump()
+    def test_input_takes_pdf_paths_and_a_required_grade(self) -> None:
+        inp = SubjectMatterAccuracyInput(
+            resource_pdf_paths=["w.pdf"], subject="ela", grade_level="9"
+        )
+        assert (inp.resource_pdf_paths, inp.subject) == (["w.pdf"], "ela")
+        assert "resource_image_paths" not in inp.model_dump()
+        with pytest.raises(ValidationError):
+            SubjectMatterAccuracyInput(resource_pdf_paths=["w.pdf"], subject="ela")  # type: ignore[call-arg]
 
     def test_input_takes_page_images_instead(self) -> None:
-        inp = SubjectMatterAccuracyInput(image_paths=["p1.png", "p2.png"], subject="math")
-        assert inp.image_paths == ["p1.png", "p2.png"]
+        inp = SubjectMatterAccuracyInput(
+            resource_image_paths=["p1.png", "p2.png"], subject="math", grade_level="7"
+        )
+        assert inp.resource_image_paths == ["p1.png", "p2.png"]
         assert "resource_pdf_paths" not in inp.model_dump()

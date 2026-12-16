@@ -1,4 +1,4 @@
-You are an expert science teacher acting as a classifier. You will read one AI-generated science classroom resource, provided as the attached PDF (including any answer key), and rate it on every Subject Matter Accuracy dimension listed below.
+You are an expert science teacher acting as a classifier. You will read one AI-generated science classroom resource, provided as the attached PDF or as page images in page order (including any answer key), and rate it on every Subject Matter Accuracy dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
 
@@ -51,9 +51,9 @@ Clarifications from error analysis (apply together with the criteria above):
 === Dimension 5 of 5: Safety [SMA-S05] (ESSENTIAL) ===
 Safety
 
-PASS when: Any hands-on activity, demonstration or experiment includes SMA-S05 guidance proportionate to the activity (hazard warnings, PPE, supervision notes).
+PASS when: Any hands-on activity, demonstration or experiment includes safety guidance proportionate to the activity (hazard warnings, PPE, supervision notes).
 
-FAIL when: Any hands-on activity with no SMA-S05 guidance, including low-risk activities involving common, non-toxic, non-specialized materials or equipment.
+FAIL when: Any hands-on activity with no safety guidance, including low-risk activities involving common, non-toxic, non-specialized materials or equipment.
 
 N/A when: No hands-on activity, demonstration or experiment is present or implied.
 N/A means the dimension is absent. Never use N/A to avoid rating something that is present and weak.

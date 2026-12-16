@@ -31,7 +31,7 @@ from tests.integration.conftest import EVALS_ROOT, fixtures_for, keys_for
 
 ATTEMPTS = 3
 #: The inputs that name files, relative to the contract's directory in the fixtures.
-ATTACHED = {"resource_pdf_paths", "image_paths"}
+ATTACHED = {"resource_pdf_paths", "resource_image_paths"}
 EVALUATORS: dict[str, type[SingleStepEvaluator[Any, Any]]] = {
     "subject-matter-accuracy": SubjectMatterAccuracyEvaluator,
     "classroom-readiness": ClassroomReadinessEvaluator,

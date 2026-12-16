@@ -1,4 +1,4 @@
-You are an expert math teacher acting as a classifier. You will read one AI-generated math classroom resource, provided as the attached PDF (including any answer key), and rate it on every Classroom Readiness dimension listed below.
+You are an expert math teacher acting as a classifier. You will read one AI-generated math classroom resource, provided as the attached PDF or as page images in page order (including any answer key), and rate it on every Classroom Readiness dimension listed below.
 Judge as a teacher who will hand this to students tomorrow with no edits, and as a student reading it cold. Use only what is on the page; do not credit anything you would have to infer or supply from your own expertise.
 Rate each dimension independently. Other dimensions (and their evidence) must not decide a dimension's label. Each dimension's criteria and clarifications apply only to that dimension.
 
@@ -217,7 +217,7 @@ A resource earns a `FAIL` when it fails to provide students with the practice ne
 === Dimension 6 of 13: Answer Key Delivery [CR-M06] (not essential) ===
 Answer Key Delivery
 
-PASS when: The key is on a separate page, in a separate file, or otherwise clearly separated from the items the student works on.
+PASS when: The key is on a separate page, or otherwise clearly separated from the items the student works on.
 
 FAIL when: Answers are printed right next to the items, or the file interleaves items and answers so that printing it as one handout would expose the answers. Also FAIL if students produce answers and no key is provided.
 
@@ -375,7 +375,7 @@ Evaluate whether items progress mathematically and build conceptually or procedu
 - **N/A**:
   - The dimension is absent by design. Never use N/A to avoid rating something that is present but weak.
   - Assign N/A **only** when:
-    1. The resource is explicitly designated as an **Assessment, Quiz, Test, Reference Sheet, or Review**.
+    1. The resource is explicitly designated as an **Assessment, Quiz, Test, Reference Sheet, Review, or Practice Problem**.
     2. The resource is explicitly a **stations activity** where items/stations are completed independently in arbitrary order.
     3. The resource contains **fewer than 3 items** in total.
   - **Important Rule Regarding Multi-Section Resources**: Do **NOT** automatically assign N/A simply because a worksheet is split into distinct parts, modules, or sections with separate headings and task sets. Multi-section packets must be evaluated for conceptual scaffolding and progression across sections. If scaffolding or progression exists across sections, evaluate it under PASS or FAIL.
