@@ -13,7 +13,7 @@ COV_MIN ?= 95
 
 # Generated from the evals/ registry by scripts/generate_contracts.py:
 #   src/learning_commons_evaluators/contracts/_generated/**   — bundled contracts (package data)
-#   src/learning_commons_evaluators/schemas/<family>/<subject>/*.py — pydantic Input/Output models
+#   src/learning_commons_evaluators/schemas/<family>[/<subject>]/*.py — pydantic Input/Output models
 # Both are committed; `make check-generated` fails CI when they drift from evals/.
 #
 # Generated from openapi/knowledge-graph.yaml by scripts/generate_kg_client.py:
