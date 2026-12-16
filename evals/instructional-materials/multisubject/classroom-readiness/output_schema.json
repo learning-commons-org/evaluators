@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "output_schema.json",
+  "title": "EvaluatorOutput",
+  "description": "Per-dimension ratings for the Classroom Readiness evaluator.",
+  "type": "object",
+  "required": [
+    "dimension_ratings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "dimension_ratings": {
+      "type": "array",
+      "description": "One rating per dimension of the matching subject section, in rubric order.",
+      "items": {
+        "$ref": "#/$defs/DimensionRating"
+      }
+    }
+  },
+  "$defs": {
+    "DimensionRating": {
+      "type": "object",
+      "required": [
+        "dimension_id",
+        "dimension",
+        "essential",
+        "explanation",
+        "score"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "Task Clarity",
+            "Prompts and Responses",
+            "Student Support and Scaffolding",
+            "Blank Structure Value",
+            "Sufficient Practice",
+            "Answer Key Delivery",
+            "Answer Key Quality",
+            "Concept is elicited, not asserted",
+            "Representations are connected, not merely co-present",
+            "Students must construct an approach for at least some items",
+            "The item set forces strategy discrimination",
+            "Items build on one another",
+            "Usable Middle School Context",
+            "Questions build toward the whole text",
+            "Scaffolds match this text's demands",
+            "Sentence work connects to real writing",
+            "The organiser reflects textual structure",
+            "Answer guidance fits open response",
+            "Visuals serve the reading",
+            "CCCs and SEPs",
+            "Real-World Connection",
+            "CER Structure"
+          ],
+          "description": "Display name of the dimension, exactly as in the rubric."
+        },
+        "essential": {
+          "type": "boolean",
+          "description": "Fixed property of the rubric dimension; set from the rubric, not judged."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "1-4 sentences naming the item or passage relied on and the deciding rule. When the score is FAIL, also say what must change to fix it (the item, the problem and the fix)."
+        },
+        "score": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL",
+            "N/A"
+          ],
+          "description": "PASS, FAIL or N/A. For a numeric score map PASS=1, FAIL=0, N/A=null."
+        },
+        "dimension_id": {
+          "type": "string",
+          "enum": [
+            "CR-M01",
+            "CR-M02",
+            "CR-M03",
+            "CR-M04",
+            "CR-M05",
+            "CR-M06",
+            "CR-M07",
+            "CR-M08",
+            "CR-M09",
+            "CR-M10",
+            "CR-M11",
+            "CR-M12",
+            "CR-M13",
+            "CR-E01",
+            "CR-E02",
+            "CR-E03",
+            "CR-E04",
+            "CR-E05",
+            "CR-E06",
+            "CR-E07",
+            "CR-E08",
+            "CR-E09",
+            "CR-E10",
+            "CR-E11",
+            "CR-E12",
+            "CR-E13",
+            "CR-S01",
+            "CR-S02",
+            "CR-S03",
+            "CR-S04",
+            "CR-S05",
+            "CR-S06",
+            "CR-S07",
+            "CR-S08",
+            "CR-S09",
+            "CR-S10"
+          ],
+          "description": "Stable machine key of the dimension. Never changes when the display name is edited."
+        }
+      }
+    }
+  }
+}
