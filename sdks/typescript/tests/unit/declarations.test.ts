@@ -51,8 +51,9 @@ function generatedModules(dir: string): string[] {
 const DECLARED: Declared[] = generatedModules(join(SRC, 'schemas')).flatMap((file) => {
   const source = readFileSync(file, 'utf-8');
 
-  // `export type XInput = { ... };` as the generator prints it.
-  const typeMatch = source.match(/export type (\w+Input) = \{\n([\s\S]*?)\n\};/);
+  // `export type XInput = { ... };` as the generator prints it, or `= { ... } & ( | {...} | {...} );`
+  // when the contract has a root `oneOf` of inputs the caller sends exactly one of.
+  const typeMatch = source.match(/export type (\w+Input) = \{\n([\s\S]*?)\n\}(?:;| & \(\n([\s\S]*?)\n\);)/);
   const sourceMatch = source.match(/^\/\/\s+(\S*input_schema\.json)$/m);
   if (!typeMatch || !sourceMatch) return [];
 
@@ -63,6 +64,14 @@ const DECLARED: Declared[] = generatedModules(join(SRC, 'schemas')).flatMap((fil
     if (!prop) continue;
     properties[prop[1]] = prop[3].trim();
     if (prop[2]) optional.push(prop[1]);
+  }
+  // Each `oneOf` alternative is required in its own branch and `?: null` in the others, so
+  // across the union it is an optional property of its branch's type, as the checks below read.
+  for (const line of (typeMatch[3] ?? '').split('\n')) {
+    const prop = line.match(/^\s*"([^"]+)":\s*(.+);$/);
+    if (!prop) continue;
+    properties[prop[1]] = `${prop[2].trim()} | null`;
+    optional.push(prop[1]);
   }
 
   const relative = sourceMatch[1].replace(/^(\.\.\/)+/, '').replace(/^evals\//, '');
