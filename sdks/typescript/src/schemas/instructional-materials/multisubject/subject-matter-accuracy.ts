@@ -9,8 +9,8 @@ import { z } from 'zod';
 export type SubjectMatterAccuracyInput = {
   /** Subject of the resource; selects the rubric section applied. */
   "subject": "math" | "ela" | "science";
-  /** Target grade: 6 through 12, matching the evaluator's supported grades. */
-  "grade_level": "6" | "7" | "8" | "9" | "10" | "11" | "12";
+  /** Target grade: 6 through 8, matching the evaluator's supported grades. */
+  "grade_level": "6" | "7" | "8";
 } & (
   | {
   /** Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or resource_image_paths, not both. */

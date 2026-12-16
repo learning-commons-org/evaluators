@@ -41,7 +41,7 @@ interface Fixture {
     resource_pdf_paths?: string[];
     resource_image_paths?: string[];
     subject: 'math' | 'ela' | 'science';
-    grade_level: '6' | '7' | '8' | '9' | '10' | '11' | '12';
+    grade_level: '6' | '7' | '8';
   };
   expected: { dimension_id: string; dimension: string; score: 'PASS' | 'FAIL' | 'N/A' };
 }

@@ -174,9 +174,9 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
       expect(call().messages[1].content).toBe(template.replace('{subject}', 'science').replace('{grade_level}', '7'));
     });
 
-    it('accepts every grade from 6 to 12', async () => {
-      for (const grade of ['6', '7', '8', '9', '10', '11', '12']) await evaluator.evaluate(input({ grade_level: grade }));
-      expect(mockProvider.generateStructured).toHaveBeenCalledTimes(7);
+    it('accepts every grade from 6 to 8', async () => {
+      for (const grade of ['6', '7', '8']) await evaluator.evaluate(input({ grade_level: grade }));
+      expect(mockProvider.generateStructured).toHaveBeenCalledTimes(3);
     });
 
     it('omits the temperature, as the contract declares', async () => {
@@ -313,7 +313,8 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
     it('rejects a subject outside its enum', () => reject({ resource_pdf_paths: [PDF], subject: 'history', grade_level: '6' }, /subject/));
     it('rejects a missing subject', () => reject({ resource_pdf_paths: [PDF], grade_level: '6' }, /subject is required/));
     it('rejects a missing grade', () => reject({ resource_pdf_paths: [PDF], subject: 'math' }, /grade_level is required/));
-    it('rejects a grade outside 6 to 12', () => reject({ resource_pdf_paths: [PDF], subject: 'math', grade_level: '5' }, /grade_level/));
+    it.each(['5', '9', '12'])('rejects grade %s, outside 6 to 8', (grade) =>
+      reject({ resource_pdf_paths: [PDF], subject: 'math', grade_level: grade }, /grade_level/));
     it('rejects neither a PDF nor images', () =>
       reject({ subject: 'math', grade_level: '6' }, /Provide exactly one of resource_pdf_paths, resource_image_paths; received none/));
     it('rejects both a PDF and images', () =>

@@ -26,7 +26,7 @@ export type { ClassroomReadinessInput };
  * `resource_pdf_paths`, one PDF with any answer key and teacher notes (`x-pdf`), or
  * `resource_image_paths`, one image per page in page order (`x-image`: PNG, JPEG or WebP). The files are
  * attached to the model request ahead of the text. `subject` (`math`, `ela` or `science`)
- * selects the system prompt, and with it the rubric dimensions rated; `grade_level` (6 to 12) is required.
+ * selects the system prompt, and with it the rubric dimensions rated; `grade_level` (6 to 8) is required.
  *
  * One model call, so the flow comes from {@link defineSingleStepEvaluator}; the model,
  * temperature, prompt per subject and attachments are read from `config.json`. The result rates
