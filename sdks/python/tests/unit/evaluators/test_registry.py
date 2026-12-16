@@ -44,6 +44,8 @@ def test_lists_every_evaluator_in_taxonomy_order() -> None:
         "feedback.ela_writing.withholding_answers",
         "graphics.ela.graphics_complexity",
         "graphics.math.graphics_accuracy",
+        "instructional_materials.multisubject.classroom_readiness",
+        "instructional_materials.multisubject.subject_matter_accuracy",
         "text_complexity.ela_reading.background_knowledge_demands",
         "text_complexity.ela_reading.grade_level_appropriateness",
         "text_complexity.ela_reading.meaning_complexity",

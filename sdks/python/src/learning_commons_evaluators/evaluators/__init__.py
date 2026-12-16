@@ -41,6 +41,12 @@ from learning_commons_evaluators.evaluators.graphics.math.graphics_accuracy impo
     GraphicsAccuracyEvaluator,
     compose_graphics_accuracy_claim,
 )
+from learning_commons_evaluators.evaluators.instructional_materials.multisubject.classroom_readiness import (
+    ClassroomReadinessEvaluator,
+)
+from learning_commons_evaluators.evaluators.instructional_materials.multisubject.subject_matter_accuracy import (
+    SubjectMatterAccuracyEvaluator,
+)
 from learning_commons_evaluators.evaluators.multi_step import MultiStepEvaluator
 from learning_commons_evaluators.evaluators.registry import (
     EVALUATORS,
@@ -81,6 +87,7 @@ __all__ = [
     "EVALUATORS",
     "BackgroundKnowledgeDemandsEvaluator",
     "BaseEvaluator",
+    "ClassroomReadinessEvaluator",
     "CriticalThinkingEvaluator",
     "GradeLevelAppropriatenessEvaluator",
     "GraphicsAccuracyEvaluator",
@@ -101,6 +108,7 @@ __all__ = [
     "SingleStepEvaluator",
     "StrengthAcknowledgmentEvaluator",
     "StudentResponseSpecificityEvaluator",
+    "SubjectMatterAccuracyEvaluator",
     "ToneAppropriatenessEvaluator",
     "VocabularyComplexityEvaluator",
     "WithholdingAnswersEvaluator",

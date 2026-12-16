@@ -22,13 +22,13 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Generic, Literal, NoReturn, TypeGuard, TypeVar, cast, get_args
 
 from pydantic import BaseModel
 
 from learning_commons_evaluators.contracts.loader import Contract, Preprocessing, Step
-from learning_commons_evaluators.errors import ConfigurationError
+from learning_commons_evaluators.errors import ConfigurationError, LLMOutputProcessingError
 from learning_commons_evaluators.evaluators.base import BaseEvaluator
 from learning_commons_evaluators.evaluators.inputs import (
     InputValue,
@@ -361,8 +361,8 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
             required placeholder has no value from the source the contract names.
         :raises DependencyError: the provider call failed (``AuthenticationError``,
             ``RateLimitError``, ``NetworkError``, ``RequestTimeoutError``, ``LLMProviderError``).
-        :raises LLMOutputProcessingError: the model's response failed its output schema
-            after ``max_retries`` immediate resamples.
+        :raises LLMOutputProcessingError: the model's response failed its output schema, or
+            the evaluator's own check of it, after ``max_retries`` immediate resamples.
         """
         context = {"evaluator": self.metadata.id, "operation": "evaluate"}
         # Argument shape is a programmer error, raised as such; everything from validation
@@ -395,19 +395,46 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
                     extra["max_tokens"] = cap
                 provider_context = self._provider_context(self.provider)
                 assert self._step.model is not None
-                response = await call_with_resampling(
-                    lambda: self.provider.generate_structured(
+
+                #: The latest sample, when the output check refused it: the model answered and
+                #: the call was billed, so if resampling ends on it, its usage is reported.
+                refused: list[Any] = []
+
+                async def sample() -> Any:
+                    refused.clear()
+                    sampled = await self.provider.generate_structured(
                         messages,
                         self.response_model or self.output_model,
                         temperature=self.effective_temperature(self._step.temperature),
                         **extra,
-                    ),
-                    max_retries=self.config.max_retries,
-                    dependency=provider_context.dependency,
-                    model=provider_context.model,
-                    model_source=provider_context.model_source,
-                    logger=self.logger,
-                )
+                    )
+                    # Inside the resampled call, so a response the check refuses is resampled
+                    # like one that failed its schema.
+                    try:
+                        checked = self._checked_output(sampled.data, validated)
+                    except LLMOutputProcessingError:
+                        refused.append(sampled)
+                        raise
+                    return replace(sampled, data=checked)
+
+                try:
+                    response = await call_with_resampling(
+                        sample,
+                        max_retries=self.config.max_retries,
+                        dependency=provider_context.dependency,
+                        model=provider_context.model,
+                        model_source=provider_context.model_source,
+                        logger=self.logger,
+                    )
+                except LLMOutputProcessingError:
+                    if refused:
+                        run.step(
+                            self._step.id,
+                            self._telemetry_label(self.provider),
+                            refused[0].latency_ms,
+                            refused[0].usage,
+                        )
+                    raise
                 run.step(
                     self._step.id,
                     self._telemetry_label(self.provider),
@@ -468,6 +495,15 @@ class SingleStepEvaluator(BaseEvaluator, Generic[InputT, OutputT]):
         inputs, and anything it raises is logged and telemetered like any other failure.
         """
         return values
+
+    def _checked_output(self, data: BaseModel, values: Mapping[str, InputValue]) -> BaseModel:
+        """Check the model's parsed response against what its schema cannot express. Identity here.
+
+        Runs on every sample, inside the resampling loop, with the validated inputs. An override
+        returns the response, corrected where it may be, or raises ``LLMOutputProcessingError``
+        to resample; after ``max_retries`` that error reaches the caller.
+        """
+        return data
 
     def _returned(self, data: BaseModel) -> BaseModel:
         """The model's response as the caller receives it: without its ``x-model-only`` fields.
