@@ -5,6 +5,21 @@ All notable changes to the evaluator prompt files will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [1.13.0](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.12.0...evals-prompts-v1.13.0) (2026-12-16)
+
+
+### Features
+
+* **evals:** add the instructional-materials evaluators ([#485](https://github.com/learning-commons-org/evaluators/issues/485)) ([f9478e5](https://github.com/learning-commons-org/evaluators/commit/f9478e55ff819b302a32235371254d68dba551df))
+* **evals:** declare PDF attachments and either-or attached inputs in the contract schema ([#486](https://github.com/learning-commons-org/evaluators/issues/486)) ([cbf0f5c](https://github.com/learning-commons-org/evaluators/commit/cbf0f5c23bbb5962dc164bf8c29f5c066468a780))
+* **sdks:** select a system prompt by an input's value ([#497](https://github.com/learning-commons-org/evaluators/issues/497)) ([662e27a](https://github.com/learning-commons-org/evaluators/commit/662e27a56a6dc3d48e9ebe3e1113a077140378ca))
+
+
+### Bug Fixes
+
+* **evals:** limit the instructional-materials evaluators to grades 6-8 ([#512](https://github.com/learning-commons-org/evaluators/issues/512)) ([6604d57](https://github.com/learning-commons-org/evaluators/commit/6604d5751f8dd815232b2163e833d4a8d18336e4))
+* **grade-level-appropriateness:** reword the prompt and the reasoning field so Claude doesn't refuse it ([#489](https://github.com/learning-commons-org/evaluators/issues/489)) ([5112410](https://github.com/learning-commons-org/evaluators/commit/5112410d96be12c562086162d0781f214bdc8fc6)), closes [#455](https://github.com/learning-commons-org/evaluators/issues/455)
+
 ## [1.12.0](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.11.0...evals-prompts-v1.12.0) (2026-12-09)
 
 
