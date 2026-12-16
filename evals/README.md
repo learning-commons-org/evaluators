@@ -2,6 +2,7 @@
 
 Evaluators are thematically grouped into evaluator families:
 
+- [Instructional Materials](./instructional-materials/)
 - [Text Complexity](./text-complexity/)
 - [Graphics](./graphics/)
 - [Feedback](./feedback/)
