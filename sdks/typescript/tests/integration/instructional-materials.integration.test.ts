@@ -39,9 +39,9 @@ interface Fixture {
   description: string;
   input: {
     resource_pdf_paths?: string[];
-    image_paths?: string[];
+    resource_image_paths?: string[];
     subject: 'math' | 'ela' | 'science';
-    grade_level?: '6' | '7' | '8';
+    grade_level: '6' | '7' | '8' | '9' | '10' | '11' | '12';
   };
   expected: { dimension_id: string; dimension: string; score: 'PASS' | 'FAIL' | 'N/A' };
 }
@@ -64,14 +64,14 @@ describe.each(SUITES)('$name', ({ name, Evaluator }) => {
       '$id — $description',
       async (fixture) => {
         const evaluator = new Evaluator({ googleApiKey: process.env.GOOGLE_API_KEY!, telemetry: false });
-        const { resource_pdf_paths, image_paths, subject, grade_level } = fixture.input;
+        const { resource_pdf_paths, resource_image_paths, subject, grade_level } = fixture.input;
         const resolve = (paths: string[]) => paths.map((p) => join(dir, p));
         const input = {
           subject,
-          ...(grade_level ? { grade_level } : {}),
+          grade_level,
           ...(resource_pdf_paths
             ? { resource_pdf_paths: resolve(resource_pdf_paths) }
-            : { image_paths: resolve(image_paths!) }),
+            : { resource_image_paths: resolve(resource_image_paths!) }),
         };
         const seen: string[] = [];
 

@@ -96,7 +96,7 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
     .sort()
     .map((f) => join(pagesDir, f));
   const pageInput = (overrides: Record<string, unknown> = {}) =>
-    ({ image_paths: PAGES, subject: 'math', grade_level: '8', ...overrides }) as Input;
+    ({ resource_image_paths: PAGES, subject: 'math', grade_level: '8', ...overrides }) as Input;
   const RATINGS = { dimension_ratings: ratingsFor(rubric, 'math') };
 
   describe('construction and metadata', () => {
@@ -170,8 +170,13 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
     it('fills the subject and grade into the user prompt', async () => {
       answer(ratingsFor(rubric, 'science'));
       await evaluator.evaluate(input({ subject: 'science', grade_level: '7' }));
-      const template = readFileSync(join(dir, 'user.txt'), 'utf-8');
+      const template = readFileSync(join(dir, 'prompts/user.txt'), 'utf-8');
       expect(call().messages[1].content).toBe(template.replace('{subject}', 'science').replace('{grade_level}', '7'));
+    });
+
+    it('accepts every grade from 6 to 12', async () => {
+      for (const grade of ['6', '7', '8', '9', '10', '11', '12']) await evaluator.evaluate(input({ grade_level: grade }));
+      expect(mockProvider.generateStructured).toHaveBeenCalledTimes(7);
     });
 
     it('omits the temperature, as the contract declares', async () => {
@@ -305,22 +310,24 @@ describe.each(VARIANTS)('$name', ({ Evaluator, config, dir, rubric }) => {
       expect(mockProvider.generateStructured).not.toHaveBeenCalled();
     };
 
-    it('rejects a subject outside its enum', () => reject({ resource_pdf_paths: [PDF], subject: 'history' }, /subject/));
-    it('rejects a missing subject', () => reject({ resource_pdf_paths: [PDF] }, /subject is required/));
+    it('rejects a subject outside its enum', () => reject({ resource_pdf_paths: [PDF], subject: 'history', grade_level: '6' }, /subject/));
+    it('rejects a missing subject', () => reject({ resource_pdf_paths: [PDF], grade_level: '6' }, /subject is required/));
+    it('rejects a missing grade', () => reject({ resource_pdf_paths: [PDF], subject: 'math' }, /grade_level is required/));
+    it('rejects a grade outside 6 to 12', () => reject({ resource_pdf_paths: [PDF], subject: 'math', grade_level: '5' }, /grade_level/));
     it('rejects neither a PDF nor images', () =>
-      reject({ subject: 'math' }, /Provide exactly one of resource_pdf_paths, image_paths; received none/));
+      reject({ subject: 'math', grade_level: '6' }, /Provide exactly one of resource_pdf_paths, resource_image_paths; received none/));
     it('rejects both a PDF and images', () =>
-      reject({ resource_pdf_paths: [PDF], image_paths: PAGES, subject: 'math' }, /received resource_pdf_paths, image_paths/));
+      reject({ resource_pdf_paths: [PDF], resource_image_paths: PAGES, subject: 'math', grade_level: '6' }, /received resource_pdf_paths, resource_image_paths/));
     it('rejects a page that is not an image by its bytes', () =>
-      reject({ image_paths: [PAGES[0], PDF], subject: 'math' }, /image_paths\[1\]/));
+      reject({ resource_image_paths: [PAGES[0], PDF], subject: 'math', grade_level: '6' }, /resource_image_paths\[1\]/));
     it('rejects more than 25 pages', () =>
-      reject({ image_paths: Array(26).fill(PAGES[0]), subject: 'math' }, /at most 25 items; received 26/));
+      reject({ resource_image_paths: Array(26).fill(PAGES[0]), subject: 'math', grade_level: '6' }, /at most 25 items; received 26/));
     it('rejects a single path passed as a string', () =>
-      reject({ resource_pdf_paths: PDF, subject: 'math' }, /resource_pdf_paths must be an array/));
-    it('rejects more than one PDF', () => reject({ resource_pdf_paths: [PDF, PDF], subject: 'math' }, /at most 1 item; received 2/));
+      reject({ resource_pdf_paths: PDF, subject: 'math', grade_level: '6' }, /resource_pdf_paths must be an array/));
+    it('rejects more than one PDF', () => reject({ resource_pdf_paths: [PDF, PDF], subject: 'math', grade_level: '6' }, /at most 1 item; received 2/));
     it('rejects a file that is not a PDF by its bytes', () =>
-      reject({ resource_pdf_paths: [join(dir, 'user.txt')], subject: 'math' }, /is not a readable PDF/));
+      reject({ resource_pdf_paths: [join(dir, 'prompts/user.txt')], subject: 'math', grade_level: '6' }, /is not a readable PDF/));
     it('rejects a missing file', () =>
-      reject({ resource_pdf_paths: [join(dir, 'nope.pdf')], subject: 'math' }, /resource_pdf_paths\[0\]: could not read file/));
+      reject({ resource_pdf_paths: [join(dir, 'nope.pdf')], subject: 'math', grade_level: '6' }, /resource_pdf_paths\[0\]: could not read file/));
   });
 });

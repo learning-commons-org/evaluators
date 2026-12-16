@@ -9,18 +9,18 @@ import { z } from 'zod';
 export type SubjectMatterAccuracyInput = {
   /** Subject of the resource; selects the rubric section applied. */
   "subject": "math" | "ela" | "science";
-  /** Optional target grade: 6, 7 or 8, matching the evaluator's supported grades. */
-  "grade_level"?: "6" | "7" | "8" | null;
+  /** Target grade: 6 through 12, matching the evaluator's supported grades. */
+  "grade_level": "6" | "7" | "8" | "9" | "10" | "11" | "12";
 } & (
   | {
-  /** Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or image_paths, not both. */
+  /** Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or resource_image_paths, not both. */
   "resource_pdf_paths": string[];
-  "image_paths"?: null;
+  "resource_image_paths"?: null;
 }
   | {
   "resource_pdf_paths"?: null;
   /** Alternative to resource_pdf_paths: the same resource as page images, one path per page, in page order (the first path is page 1). Include any answer key pages. Provide either this or resource_pdf_paths, not both. */
-  "image_paths": string[];
+  "resource_image_paths": string[];
 }
 );
 
