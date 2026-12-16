@@ -12,9 +12,12 @@ INTEGRATION_WORKERS ?= 6
 COV_MIN ?= 95
 
 # Generated from the evals/ registry by scripts/generate_contracts.py:
-#   src/learning_commons_evaluators/contracts/_generated/**   — bundled contracts (package data)
 #   src/learning_commons_evaluators/schemas/<family>/<subject>/*.py — pydantic Input/Output models
-# Both are committed; `make check-generated` fails CI when they drift from evals/.
+#     Committed; `make check-generated` fails CI when they drift from evals/. A contract
+#     ships exactly when its schema module exists.
+#   src/learning_commons_evaluators/contracts/_generated/**   — bundled contracts (package data)
+#     Gitignored. setup.py rebuilds it on every build and install, and `make test` on every
+#     run; `make check-package` verifies the built wheel and sdist carry it.
 #
 # Generated from openapi/knowledge-graph.yaml by scripts/generate_kg_client.py:
 #   src/learning_commons_evaluators/dependencies/_generated/knowledge_graph/**
@@ -23,6 +26,7 @@ COV_MIN ?= 95
 # and so is deliberately outside `verify`.
 
 .PHONY: help build check-build test integration-test generate-contracts check-generated \
+        bundle-contracts check-package \
         fetch-kg-openapi generate-kg-client check-kg-client \
         lint lint-fix format format-check typecheck pip-check verify coverage
 
@@ -38,7 +42,8 @@ help:
 	@echo "  format-check       Fail if Ruff would reformat any file"
 	@echo "  typecheck          Mypy on src package + tests"
 	@echo "  pip-check          pip dependency consistency check"
-	@echo "  verify             check-build + lint + format-check + typecheck + pip-check + test"
+	@echo "  check-package      Build the sdist and wheel and verify they carry every bundled contract"
+	@echo "  verify             check-build + lint + format-check + typecheck + pip-check + test + check-package"
 	@echo "  coverage           Tests with coverage; fails under COV_MIN ($(COV_MIN)%)"
 	@echo ""
 	@echo "  test               Run the test suite (live integration tests skip without keys)"
@@ -46,7 +51,8 @@ help:
 	@echo ""
 	@echo "  generate-contracts Re-bundle evals/ contracts and regenerate schema modules"
 	@echo "                     (CONTRACT=<path to config.json> bundles one for the first time)"
-	@echo "  check-generated    Verify generated files match evals/ (exits 1 if stale or orphaned)"
+	@echo "  bundle-contracts   Re-bundle evals/ contracts only (make test runs it)"
+	@echo "  check-generated    Verify schema modules match evals/ (exits 1 if stale or orphaned)"
 	@echo "  fetch-kg-openapi   Download the Knowledge Graph OpenAPI spec (network; not in verify)"
 	@echo "  generate-kg-client Re-generate the Knowledge Graph client from the vendored spec"
 	@echo "  check-kg-client    Verify the generated Knowledge Graph client matches the spec"
@@ -89,15 +95,18 @@ typecheck:
 pip-check:
 	$(PYTHON) -m pip check
 
-verify: check-build lint format-check typecheck pip-check test
+verify: check-build lint format-check typecheck pip-check test check-package
 
-coverage:
+check-package:
+	$(PYTHON) scripts/check_package.py
+
+coverage: bundle-contracts
 	$(PYTEST) tests/ -q --cov=learning_commons_evaluators \
 	  --cov-report=term-missing --cov-report=xml --cov-fail-under=$(COV_MIN)
 
 # ── Testing ───────────────────────────────────────────────────────────────────
 
-test:
+test: bundle-contracts
 	$(PYTEST) tests/ -v
 
 # Each case also needs its own credential in the environment and skips without it:
@@ -109,7 +118,7 @@ test:
 # ranges from a sub-second KG lookup to a three-attempt graphics fixture. The unit suite
 # (`make test`) stays serial: it takes seconds, and spawning workers would slow it down.
 # INTEGRATION_WORKERS=0 runs serially, in-process, as before.
-integration-test:
+integration-test: bundle-contracts
 	RUN_INTEGRATION_TESTS=1 $(PYTEST) tests/integration -n $(INTEGRATION_WORKERS) --dist worksteal -rA -v
 
 # ── Code generation ───────────────────────────────────────────────────────────
@@ -118,6 +127,9 @@ integration-test:
 
 generate-contracts:
 	$(PYTHON) scripts/generate_contracts.py $(CONTRACT)
+
+bundle-contracts:
+	$(PYTHON) scripts/generate_contracts.py --bundle
 
 check-generated:
 	$(PYTHON) scripts/generate_contracts.py --check

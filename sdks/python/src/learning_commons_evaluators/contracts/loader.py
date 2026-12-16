@@ -372,11 +372,17 @@ def _walk_configs(directory: Traversable, prefix: list[str]) -> list[str]:
     return ids
 
 
+_MISSING_BUNDLE = "In a repo checkout, run `make bundle-contracts` or reinstall the package."
+
+
 def list_contract_ids() -> list[str]:
-    """Every bundled evaluator id, sorted."""
+    """Every bundled evaluator id, sorted.
+
+    :raises FileNotFoundError: when the package has no bundle at all.
+    """
     root = _bundle_root()
     if not root.is_dir():
-        return []
+        raise FileNotFoundError(f"The package has no bundled contracts. {_MISSING_BUNDLE}")
     return sorted(_walk_configs(root, []))
 
 
@@ -406,9 +412,7 @@ def load_contract(evaluator_id: str) -> Contract:
     config_dir = contract_path(evaluator_id)
     config_file = config_dir / CONFIG_FILE
     if not config_file.is_file():
-        raise FileNotFoundError(
-            f"No bundled contract for {evaluator_id!r}. Run `make generate-contracts`."
-        )
+        raise FileNotFoundError(f"No bundled contract for {evaluator_id!r}. {_MISSING_BUNDLE}")
     raw = _read_json(config_file)
 
     documents: dict[str, str] = {}

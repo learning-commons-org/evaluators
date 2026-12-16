@@ -18,6 +18,7 @@ from learning_commons_evaluators.contracts import (
     contract_path,
     list_contract_ids,
     load_contract,
+    loader,
 )
 from learning_commons_evaluators.providers import Provider
 
@@ -236,6 +237,13 @@ class TestLookups:
     def test_unknown_contract(self) -> None:
         with pytest.raises(FileNotFoundError, match="No bundled contract for 'nope.nope.nope'"):
             load_contract("nope.nope.nope")
+
+    def test_a_missing_bundle_is_an_error_not_an_empty_registry(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(loader, "_bundle_root", lambda: tmp_path / "missing")
+        with pytest.raises(FileNotFoundError, match="make bundle-contracts"):
+            list_contract_ids()
 
     def test_loading_is_cached(self) -> None:
         assert load_contract(GLA) is load_contract(GLA)
