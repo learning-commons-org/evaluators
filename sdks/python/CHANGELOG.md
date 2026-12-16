@@ -2,6 +2,21 @@
 
 All notable changes to the `learning-commons-evaluators` Python SDK will be documented in this file.
 
+## [1.5.0](https://github.com/learning-commons-org/evaluators/compare/sdks-python-v1.4.0...sdks-python-v1.5.0) (2026-12-16)
+
+
+### Features
+
+* **python-sdk:** add the Subject Matter Accuracy and Classroom Readiness evaluators ([#498](https://github.com/learning-commons-org/evaluators/issues/498)) ([88de5e8](https://github.com/learning-commons-org/evaluators/commit/88de5e831e3988b6cfcfb958cde5595ac03452a9))
+* **python-sdk:** attach PDFs and accept either-or attached inputs ([#492](https://github.com/learning-commons-org/evaluators/issues/492)) ([16a3dd8](https://github.com/learning-commons-org/evaluators/commit/16a3dd8078cd192bb8dec344c1bc9c94cf061733))
+* **sdks:** select a system prompt by an input's value ([#497](https://github.com/learning-commons-org/evaluators/issues/497)) ([662e27a](https://github.com/learning-commons-org/evaluators/commit/662e27a56a6dc3d48e9ebe3e1113a077140378ca))
+
+
+### Bug Fixes
+
+* **grade-level-appropriateness:** reword the prompt and the reasoning field so Claude doesn't refuse it ([#489](https://github.com/learning-commons-org/evaluators/issues/489)) ([5112410](https://github.com/learning-commons-org/evaluators/commit/5112410d96be12c562086162d0781f214bdc8fc6)), closes [#455](https://github.com/learning-commons-org/evaluators/issues/455)
+* **python-sdk:** declare the license as an SPDX expression ([#508](https://github.com/learning-commons-org/evaluators/issues/508)) ([efb21e9](https://github.com/learning-commons-org/evaluators/commit/efb21e97fc0f52f71992b1e5d39b511146d56643))
+
 ## [1.4.0](https://github.com/learning-commons-org/evaluators/compare/sdks-python-v1.3.0...sdks-python-v1.4.0) (2026-12-09)
 
 
