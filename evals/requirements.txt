@@ -8,6 +8,7 @@ textstat
 Pillow
 python-dotenv
 pydantic
+jsonschema
 # The following is for the jupyter notebook support:
 jupyter
 nbconvert
