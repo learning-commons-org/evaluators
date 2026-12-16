@@ -2,7 +2,7 @@
 
 Subject Matter Accuracy and Classroom Readiness share one contract shape: a PDF or page
 images attached ahead of the text, a system prompt chosen by ``subject``, an optional
-``grade_level`` (6-12, required), a rating per rubric dimension checked against the rubric, and no single
+``grade_level`` (6-8, required), a rating per rubric dimension checked against the rubric, and no single
 verdict. Each evaluator's test module subclasses
 :class:`MultisubjectSuite` with its own evaluator, models and contract directory.
 """
@@ -291,13 +291,16 @@ class MultisubjectSuite:
             providers, "grade_level is required", resource_pdf_paths=[str(PDF)], subject="math"
         )
 
-    async def test_rejects_a_grade_outside_6_to_12(self, providers: ProviderFactory) -> None:
-        await self.reject(providers, "grade_level", **self.inputs(grade_level="5"))
+    @pytest.mark.parametrize("grade", ["5", "9", "12"])
+    async def test_rejects_a_grade_outside_6_to_8(
+        self, providers: ProviderFactory, grade: str
+    ) -> None:
+        await self.reject(providers, "grade_level", **self.inputs(grade_level=grade))
 
-    async def test_accepts_every_grade_from_6_to_12(self, providers: ProviderFactory) -> None:
-        for grade in ("6", "7", "8", "9", "10", "11", "12"):
+    async def test_accepts_every_grade_from_6_to_8(self, providers: ProviderFactory) -> None:
+        for grade in ("6", "7", "8"):
             await self.evaluator().evaluate(**self.inputs(grade_level=grade))
-        assert len(providers.calls) == 7
+        assert len(providers.calls) == 3
 
     async def test_rejects_neither_a_pdf_nor_images(self, providers: ProviderFactory) -> None:
         await self.reject(

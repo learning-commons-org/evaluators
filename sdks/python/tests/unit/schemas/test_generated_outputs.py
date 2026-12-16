@@ -455,7 +455,7 @@ class TestInstructionalMaterialsFamily:
 
     def test_input_takes_pdf_paths_and_a_required_grade(self) -> None:
         inp = SubjectMatterAccuracyInput(
-            resource_pdf_paths=["w.pdf"], subject="ela", grade_level="9"
+            resource_pdf_paths=["w.pdf"], subject="ela", grade_level="8"
         )
         assert (inp.resource_pdf_paths, inp.subject) == (["w.pdf"], "ela")
         assert "resource_image_paths" not in inp.model_dump()

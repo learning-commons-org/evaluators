@@ -26,10 +26,6 @@ GRADE_LEVEL_VALUES: tuple[str, ...] = (
     "6",
     "7",
     "8",
-    "9",
-    "10",
-    "11",
-    "12",
 )
 
 
@@ -41,7 +37,7 @@ class SubjectMatterAccuracyInput(BaseModel):
     resource_pdf_paths: list[str] | None = Field(default=None, description="Path to the classroom resource as a PDF, including any answer key and teacher notes, as a one-item array. Provide either this or resource_image_paths, not both.")
     resource_image_paths: list[str] | None = Field(default=None, description="Alternative to resource_pdf_paths: the same resource as page images, one path per page, in page order (the first path is page 1). Include any answer key pages. Provide either this or resource_pdf_paths, not both.")
     subject: str = Field(description="Subject of the resource; selects the rubric section applied.")
-    grade_level: int = Field(description="Target grade: 6 through 12, matching the evaluator's supported grades.")
+    grade_level: int = Field(description="Target grade: 6 through 8, matching the evaluator's supported grades.")
 
     @model_serializer(mode="wrap")
     def _serialize(self, serializer: Any) -> Any:

@@ -7,7 +7,7 @@ caller's environment and checked against the contract's bounds before any model 
 are attached to the model request ahead of the text. ``subject`` (``math``, ``ela`` or
 ``science``) selects the system prompt, and with it the rubric dimensions rated;
 ``grade_level``
-(6 to 12) is required.
+(6 to 8) is required.
 
 One model call on Google, so the flow comes from :class:`SingleStepEvaluator`; the model,
 the omitted temperature, the prompt per subject, and the attachments are read from the

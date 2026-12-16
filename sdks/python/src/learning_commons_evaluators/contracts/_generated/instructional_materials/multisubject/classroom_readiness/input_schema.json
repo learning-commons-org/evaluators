@@ -66,13 +66,9 @@
       "enum": [
         "6",
         "7",
-        "8",
-        "9",
-        "10",
-        "11",
-        "12"
+        "8"
       ],
-      "description": "Target grade: 6 through 12, matching the evaluator's supported grades."
+      "description": "Target grade: 6 through 8, matching the evaluator's supported grades."
     }
   },
   "oneOf": [
