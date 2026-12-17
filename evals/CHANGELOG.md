@@ -5,6 +5,13 @@ All notable changes to the evaluator prompt files will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [1.13.1](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.13.0...evals-prompts-v1.13.1) (2026-12-16)
+
+
+### Documentation
+
+* Add READMEs for new instructional materials evals ([#510](https://github.com/learning-commons-org/evaluators/issues/510)) ([2a5e0f1](https://github.com/learning-commons-org/evaluators/commit/2a5e0f1f647aff181d1df7ed8c2a371409e1dccd))
+
 ## [1.13.0](https://github.com/learning-commons-org/evaluators/compare/evals-prompts-v1.12.0...evals-prompts-v1.13.0) (2026-12-16)
 
 
