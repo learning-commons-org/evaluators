@@ -265,7 +265,7 @@ class TestEmitter:
                         "additionalProperties": False,
                         "required": ["text"],
                         "properties": {
-                            "text": {"type": "string", "minLength": 1},
+                            "text": {"type": "string", "minLength": 10},
                         },
                     },
                 },
@@ -280,7 +280,7 @@ class TestEmitter:
                         "type": "object",
                         "additionalProperties": False,
                         "required": ["quote"],
-                        "properties": {"quote": {"type": "string", "minLength": 1}},
+                        "properties": {"quote": {"type": "string", "minLength": 10}},
                     },
                 },
             },
