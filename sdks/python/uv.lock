@@ -1267,7 +1267,7 @@ wheels = [
 
 [[package]]
 name = "openai"
-version = "3.63.0"
+version = "3.74.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1277,9 +1277,9 @@ dependencies = [
     { name = "sniffio" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a3/f9/8cd6cb229260dd80be128079f27c705ffe2e828cad446b73d3b72b3da942/openai-3.63.0.tar.gz", hash = "sha256:d97e2cc745641c855140205671aea7b5d262219764340916ee4d96b94c806ce4", size = 2419406, upload-time = "2026-12-03T05:41:34.297Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8d/0a/ea0c234b32701e469208e83522687b7f0a59aa63037e8b1d72a8ddc00956/openai-3.74.0.tar.gz", hash = "sha256:b85914fb983ca1954b69ebdbb97fe9a86900df9c199ea34921ad285d63ed4b53", size = 2716328, upload-time = "2026-12-18T17:10:14.898Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7b/b7/ef0bc74ed9d6d0c79a0b50bb36963a184a4631385eb1354c01630251b534/openai-3.63.0-py3-none-any.whl", hash = "sha256:51dbe5be02a11eb18b8ac35f2e89bdfbed42b40516f371648197bf7c4e721625", size = 2483418, upload-time = "2026-12-03T05:41:32.002Z" },
+    { url = "https://files.pythonhosted.org/packages/43/2f/99d573e7d523eda79af64ddd03655b241b47729c0c778a49a8da7df89726/openai-3.74.0-py3-none-any.whl", hash = "sha256:00a2ac64c0446979fde0b9700d79979c16321fb5686a83f30de0890f771de10f", size = 2788097, upload-time = "2026-12-18T17:10:12.744Z" },
 ]
 
 [[package]]
@@ -1611,11 +1611,11 @@ wheels = [
 
 [[package]]
 name = "pypdf"
-version = "7.3.1"
+version = "7.4.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e5/d0/f3a47dbd3f5b0cb678f4b58f0ee38e44eb168b0a9f0e1b462fa946be5a43/pypdf-7.3.1.tar.gz", hash = "sha256:b4ff1c72c540a8491e7bab197e34eb4f21db5d92e4c962a66b1cf4abf336e234", size = 7289174, upload-time = "2026-12-08T10:34:01.965Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/55/7918ddc750266280cd85ed9d059f429e1130fd4e40b33641217e05b211c0/pypdf-7.4.1.tar.gz", hash = "sha256:b4bea2fabd23f45eb2857fa96260314b8303e65d9d2e616b73f7ab81147724b8", size = 7299631, upload-time = "2026-12-17T14:23:33.751Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0c/27/855f823c6d03844599493065fe6128070150f623bd009eb1cb6c5aa9f7b3/pypdf-7.3.1-py3-none-any.whl", hash = "sha256:2068a8b29c28e498eb1c1fe531c53ef8f9be323252cb42fb9b3d1d3190ea91c3", size = 437077, upload-time = "2026-12-08T10:34:00.251Z" },
+    { url = "https://files.pythonhosted.org/packages/98/7f/2652eb83be862f3486bbebd884f1a5418ee3cc8f771247348b3874548811/pypdf-7.4.1-py3-none-any.whl", hash = "sha256:0704ea479dc0c794e559dfc90fa0855abf13b92dc3a8c67ceef09b77b822391a", size = 440882, upload-time = "2026-12-17T14:23:31.906Z" },
 ]
 
 [[package]]
