@@ -31,3 +31,6 @@ htmlcov/
 
 # OS
 .DS_Store
+
+# Bundled from evals/ by setup.py and `make bundle-contracts`; evals/ is the only copy.
+src/learning_commons_evaluators/contracts/_generated/

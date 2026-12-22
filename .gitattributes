@@ -5,7 +5,7 @@
 
 # Machine-generated / capture-synced paths: GitHub shows "Generated" in PRs
 # (diff collapsed by default, expandable; omitted from language stats).
-#   contracts/_generated/**, schemas/<family>/<subject>/**
+#   schemas/<family>/<subject>/**
 #                    →  make generate-contracts (sdks/python)
 #   dependencies/_generated/**
 #                    →  make generate-kg-client (sdks/python)
@@ -17,7 +17,6 @@
 # unit test keeps this list equal to the set of modules carrying the GENERATED marker.
 # The Python ones are globbed: hand-written schema modules live directly under schemas/,
 # generated ones only in its nested <family>/<subject>/ packages.
-sdks/python/src/learning_commons_evaluators/contracts/_generated/** linguist-generated=true
 sdks/python/src/learning_commons_evaluators/schemas/*/** linguist-generated=true
 sdks/python/src/learning_commons_evaluators/dependencies/_generated/knowledge_graph/** linguist-generated=true
 sdks/python/openapi/knowledge-graph.yaml linguist-generated=true

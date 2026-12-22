@@ -2,7 +2,7 @@
 
 ## Package layout
 
-- **`contracts/`** — The `evals/` registry as the package ships it. `contracts/_generated/<family>/<subject>/<evaluator>/` holds each contract's `config.json`, input and output schemas, and prompt files, copied verbatim by `make generate-contracts`; `contracts/loader.py` reads one back as a typed `Contract`.
+- **`contracts/`** — The `evals/` registry as the package ships it. `contracts/_generated/<family>/<subject>/<evaluator>/` holds each contract's `config.json`, input and output schemas, and prompt files, copied verbatim from `evals/` at build time and never committed (see [Contracts are bundled at build time](#contracts-are-bundled-at-build-time)); `contracts/loader.py` reads one back as a typed `Contract`.
 - **`schemas/<family>/<subject>/<evaluator>.py`** — Generated from each contract's schemas: pydantic `<Class>Input` and `<Class>Output` models.
 - **`providers/`** — The `LLMProvider` protocol and one adapter per native SDK (`openai_sdk.py`, `anthropic_sdk.py`, `google_genai.py`), `create_provider()`, and the resampling half of the retry split (`retry.py`). Every built-in adapter sets `supports_attachments` and places `ImageAttachment`s on the final user turn, before or after its text as each one's `position` says; the protocol's own signature stays text-only, so a caller's provider opts in rather than breaking.
 - **`evaluators/`** — `BaseEvaluator` (config checks, provider construction), `SingleStepEvaluator` (the one-model-call flow), `MultiStepEvaluator` (steps in declared order, skipping any whose `condition` the inputs miss; placeholders resolved from inputs, preprocessing, and earlier steps' outputs), `inputs.py` (§4.1 validation), `registry.py` (`get_evaluators`, `get_evaluator` with `id_history`), and the concrete evaluators in nested `<family>/<subject>/` packages mirroring `evals/`. Both bases are declarative: an evaluator names its contract and its generated models, and everything else is read from the contract at class creation.
@@ -31,8 +31,8 @@ source .venv/bin/activate  # macOS/Linux
 python -m pip install --upgrade pip   # --group needs pip 25.1 or later
 pip install -e ".[all]" --group dev
 
-make verify   # check-build + lint + format-check + typecheck + pip-check + test (same gate as CI)
-make test     # pytest only
+make verify   # check-build + lint + format-check + typecheck + pip-check + test + check-package (same gate as CI)
+make test     # pytest only (re-bundles contracts from evals/ first)
 ```
 
 From `sdks/python/`:
@@ -42,6 +42,7 @@ From `sdks/python/`:
 - `make typecheck` — Mypy
 - `make pip-check` — `pip check`
 - `make coverage` — tests with coverage report; exits non-zero below `COV_MIN` (95%)
+- `make check-package` — builds the sdist and wheel and verifies both carry every bundled contract
 
 ## Using the SDK before publishing
 
@@ -56,11 +57,21 @@ Editable install: changes to SDK source apply without reinstalling. Name the ext
 The registry at `evals/<family>/<subject>/<evaluator>/` is the source of truth for every evaluator's id, prompts, models, preprocessing, and schemas. The package bundles it and generates pydantic models from it, so after editing anything there:
 
 ```bash
-make generate-contracts  # bundle contracts into contracts/_generated/ and regenerate schemas/<family>/<subject>/*.py
-make check-generated     # verify the committed files match evals/ (CI runs this; stale or orphaned files fail)
+make generate-contracts  # re-bundle contracts into contracts/_generated/ and regenerate schemas/<family>/<subject>/*.py
+make check-generated     # verify the committed schema modules match evals/ (CI runs this; stale or orphaned files fail)
 ```
 
-The generator (`scripts/generate_contracts.py`) checks each prompt and rubric file against the `sha256` its `config.json` declares and refuses to bundle one that drifted. Commit the registry change together with the regenerated files; `.gitattributes` marks them `linguist-generated=true` so GitHub collapses them in review.
+The generator (`scripts/generate_contracts.py`) checks each prompt and rubric file against the `sha256` its `config.json` declares and refuses to bundle one that drifted. Commit the registry change together with any regenerated schema modules; `.gitattributes` marks them `linguist-generated=true` so GitHub collapses them in review.
+
+### Contracts are bundled at build time
+
+`evals/` is the only copy of every prompt, config, schema and rubric file. The package needs them as package data, so they are copied into `contracts/_generated/` during the build, the way the TypeScript SDK's bundler inlines them from `evals/`. That directory is gitignored: never commit it, and never copy contract files into the SDK by hand.
+
+- **What ships.** A contract is bundled exactly when its generated schema module `schemas/<family>/<subject>/<evaluator>.py` exists (or one for an id in its `id_history`). Contracts land in `evals/` ahead of the SDK; running `make generate-contracts CONTRACT=…` once writes that module and opts the contract in.
+- **Who writes the bundle.** `setup.py` runs `scripts/generate_contracts.py --bundle` at the start of every build, sdist and install from a repo checkout, including `pip install -e`, `pip install .`, `pip install "git+…#subdirectory=sdks/python"`, `python -m build` and `uv build`. `make test`, `make coverage` and `make integration-test` run it too (`make bundle-contracts`), so tests always read the current `evals/`.
+- **The sdist carries the bundle.** It does not carry `scripts/` or `evals/`, so a wheel built from it (which is what `python -m build` and the publish workflow do) uses the bundle as it is.
+- **CI checks the archives.** `make check-package`, part of `make verify`, builds the sdist and wheel and fails unless each holds every bundled file byte for byte and nothing else.
+- **A missing bundle is an error.** `list_contract_ids()` and `load_contract()` raise `FileNotFoundError` rather than reporting no evaluators. In a checkout, run `make bundle-contracts` or reinstall.
 
 ## Updating `uv.lock`
 
@@ -113,13 +124,13 @@ Both `generate` and `check` also compare `schemas/kg_taxonomy.py` against the sp
 The TypeScript SDK generates its own types (`npm run generate:kg-types`) from the same URL, so
 refresh both together when the API changes.
 
-Generated schema modules start with `# GENERATED — do not edit directly.` and are excluded from Ruff; edit the `output_schema.json` or `input_schema.json` they come from instead. Bundled files are byte-for-byte copies.
+Generated schema modules start with `# GENERATED — do not edit directly.` and are excluded from Ruff; edit the `output_schema.json` or `input_schema.json` they come from instead. Bundled files are byte-for-byte copies of `evals/` and are not committed.
 
 ## Tests
 
 - `tests/unit/errors/` — the taxonomy's rules and the error mapping check: every signal row of SDK spec §6.5 maps to the expected class, using the native SDKs' real exception types.
 - `tests/unit/providers/` — each adapter against a fake client, the factory, and the resampling loop.
-- `tests/unit/contracts/` — every bundled contract read back and cross-checked against `evals/` (sha256, placeholder sources, outcome fields), plus the generator's emitter on synthetic schemas.
+- `tests/unit/contracts/` — every bundled contract read back and cross-checked against `evals/` (sha256, placeholder sources, outcome fields), the bundling rules (schema module as opt-in, `--bundle`, `--check` ignoring the bundle), plus the generator's emitter on synthetic schemas.
 - `tests/unit/schemas/` — parser tests: hand-written payloads per `output_schema.json` against the generated `<Class>Output` models.
 - `tests/unit/evaluators/` — the single-step and multi-step flows on synthetic contracts, config and `model_override` checks, input validation, the registry, and `test_registry_conformance.py`: every registered evaluator matches its contract in `evals/`. A contract with no Python evaluator yet is not reported.
 - `tests/unit/test_cross_sdk_prompts.py` — for every fixture, and every step the inputs run, Python renders the prompt the TypeScript renderer would. Placeholders each SDK computes with its own language's library are masked, and so are step outputs, which would mean calling a model; the masked numbers' rounding is checked separately in the same file.
@@ -127,7 +138,7 @@ Generated schema modules start with `# GENERATED — do not edit directly.` and 
 
 ## Adding an evaluator
 
-1. The contract exists under `evals/<family>/<subject>/<evaluator>/` (that is the registry's job). Run `make generate-contracts CONTRACT=../../evals/<family>/<subject>/<evaluator>/config.json` so its bundle and `<Class>Input` / `<Class>Output` models exist; after that, a plain `make generate-contracts` keeps them in sync.
+1. The contract exists under `evals/<family>/<subject>/<evaluator>/` (that is the registry's job). Run `make generate-contracts CONTRACT=../../evals/<family>/<subject>/<evaluator>/config.json` so its bundle and `<Class>Input` / `<Class>Output` models exist; the schema module is what opts the contract into every later build, and a plain `make generate-contracts` keeps it in sync. Commit the schema module only; the bundle is gitignored.
 2. Add `evaluators/<family>/<subject>/<evaluator>.py` declaring the class. For a contract with one step:
 
    ```python

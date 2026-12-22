@@ -15,18 +15,24 @@ every contract the package bundles this script:
    ``x-model-only``, ``<Class>Response`` is what the model is asked for and ``<Class>Output``
    is it without the marked properties, which is what the caller receives.
 
-The bundled directory is package data read by ``contracts.loader``; the schema modules are
-regular source that the evaluators import. Both are committed, so an installed package
-carries them and a stale checkout fails ``--check`` in CI rather than at a user's import.
+The schema modules are regular source that the evaluators import, and are committed: a
+stale one fails ``--check`` in CI rather than at a user's import. A contract is bundled
+exactly when its schema module exists, so that module is what opts a contract in.
+
+The bundled directory is package data read by ``contracts.loader``, and is not committed:
+``evals/`` is its only source. ``setup.py`` runs ``--bundle`` before every build and
+sdist, so the sdist carries the bundle and a wheel built from it needs no ``evals/``.
 
 Usage (from ``sdks/python/``)::
 
-    python scripts/generate_contracts.py            # regenerate every bundled contract
-    python scripts/generate_contracts.py --check    # exit 1 if anything is stale or orphaned
+    python scripts/generate_contracts.py            # regenerate the bundle and schema modules
+    python scripts/generate_contracts.py --bundle   # regenerate the bundle only
+    python scripts/generate_contracts.py --check    # exit 1 if a schema module is stale or orphaned
     python scripts/generate_contracts.py ../../evals/<family>/<subject>/<evaluator>/config.json
                                                     # bundle a contract for the first time
 
-The Makefile wraps these as ``make generate-contracts`` and ``make check-generated``.
+The Makefile wraps these as ``make generate-contracts``, ``make bundle-contracts`` and
+``make check-generated``.
 """
 
 from __future__ import annotations
@@ -75,11 +81,24 @@ def discover_contracts(evals_root: Path = _EVALS_ROOT) -> list[Path]:
     )
 
 
+def schema_module_path(evaluator_id: str) -> Path:
+    """Where the generated schema module for an evaluator id lives."""
+    *packages, name = evaluator_id.split(".")
+    return _SCHEMAS_ROOT.joinpath(*packages, f"{name}.py")
+
+
+def _is_generated(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    with path.open(encoding="utf-8") as handle:
+        return handle.readline().rstrip("\n") == GENERATED_MARKER
+
+
 def _is_bundled(config_path: Path) -> bool:
-    """Bundled under its id or, after a rename, under any id in ``id_history``."""
+    """Has a schema module under its id or, after a rename, under any id in ``id_history``."""
     evaluator = json.loads(config_path.read_text(encoding="utf-8"))["evaluator"]
     ids = [evaluator["id"], *evaluator.get("id_history", [])]
-    return any(_BUNDLE_ROOT.joinpath(*i.split("."), "config.json").is_file() for i in ids)
+    return any(_is_generated(schema_module_path(i)) for i in ids)
 
 
 # ---------------------------------------------------------------------------
@@ -531,6 +550,11 @@ class PlannedFile:
     path: Path
     content: bytes
 
+    @property
+    def bundled(self) -> bool:
+        """Package data under the bundle root, as opposed to a committed schema module."""
+        return self.path.is_relative_to(_BUNDLE_ROOT)
+
 
 def _checked_bytes(
     config_dir: Path, source_path: str, declared_sha: str | None, owner: str
@@ -579,8 +603,7 @@ def plan_contract(config_path: Path) -> list[PlannedFile]:
                 config_dir, source, entry.get("sha256"), f"{owner} preprocessing {entry['id']}"
             )
 
-    module_dir = _SCHEMAS_ROOT.joinpath(*segments[:-1])
-    planned[module_dir / f"{segments[-1]}.py"] = emit_schema_module(config, config_dir).encode()
+    planned[schema_module_path(evaluator_id)] = emit_schema_module(config, config_dir).encode()
     for depth in range(1, len(segments)):
         package = _SCHEMAS_ROOT.joinpath(*segments[:depth])
         planned[package / "__init__.py"] = emit_package_init(".".join(segments[:depth])).encode()
@@ -599,18 +622,20 @@ def plan_all(config_paths: list[Path]) -> list[PlannedFile]:
     return sorted(planned.values(), key=lambda f: f.path)
 
 
-def existing_generated_files() -> set[Path]:
-    """Everything on disk the generator owns: the bundle, and marker-bearing schema modules."""
-    owned: set[Path] = set()
-    if _BUNDLE_ROOT.is_dir():
-        owned.update(p for p in _BUNDLE_ROOT.rglob("*") if p.is_file())
-    for path in _SCHEMAS_ROOT.rglob("*.py"):
-        if path.parent == _SCHEMAS_ROOT:
-            continue  # hand-written modules live directly under schemas/
-        with path.open(encoding="utf-8") as handle:
-            if handle.readline().rstrip("\n") == GENERATED_MARKER:
-                owned.add(path)
-    return owned
+def existing_bundle_files() -> set[Path]:
+    """Every file on disk under the bundle root."""
+    if not _BUNDLE_ROOT.is_dir():
+        return set()
+    return {p for p in _BUNDLE_ROOT.rglob("*") if p.is_file()}
+
+
+def existing_schema_modules() -> set[Path]:
+    """Every marker-bearing schema module; hand-written ones live directly under schemas/."""
+    return {
+        path
+        for path in _SCHEMAS_ROOT.rglob("*.py")
+        if path.parent != _SCHEMAS_ROOT and _is_generated(path)
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -626,10 +651,15 @@ def _describe(path: Path) -> str:
         return path.resolve().as_posix()
 
 
-def cmd_generate(config_paths: list[Path]) -> int:
-    planned = plan_all(config_paths)
+def cmd_generate(config_paths: list[Path], *, bundle_only: bool = False) -> int:
+    planned = [f for f in plan_all(config_paths) if f.bundled or not bundle_only]
     wanted = {f.path for f in planned}
-    for orphan in sorted(existing_generated_files() - wanted):
+    owned = (
+        existing_bundle_files()
+        if bundle_only
+        else existing_bundle_files() | existing_schema_modules()
+    )
+    for orphan in sorted(owned - wanted):
         orphan.unlink()
         print(f"  removed    {_describe(orphan)}")
     written = 0
@@ -646,14 +676,15 @@ def cmd_generate(config_paths: list[Path]) -> int:
 
 
 def cmd_check(config_paths: list[Path]) -> int:
-    planned = plan_all(config_paths)
+    """Only the committed schema modules: the bundle is rebuilt from evals/ by every build."""
+    planned = [f for f in plan_all(config_paths) if not f.bundled]
     stale: list[str] = []
     for item in planned:
         if not item.path.exists():
             stale.append(f"MISSING  {_describe(item.path)}")
         elif item.path.read_bytes() != item.content:
             stale.append(f"STALE    {_describe(item.path)}")
-    for orphan in sorted(existing_generated_files() - {f.path for f in planned}):
+    for orphan in sorted(existing_schema_modules() - {f.path for f in planned}):
         stale.append(f"ORPHAN   {_describe(orphan)}")
     if stale:
         print("\n".join(stale))
@@ -676,7 +707,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Verify the committed files match what would be generated; exit 1 otherwise.",
+        help="Verify the committed schema modules match what would be generated; exit 1 otherwise.",
+    )
+    parser.add_argument(
+        "--bundle",
+        action="store_true",
+        help="Write only the bundle, leaving the committed schema modules untouched.",
     )
     parser.add_argument(
         "contracts",
@@ -690,7 +726,9 @@ def main(argv: list[str] | None = None) -> int:
     if not config_paths:
         print(f"No contracts found under {_EVALS_ROOT}", file=sys.stderr)
         return 1
-    return cmd_check(config_paths) if args.check else cmd_generate(config_paths)
+    if args.check:
+        return cmd_check(config_paths)
+    return cmd_generate(config_paths, bundle_only=args.bundle)
 
 
 if __name__ == "__main__":
