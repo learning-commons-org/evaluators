@@ -6,6 +6,7 @@ description: >
   verify it with unit tests and live integration tests. Use when adding a new
   evaluator whose contract directory already exists under evals/.
 argument-hint: "<family>/<subject>/<evaluator> [<more contracts>…] (e.g. durable-skills/ela-writing/critical-thinking)"
+disable-model-invocation: true
 ---
 
 # New evaluator: wire a contract into both SDKs
