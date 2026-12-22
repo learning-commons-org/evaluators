@@ -49,9 +49,12 @@ identical interfaces.
   `phase_details`, while both SDKs send `provider` and `metadata.stage_details`.
   A gap between the wire and §8.2–8.3, or the `grade` `""`-vs-omitted question,
   is a spec question (Appendix A, Q-6), not drift.
-- Per-SDK by design, so never flag: `timestamp`, `latency_ms` (top level and per
-  stage), and `sdk_version`, which each SDK reports as itself. The oracle masks
-  exactly these.
+- Values that differ from run to run or by SDK, so don't compare them:
+  `timestamp`, `latency_ms` (top level and per stage), and `sdk_version`, which
+  each SDK reports as itself. What a `latency_ms` measures must still match: flag
+  it if one SDK includes retries or resamples and the other doesn't. The oracle
+  can't show this. It masks the top-level `latency_ms`, and its per-stage values
+  are a fixed number from the stubbed provider.
 
 **Shared SDK helpers — not in the spec, but both SDKs ship them:**
 - `read_outcome` / `readOutcome`, which reads the verdict and rationale fields a
@@ -236,7 +239,7 @@ rather than drift.
      TS to the same. Where the two can't be
      reconciled by reading, say so and recommend capturing both events with
      stubbed providers and diffing them, with `timestamp`, `sdk_version`, and
-     `latency_ms` masked. The new-evaluator skill's Step 4 does this. Don't
+     the top-level `latency_ms` masked. The new-evaluator skill's Step 4 does this. Don't
      write those capture tests yourself, because you're read-only.
 9. Mind release boundaries: an evaluator can legitimately exist in one SDK ahead
    of the other while a stacked PR is in flight — report it as "pending on the

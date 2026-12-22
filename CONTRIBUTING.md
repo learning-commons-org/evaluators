@@ -23,3 +23,12 @@ If the hook ever gets in your way, `git commit --no-verify` bypasses it for one
 commit — CI runs the same checks on every PR, so nothing unsafe can slip
 through. See [`scripts/README.md`](./scripts/README.md) for the full check list
 and how to add one.
+
+## Changing an SDK
+
+The TypeScript and Python SDKs ship the same evaluators and must stay in parity
+(see [`sdks/SPEC.md`](./sdks/SPEC.md)). If you use Claude Code, consider asking
+the `cross-sdk-parity-reviewer` agent to review any SDK feature or bug fix
+before you open the PR. It reads both SDKs and reports where they drift. It's
+still being tuned and can report false positives, so treat its findings as
+leads to check, not a gate.
