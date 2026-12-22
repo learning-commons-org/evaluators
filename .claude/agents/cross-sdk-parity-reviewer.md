@@ -203,7 +203,9 @@ rather than drift.
      size, pages or edges, item counts) and any root `oneOf` between attached
      inputs;
    - pass `sdks/conformance/pdf/` (§4.3) and raise its canonical messages;
-   - name attachments to providers the same way (§4.3: `attachment-{n}.pdf`);
+   - name PDFs to providers the same way (§4.3: `attachment-{n}.pdf`, `n`
+     counting PDFs only). The rule covers PDFs alone: both SDKs send images
+     unnamed, so don't flag an unnamed image or expect a name for one;
    - keep file paths, names and bytes out of every telemetry event (§6.4,
      Principle 7), reporting counts or sizes at most.
 8. Check telemetry whenever the diff touches telemetry, errors, the envelope,
@@ -224,7 +226,14 @@ rather than drift.
      the same event on both sides. Read how each SDK builds the event for it, and
      check the canonical values against its contract: `evaluator_type` is the
      registry id, `grade` is the token, `provider` is `provider:model`, and
-     there's one `stage_details` entry per step id. Where the two can't be
+     `stage_details` has one entry per step that returned a response on this
+     input's path, including a billed response an output check rejected. A
+     skipped step has no entry: an optional step the caller didn't opt into, or
+     a conditional step whose `condition` doesn't hold. Nor does a call that
+     failed before any response arrived; if that was the first step, the event
+     carries no `metadata` at all. Python's `tests/unit/telemetry/test_emission.py`
+     (`steps_planned`, and the failed-evaluation test) pins these cases; hold
+     TS to the same. Where the two can't be
      reconciled by reading, say so and recommend capturing both events with
      stubbed providers and diffing them, with `timestamp`, `sdk_version`, and
      `latency_ms` masked. The new-evaluator skill's Step 4 does this. Don't
