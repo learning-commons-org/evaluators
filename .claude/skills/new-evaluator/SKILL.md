@@ -91,7 +91,7 @@ keys), and any dependencies (e.g. the Knowledge Graph) or `x-image` input bounds
 
 Then check the contract is one the SDKs' shared tests can run. `scripts/check.py`
 passing is not enough: `eval-fixtures` skips a contract that doesn't declare
-`fixtures` in its config. Check these two things by hand:
+`fixtures` in its config. Check these things by hand:
 
 - **Fixture inputs match `input_schema.json`.** Both SDKs' conformance,
   prompt-parity, telemetry and injected-provider tests run every registered
@@ -99,13 +99,34 @@ passing is not enough: `eval-fixtures` skips a contract that doesn't declare
   `input` against `input_schema.json`: no extra keys, required inputs present,
   arrays where the schema says array. File paths are relative to the contract
   directory.
+- **Every file a fixture names exists.** Resolve each path in an attached input
+  (e.g. `resource_pdf_paths`, `resource_image_paths`) against the contract
+  directory, usually under its `resources/` folder, and check the file is there.
+  A missing file only shows up later, as a failure in a shared test.
 - **A `grade_level` input declares an `enum` equal to `supported_grades`.** Both SDKs'
   conformance tests require it.
 
-If either fails, stop and raise it on the contract PR, with the exact fix. Don't
+If any of these fails, stop and raise it on the contract PR, with the exact fix. Don't
 patch the contract on your branch. If you need to keep going while the contract PR
 is updated, use a throwaway local patch you never commit. Then drop it, rebase onto
 the fixed contract and regenerate before you commit anything.
+
+**List the contract directory, not just what `config.json` names.** A contract can
+carry data the SDKs depend on that the config never references. For example, the
+instructional-materials evaluators keep the dimensions each subject must rate in
+`rubric.json`, with their ids, names, `essential` flags and order. Treat every
+such file as part of the contract: the SDKs implement it, the parity review
+compares it, and a change to it is a contract change. See "Contract data the
+config doesn't name" below for how to implement it.
+
+**Check the contract's files may be pushed.** Fixtures, `resources/` and
+notebooks can carry partner or licensed material, such as worksheets from a
+partner dataset approved for internal use only. Any SDK branch stacked on the
+contract PR carries those files too, so pushing it publishes them again, even if
+they're later removed from the contract PR. If you find such files, or the
+contract PR or its discussion says the data is restricted, tell the user. Build
+and test locally, and don't push or open the SDK PRs until the user confirms the
+files are cleared or have been removed from the contract branch's history.
 
 ## Step 1 — Python SDK (`sdks/python/`)
 
@@ -267,6 +288,41 @@ workaround in the evaluator. Expect these:
   that, for each key, compares the text sent with the file the contract's
   `variants.files[key].source_path` names. Python reads by path, so a swapped TS
   import would otherwise go unnoticed.
+
+## Contract data the config doesn't name, and output checks
+
+Some evaluators check the model's output against contract data after it parses,
+for example the instructional-materials rubric check, which rejects a response
+whose dimension ids for the subject are missing, repeated or from another
+subject. Implement both halves the same way in both SDKs.
+
+**The data.** If the SDKs copy a contract file into code (Python's `_rubric.py`,
+TS's `rubric.ts`), add a unit test in each SDK that loads the contract file and
+asserts the copy equals it: every id, name, flag and the order. Then a contract
+change that isn't copied over fails the tests instead of shipping drift.
+
+**The check.** Run it inside each SDK's retry path, so a rejected response is
+resampled like one that failed its schema, with the same retry budget:
+
+- **Python:** override `_checked_output` on the `SingleStepEvaluator`. It runs
+  inside `call_with_resampling`, so raising `LLMOutputProcessingError` resamples.
+- **TypeScript:** the `checkOutput` hook on the definition runs after the
+  provider call, outside any retry, so a rejection throws straight away. This
+  is DSCR-2791. Until it's fixed, make the check retry in TS too, or say in
+  both PR descriptions that TS fails calls Python would retry.
+
+Test it in both SDKs with a stubbed provider:
+
+- first response rejected, second accepted → the evaluation succeeds after two
+  calls;
+- every response rejected → `LLMOutputProcessingError` after the same number of
+  calls in both SDKs;
+- the error event records the rejected sample's `stage_details` entry and token
+  usage, since the call was billed.
+
+Also normalise the same fields on both sides. The rubric check, for example,
+returns ratings in rubric order, with `dimension` and `essential` taken from the
+rubric rather than from the model.
 
 ## Step 3 — Cross-SDK parity review (required once both implementations exist)
 
@@ -512,6 +568,12 @@ used by at least one live case in each SDK.
   a fixture from a sibling variant with the selecting input changed, and say
   that's what you did. If that isn't possible, report the file as **not covered
   live**. Don't let a passing suite imply coverage it didn't have.
+- **Input kinds:** when the contract accepts alternative inputs, such as a PDF
+  or page images under a root `oneOf`, each kind is a separate path through
+  both SDKs (different checks, different provider message parts). Require at
+  least one live case per kind in each SDK, and report results per kind as you
+  do per file. If the fixtures only use one kind, run one case of the other
+  (e.g. the same worksheet as page images) and say that's what you did.
 - **Optional inputs:** note any that every fixture sets, since the path where
   they're omitted was never run live. These suites run with telemetry off, so
 they don't cover delivery to the collector; Step 4.3 does. Read a failure
@@ -723,6 +785,17 @@ meant to post. A failed edit to the body file can silently drop content.
     also carries its `.gitattributes` lines.
   - **Checks:** run each SDK's suite on its own branch, without the other SDK's
     changes, before pushing.
+- **After any rebase, regenerate.** Rebasing doesn't rerun the generators, and
+  that includes a rebase done in the GitHub UI. If the new base changed the
+  contract, the bundled contract and generated schemas still describe the old
+  one, and every check that compares them is out of date. After a rebase:
+  - pull the rebased branch, run `make generate-contracts` (Python) and
+    `npm run generate:schemas` (TS), and commit any changes;
+  - search both SDKs' tests for values copied from the contract, such as enum
+    values, grade lists, dimension ids and error messages naming them, and
+    update them (e.g. when the contract narrowed grades from 6–12 to 6–8, tests
+    still accepted grade 9);
+  - rerun both suites, and the live tests if prompts or schemas changed.
 - Do not update the demos as part of this skill; offer it as a follow-up. Two
   things that follow-up will hit:
   - The TS demo only depends on `@ai-sdk/anthropic`, so a Google- or
