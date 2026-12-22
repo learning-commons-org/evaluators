@@ -370,8 +370,12 @@ provider. That needs no model calls: a `llmProvider` / `llm_provider` that recor
 the request, or Python's `ProviderFactory` from `tests/unit/conftest.py`. Use one
 input per variant: each `subject`, each grade band. For each variant, check:
 
-- the system and user prompts each SDK sends are byte-identical to each other;
-- each prompt's SHA-256 matches the `sha256` the contract declares for it;
+- the system and user prompts each SDK sends, after placeholders are filled in,
+  are byte-identical to each other;
+- each prompt template the SDK loads, before rendering (TS's imported text,
+  Python's file read), hashes to the `sha256` the contract declares for it. Don't
+  hash the sent prompt: the contract hashes the source file, placeholders such as
+  `{text}` and `{grade}` included, so a correctly filled-in prompt won't match;
 - the request around them matches: attachments, temperature and model.
 
 Report it as a table, one row per variant. Compare requests, not responses: model
@@ -417,7 +421,16 @@ uneven, so check it directly:
    - Check the values against the contract, not just against each other.
      - **For both events:**
        - `evaluator_type` is the canonical id.
-       - `provider` is the contract's `provider:model`.
+       - `provider` is the `provider:model` of the step the event is about,
+         worked out per event. For a single-step contract that's its one model.
+         For a multi-model contract, both SDKs report:
+         - on success, the last step that ran;
+         - when a step fails, that step;
+         - when the call is rejected before any step runs (e.g. input
+           validation), the first declared step.
+
+         The oracle's Sentence Structure events show it: their first step is
+         Anthropic, but a successful event reports `openai:…`.
        - No event carries the evaluated text, or an attached file's path or name.
      - **For the successful event:**
        - `grade` is the contract's string token, even when Python was given an int.
@@ -708,8 +721,14 @@ than by eye where you can:
    (such as `{fk_score}`) comes with an instruction for how to use it. A label
    that appears only in the schema, or a feature with no instruction, is a
    contract question to raise, not something to fix here.
-7. **Cross-SDK comparison.** The label and the result's shape should match. The
-   reasoning text can differ, because the model isn't deterministic. For any
+7. **Cross-SDK comparison.** The result's shape must match. The labels need not:
+   two independent live calls can return different labels that both fall inside
+   the fixture's tolerance (e.g. adjacent levels), even from identical requests.
+   Check each SDK's label against the fixture's tolerance, and report a
+   difference between them without treating it as a parity failure. The parity
+   evidence is Step 3's identical requests; a case that misses consistently in
+   one SDK only is handled by the re-run procedure above. The reasoning text can
+   differ too, because the model isn't deterministic. For any
    metadata gap, find the cause in the code before naming one. A difference
    from an input feature (recompute it in both SDKs' libraries) or from token
    accounting (which provider fields each SDK sums, such as whether thinking
