@@ -26,7 +26,7 @@ and how to add one.
 
 ## Changing an SDK
 
-The TypeScript and Python SDKs ship the same evaluators and must stay in parity
+The TypeScript and Python SDKs ship the same evaluators and should stay in parity
 (see [`sdks/SPEC.md`](./sdks/SPEC.md)). If you use Claude Code, consider asking
 the `cross-sdk-parity-reviewer` agent to review any SDK feature or bug fix
 before you open the PR. It reads both SDKs and reports where they drift. It's
